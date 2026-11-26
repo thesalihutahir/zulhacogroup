@@ -1,0 +1,56 @@
+import { db, FieldValue } from "@/lib/firebase-admin";
+import { json, bad, readJson, staffGuard } from "@/lib/api";
+import { can } from "@/lib/rbac";
+import { SCHEMAS } from "@/lib/schema";
+import { slugify } from "@/lib/format";
+import { DIVISION_CODES } from "@/lib/constants";
+import { audit } from "@/lib/audit";
+
+function clean(schema, data) {
+  const out = {};
+  for (const f of schema.fields) {
+    const v = data[f.key];
+    if (f.type === "checkbox") out[f.key] = v === true;
+    else if (f.type === "number") out[f.key] = Number.isFinite(Number(v)) ? Number(v) : 0;
+    else if (f.type === "date") out[f.key] = v ? new Date(v).getTime() || null : null;
+    else if (f.type === "images") out[f.key] = (Array.isArray(v) ? v : []).filter((u) => typeof u === "string" && u.startsWith("https://")).slice(0, f.max || 12);
+    else if (f.type === "division") out[f.key] = v in DIVISION_CODES ? v : "group";
+    else out[f.key] = String(v ?? "").slice(0, f.type === "textarea" ? 20000 : 300);
+    if (f.required && !out[f.key] && f.type !== "checkbox") throw new Error(`${f.label} is required`);
+  }
+  return out;
+}
+
+export async function POST(req, { params }) {
+  const { type } = await params;
+  const schema = SCHEMAS[type];
+  if (!schema) return bad("Unknown content type", 404);
+  const b = await readJson(req);
+  const g = await staffGuard("content:edit");
+  if (g.error) return g.error;
+  const staff = g.staff;
+  const coll = db().collection(type);
+
+  if (b?.action === "delete") {
+    const d = await coll.doc(String(b.id || "")).get();
+    if (!d.exists) return bad("Not found", 404);
+    if (!can(staff, "content:publish", d.data().division)) return bad("You cannot delete published content", 403);
+    await d.ref.delete();
+    await audit(staff, `content.delete`, { type, id: d.id });
+    return json({ ok: true });
+  }
+  let data;
+  try { data = clean(schema, b?.data || {}); } catch (e) { return bad(e.message); }
+  if (!can(staff, "content:edit", data.division)) return bad("Not permitted for this division", 403);
+  if (data.published && !can(staff, "content:publish", data.division)) data.published = false; // editors save drafts only
+  if ("slug" in data) data.slug = slugify(data.slug || data.title);
+  if ("date" in data && !data.date) data.date = Date.now();
+  if (b.id) {
+    await coll.doc(String(b.id)).set({ ...data, updatedAt: FieldValue.serverTimestamp(), updatedBy: staff.uid }, { merge: true });
+    await audit(staff, "content.update", { type, id: b.id }, { published: data.published });
+    return json({ ok: true, id: b.id, publishedForced: b.data?.published === true && !data.published });
+  }
+  const ref = await coll.add({ ...data, createdAt: FieldValue.serverTimestamp(), createdBy: staff.uid });
+  await audit(staff, "content.create", { type, id: ref.id }, { published: data.published });
+  return json({ ok: true, id: ref.id, publishedForced: b.data?.published === true && !data.published });
+}
