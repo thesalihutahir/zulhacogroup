@@ -1,0 +1,36 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "firebase/auth";
+import { fbAuth } from "@/lib/firebase-client";
+import { post } from "@/lib/api-client";
+import { Button } from "@/components/ui/core";
+import { Field, TextInput } from "@/components/ui/forms";
+import { useToast } from "@/components/ui/feedback";
+
+export default function AdminLogin() {
+  const router = useRouter(), toast = useToast();
+  const [s, setS] = useState({ email: "", password: "" }), [busy, setBusy] = useState(false);
+  async function go(e) {
+    e?.preventDefault(); setBusy(true);
+    try {
+      const c = await signInWithEmailAndPassword(fbAuth(), s.email, s.password);
+      await post("/api/session", { idToken: await c.user.getIdToken(), kind: "staff" });
+      router.replace("/admin"); router.refresh();
+    } catch (x) { try { await signOut(fbAuth()); } catch {} toast.error(/staff|disabled/i.test(x.message) ? x.message : "Email or password is incorrect."); setBusy(false); }
+  }
+  async function reset() {
+    if (!s.email) return toast.info("Enter your email first.");
+    try { await sendPasswordResetEmail(fbAuth(), s.email); } catch {}
+    toast.success("If that account exists, a reset email was sent.");
+  }
+  return (
+    <form onSubmit={go} className="w-full max-w-sm space-y-5 rounded-3xl bg-card p-6 shadow-md ring-1 ring-line sm:p-8">
+      <div><h1 className="mb-1 !text-3xl">Staff sign in</h1><p className="text-sm text-muted">Zulhaco Group admin</p></div>
+      <Field label="Email">{(p) => <TextInput {...p} type="email" required value={s.email} onChange={(e) => setS({ ...s, email: e.target.value })} autoComplete="username" />}</Field>
+      <Field label="Password">{(p) => <TextInput {...p} type="password" required value={s.password} onChange={(e) => setS({ ...s, password: e.target.value })} autoComplete="current-password" />}</Field>
+      <Button loading={busy} onClick={go} className="w-full">Sign in</Button>
+      <button type="button" className="text-sm text-link underline" onClick={reset}>Forgot password?</button>
+    </form>
+  );
+}

@@ -25,8 +25,10 @@ const schema = z.object({
   contact: z.object({ name: z.string().min(2).max(120), organisation: z.string().max(160).optional().nullable(), phone: z.string().min(7).max(30), email: z.string().email().max(160) }),
   files: z.array(z.object({ path: z.string(), name: z.string().max(200) })).max(MAX_FILES).default([]),
   consent: z.literal(true),
+  marketingOptIn: z.boolean().optional(),
   hp: z.string().max(0).optional(), // honeypot
   openedAt: z.number().optional(),
+  attribution: z.object({ source: z.string().max(60), medium: z.string().max(40), campaign: z.string().max(60), code: z.string().max(40), landing: z.string().max(100) }).partial().optional().nullable(),
 });
 
 export async function POST(req) {
@@ -64,7 +66,7 @@ export async function POST(req) {
     ref, division: b.division, divisionLabel: label, serviceSlug: b.serviceSlug || null, serviceTitle: b.serviceTitle || null,
     answers: b.answers, artworkStatus: b.artworkStatus || null, deadline: b.deadline || null, delivery: b.delivery || null, city: b.city || null,
     contact: { name: b.contact.name, organisation: b.contact.organisation || null, phone: b.contact.phone, email },
-    customerEmail: email, salt, status: "new", assignedTo: null, assignedName: null,
+    customerEmail: email, salt, attribution: b.attribution || null, status: "new", assignedTo: null, assignedName: null,
     createdAt: FieldValue.serverTimestamp(), createdMs: now, firstResponseAt: null, sla: { warned: false, overdue: false },
     history: [{ at: now, by: "customer", to: "new", note: "Request submitted" }],
   });
@@ -72,6 +74,7 @@ export async function POST(req) {
   await db().collection("customers").doc(custId).set({
     email, name: b.contact.name, phone: b.contact.phone, organisation: b.contact.organisation || null, city: b.city || null,
     lastRequestAt: FieldValue.serverTimestamp(),
+    ...(b.marketingOptIn ? { "prefs.marketing": true, "prefs.marketingConsentAt": now, "prefs.marketingConsentSource": "request-form" } : {}),
   }, { merge: true });
   for (const f of b.files) {
     await db().collection("files").add({ requestId: rq.id, ref, path: f.path, name: f.name, status: "pending", visibility: "internal", source: "customer", uploadedBy: uid, attempts: 0, createdAt: FieldValue.serverTimestamp() });

@@ -12,7 +12,7 @@ const win = [540, 1020];
 await db.collection("settings").doc("main").set({
   phones: site.company.phones, email: site.company.email, address: site.company.address, whatsapp: site.company.phones[0],
   hoursText: site.company.hours, schedule: { 0: null, 1: win, 2: win, 3: win, 4: win, 5: [540, 750], 6: win },
-  notifyEmails: [site.company.email], divisionEmails: {}, quoteThreshold: 50000, allowSelfApproval: false, donationsEnabled: false,
+  notifyEmails: [site.company.email], divisionEmails: {}, quoteTier1Limit: 50000000, allowSelfApproval: false, donationsEnabled: false,
   responseTargetMinutes: 30, warnAfterMinutes: 15, social: {},
 }, { merge: true });
 console.log("Settings seeded.");

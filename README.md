@@ -1,90 +1,62 @@
+# Zulhaco Group website
 
-# Zulhaco Group | Official Website
+Corporate website and operations platform for Zulhaco Group (Zulhaco Horizon Ltd).
+Stack: Next.js (App Router, JavaScript) · Tailwind CSS · Firebase (Auth, Firestore, Storage) · Cloudflare Workers (OpenNext).
 
-**Ethics at Heart, Value in Hand.**
+> **Status: first full draft, written without being able to run it.** Expect small build or runtime errors on the first run. Fix them one by one (see "First run").
 
-The official corporate website of **Zulhaco Group**, the corporate identity and operating framework of Zulhaco Horizon Ltd., a Nigerian company.
+## What is in here
+- **Public site:** home, about, divisions, services, portfolio, insights, FAQ, contact, legal pages, donation page (hidden until switched on).
+- **Quote requests:** multi-step form, file upload straight to Cloud Storage (quarantine), virus-scan gate, confirmation email, tracking link.
+- **Customer accounts:** passwordless email-link sign-in; guests can use signed tracking links instead.
+- **Admin (`/admin`):** requests queue with response-time clock, quotes and approvals (₦ threshold), orders, payments (manual), content editor (services, portfolio, insights, FAQs), users and roles, settings, activity log, donations.
+- **Roles:** super_admin, group_admin, finance, division_manager, sales_support, content_editor (a person can hold several).
 
-This repository contains the source code, application architecture, configuration and development resources for building and maintaining Zulhaco Group's official digital platform.
+## Why there is no `firebase-admin` in the app
+Cloudflare Workers do not provide the Node internals `firebase-admin` needs. `lib/firebase-admin.js` is a small REST client (Firestore, Cloud Storage, Identity Toolkit) with the same call style. `firebase-admin` is kept only as a dev dependency for the two setup scripts.
 
-## About Zulhaco Group
+## Setup checklist
+### 1. Firebase console
+1. **Authentication → Sign-in method:** enable **Email/Password**, **Email link (passwordless)** and **Anonymous**.
+2. **Authentication → Settings → Authorized domains:** add your site domain (and `localhost`).
+3. **Firestore Database:** create (production mode). Deploy `firestore.rules` (all client access denied).
+4. **Storage:** create the default bucket. Deploy `storage.rules`.
+5. **Project settings → Your apps:** add a Web app and copy the config into the `NEXT_PUBLIC_FIREBASE_*` variables.
+6. **Project settings → Service accounts → Generate new private key.** Keep the file private. Put its JSON (or base64 of it) in `FIREBASE_SERVICE_ACCOUNT_JSON`.
+7. Deploy rules (on a PC): `npm i -g firebase-tools && firebase login && firebase deploy --only firestore:rules,storage`.
 
-Zulhaco Group is a diversified business group established in late 2023 and formally incorporated as Zulhaco Horizon Ltd. on 26 September 2024.
+### 2. Secrets and variables
+Copy `.env.example` to `.env.local` for local work. On Cloudflare, add the server values as **secrets** (Workers → Settings → Variables and Secrets): `FIREBASE_SERVICE_ACCOUNT_JSON`, `SESSION_SECRET`, `LINK_SECRET`, `CRON_SECRET`, `RESEND_API_KEY`, `PAYSTACK_SECRET_KEY`, `CLOUDMERSIVE_API_KEY`. The `NEXT_PUBLIC_*` values are build-time variables.
 
-Our mission is to build and nurture a business that delivers top-notch products and services while contributing to the growth of other businesses and positively impacting society through adherence to Islamic principles.
+### 3. Create the first admin
+```
+npm install
+npm run bootstrap-admin -- you@example.com "Your Name"   # prints a password-setup link
+npm run seed                                              # optional: default settings
+```
 
-### Our Divisions
+### 4. Deploy to Cloudflare
+- Local preview: `npm run preview` (needs a `.dev.vars` file).
+- Deploy: `npm run deploy`, or connect this repo in Cloudflare (Workers & Pages → Create → Import a repository) with build command `npx opennextjs-cloudflare build` and deploy command `npx wrangler deploy`.
 
-The website is designed to represent all four divisions of Zulhaco Group.
+### 5. Scheduled jobs
+`/api/cron/sla` (response-time reminders) and `/api/cron/scan` (retry virus scans) must be called every ~5 minutes with `Authorization: Bearer $CRON_SECRET`. A GitHub Actions workflow is included (`.github/workflows/cron.yml`): add repository secrets `SITE_URL` and `CRON_SECRET`.
 
-| Division | Focus |
-|---|---|
-| **Zulhaco Prints** | Printing, branding, graphic design, commercial printing and packaging. |
-| **Zulhaco Multimedia** | Creative design, photography, cinematography, video production and digital content. |
-| **Zulhaco Apparel** | Custom tailoring, uniforms, branded clothing, embroidery and promotional merchandise. |
-| **Zulhaco Aid** | Humanitarian initiatives, educational support and community development. |
+### 6. Go-live items (not code)
+- Domain and email sending domain (Resend); set `EMAIL_FROM`.
+- Paystack business account; confirm donation handling; set the webhook to `https://YOURDOMAIN/api/paystack/webhook`; then switch **Donations open** on in Admin → Settings.
+- Virus scanning: set `SCAN_PROVIDER=cloudmersive` and the API key. With `none`, uploaded files stay pending and cannot be opened (fail closed).
+- Legal pages are drafts; have counsel review them.
+- Staff two-factor sign-in is **not** implemented yet.
 
-## Project Objectives
+## First run
+```
+npm install
+npm run dev
+```
+The public site works before Firebase is configured (it shows default content). Quote requests, accounts and admin need Firebase.
 
-The website aims to establish a professional digital presence for the Group while providing practical tools for customer engagement and business operations.
-
-Key objectives include:
-
-- Presenting Zulhaco Group and its divisions.
-- Showcasing services, products and portfolios.
-- Generating customer enquiries and quotation requests.
-- Supporting online orders and payments where appropriate.
-- Providing customer accounts and order tracking where required.
-- Offering an administrative dashboard and content management system.
-- Supporting divisional workflows and centralised management.
-- Establishing a scalable foundation for future digital services.
-
-## Planned Platform Components
-
-1. **Corporate Website:** Group information, divisional pages, services, portfolio and contact information.
-2. **Customer Platform:** Enquiries, quotations, orders, file submissions and customer accounts, as approved in the product blueprint.
-3. **Administrative Dashboard:** Website management, customer enquiries, orders, content and administrative controls.
-4. **Commerce System:** Product catalogues, customised orders, quotations and payment processing where applicable.
-
-The final scope and architecture will be established through the approved website blueprint.
-
-## Development Status
-
-**Current Status:** Planning and Architecture
-
-The project is currently undergoing product definition and technical planning.
-
-Development will proceed in phases, beginning with the core corporate website and expanding into approved customer-facing and administrative features.
-
-## Development Principles
-
-- Professional design and consistent brand presentation.
-- Mobile-first, responsive user experience.
-- Performance and accessibility.
-- Secure handling of customer information and uploaded files.
-- Maintainable and scalable architecture.
-- Clear separation of concerns.
-- Reliable data management and backups.
-- Ethical and transparent business practices.
-
-## Company Information
-
-| Detail | Information |
-|---|---|
-| Legal Entity | Zulhaco Horizon Ltd. |
-| Corporate Brand | Zulhaco Group |
-| RC Number | 7960361 |
-| Location | Kaduna, Kaduna State, Nigeria |
-| Email | zulhacogroup@gmail.com |
-| Website | Official domain to be determined |
-
-## Repository Purpose
-
-This repository serves as the central codebase for the official Zulhaco Group website. It will evolve alongside the approved product requirements, technical architecture and implementation decisions.
-
-All development should follow the project's agreed specifications and maintain consistency with Zulhaco Group's corporate identity.
-
----
-
-**Zulhaco Group**  
-*Ethics at Heart, Values in Hand.*
+## Known gaps / things to verify
+- Identity Toolkit admin endpoints and Cloudmersive's API shape were written from memory of the docs; verify on first use.
+- No automated tests. Test: submit a request with a file, sign in as staff, create/approve/send a quote, accept it as a customer, create an order, record a payment.
+- Firestore queries avoid composite indexes by filtering in memory (fine for hundreds of records, revisit at scale).

@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPost } from "@/lib/content";
-import { Section, Kicker } from "@/components/ui";
+import { Block } from "@/components/site/parts";
+import { Icon } from "@/components/ui/core";
 import { fmtDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +14,13 @@ export default async function Post({ params }) {
   const p = await getPost((await params).slug);
   if (!p) notFound();
   return (
-    <Section><Kicker>{fmtDate(p.date).split(",")[0]}</Kicker><h1 className="mb-6">{p.title}</h1>
-      {p.images?.[0] && <img src={p.images[0]} alt="" className="mb-6 w-full max-w-2xl rounded-xl2" />}
-      <div className="max-w-2xl space-y-4">{(p.body || "").split(/\n\n+/).map((t, i) => <p key={i}>{t}</p>)}</div></Section>
+    <Block>
+      <article className="mx-auto max-w-2xl">
+        <Link href="/insights" className="mb-6 inline-flex items-center gap-1 text-sm text-link no-underline"><Icon name="left" size={16} />All updates</Link>
+        <p className="kicker">{fmtDate(p.date).split(",")[0]}</p><h1 className="mb-8 !text-[clamp(2rem,5vw,3rem)]">{p.title}</h1>
+        {p.images?.[0] && <img src={p.images[0]} alt="" className="mb-8 w-full rounded-3xl" />}
+        <div className="space-y-5 text-lg leading-relaxed">{(p.body || "").split(/\n\n+/).map((t, i) => <p key={i}>{t}</p>)}</div>
+      </article>
+    </Block>
   );
 }

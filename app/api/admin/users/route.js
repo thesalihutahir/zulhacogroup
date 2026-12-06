@@ -1,36 +1,50 @@
 import { z } from "zod";
+import crypto from "crypto";
 import { adminAuth, db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
-import { ALL_ROLES } from "@/lib/rbac";
-import { DIVISION_CODES } from "@/lib/constants";
+import { protectedUid } from "@/lib/roles-store";
+import { canAssignRole, canManageUser, normalizeStaff, ALL_DIVISIONS, can, hasRole, isSuper } from "@/lib/core/roles.js";
 import { audit } from "@/lib/audit";
-import crypto from "crypto";
 
+const assignment = z.object({ roleId: z.string().min(2).max(80), divisions: z.array(z.string()).default([]) });
 const schema = z.object({
-  email: z.string().email(), name: z.string().min(2).max(120),
-  roles: z.array(z.enum(ALL_ROLES)).min(1), divisions: z.array(z.string().refine((d) => d in DIVISION_CODES)).default([]), active: z.boolean().default(true),
+  email: z.string().email(), name: z.string().min(2).max(120), title: z.string().max(120).optional().default(""),
+  assignments: z.array(assignment).min(1).max(12), active: z.boolean().default(true),
 });
 
 export async function POST(req) {
-  const g = await staffGuard("users:manage");
+  const g = await staffGuard(null);
   if (g.error) return g.error;
-  const me = g.staff, isSuper = me.roles.includes("super_admin");
+  const me = g.staff, map = me.map;
   const p = schema.safeParse(await readJson(req));
-  if (!p.success) return bad("Check the user details");
-  const u = p.data;
-  if (u.roles.includes("super_admin") && !isSuper) return bad("Only a Super Admin can assign the Super Admin role.", 403);
-  const email = u.email.toLowerCase();
-  let user;
-  try { user = await adminAuth().getUserByEmail(email); }
-  catch { user = await adminAuth().createUser({ email, displayName: u.name, password: crypto.randomBytes(18).toString("base64url"), emailVerified: false }); }
-  const existing = await db().collection("staff").doc(user.uid).get();
-  if (existing.exists && existing.data().roles?.includes("super_admin") && !isSuper) return bad("Only a Super Admin can change a Super Admin.", 403);
-  if (user.uid === me.uid && !u.active) return bad("You cannot deactivate yourself.");
+  if (!p.success) return bad("Check the staff details: " + p.error.issues.map((i) => i.path.join(".")).join(", "));
+  const u = p.data, email = u.email.toLowerCase();
+  for (const a of u.assignments) {
+    if (!map[a.roleId]) return bad(`Unknown role: ${a.roleId}`);
+    if (a.divisions.some((d) => d !== "*" && !ALL_DIVISIONS.includes(d))) return bad("Unknown division.");
+    if (map[a.roleId].scope === "division" && !a.divisions.length) return bad(`${map[a.roleId].name} needs at least one division.`);
+  }
+  let user = null, existingDoc = null;
+  try { user = await adminAuth().getUserByEmail(email); } catch {}
+  if (user) existingDoc = await db().collection("staff").doc(user.uid).get();
+  if (user && user.uid === protectedUid()) { await audit(me, "user.blocked_protected", { id: user.uid }, { email }); return bad("The protected Super Admin cannot be changed by anyone.", 403); }
+  const target = existingDoc?.exists ? normalizeStaff(user.uid, existingDoc.data(), protectedUid()) : null;
+  const isNew = !existingDoc?.exists;
+  const mayCreate = isSuper(me) || hasRole(me, "ceo") || can(me, "users:manage_staff", null, map);
+  const mayManage = target ? canManageUser(me, target, map) : mayCreate ? { ok: true } : { ok: false, reason: "You cannot create staff accounts." };
+  if (!mayManage.ok) return bad(mayManage.reason, 403);
+  for (const a of u.assignments) { const c = canAssignRole(me, a.roleId, a.divisions, target, map); if (!c.ok) return bad(c.reason, 403); }
+  if (target) { // you cannot strip a role you could not have granted
+    const keep = new Set(u.assignments.map((a) => a.roleId));
+    for (const a of target.assignments) if (!keep.has(a.roleId)) { const c = canAssignRole(me, a.roleId, a.divisions, target, map); if (!c.ok) return bad("You cannot remove a role above your level: " + c.reason, 403); }
+  }
+  if (user && user.uid === me.uid && !u.active) return bad("You cannot deactivate yourself.");
+  if (!user) user = await adminAuth().createUser({ email, displayName: u.name, password: crypto.randomBytes(18).toString("base64url"), emailVerified: false });
   await adminAuth().setCustomUserClaims(user.uid, { staff: true });
   await adminAuth().updateUser(user.uid, { disabled: !u.active, displayName: u.name });
   if (!u.active) await adminAuth().revokeRefreshTokens(user.uid);
-  await db().collection("staff").doc(user.uid).set({ email, name: u.name, roles: u.roles, divisions: u.divisions, active: u.active, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  const resetLink = existing.exists ? null : await adminAuth().generatePasswordResetLink(email);
-  await audit(me, existing.exists ? "user.update" : "user.create", { id: user.uid }, { email, roles: u.roles });
-  return json({ ok: true, resetLink }); // share the link securely: it lets the new user set a password
+  await db().collection("staff").doc(user.uid).set({ email, name: u.name, title: u.title, assignments: u.assignments, roles: null, divisions: null, active: u.active, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  const resetLink = isNew ? await adminAuth().generatePasswordResetLink(email) : null;
+  await audit(me, isNew ? "user.create" : "user.update", { id: user.uid }, { email, roles: u.assignments.map((a) => a.roleId) });
+  return json({ ok: true, resetLink });
 }

@@ -5,27 +5,30 @@ import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { ORDER_STATUS } from "@/lib/constants";
 import { fmtDate, naira } from "@/lib/format";
-import { OrderActions } from "@/components/AdminForms";
-import { Badge } from "@/components/ui";
+import { OrderActions } from "@/components/admin/forms";
+import OrderProgress from "@/components/site/OrderProgress";
+import { statusTone } from "@/lib/status";
+import { Badge, Button } from "@/components/ui/core";
 
 export const metadata = { title: "Order" };
 export default async function OrderPage({ params }) {
-  const staff = await requireStaff("orders:read");
+  const staff = await requireStaff("orders:view");
   const { id } = await params;
   const d = await db().collection("orders").doc(id).get();
   const o = snap(d);
-  if (!o || !can(staff, "orders:read", o.division)) notFound();
+  if (!o || !can(staff, "orders:view", o.division)) notFound();
   const ps = await db().collection("payments").where("orderId", "==", id).get();
   const pays = ps.docs.map(snap).sort((a, b) => b.at - a.at);
-  const canWrite = can(staff, "orders:write", o.division);
+  const canWrite = can(staff, "orders:edit", o.division);
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><Link href="/admin/orders" className="text-sm underline">← Orders</Link><h1 className="!text-3xl">{o.ref}</h1><p className="text-slate">{o.divisionLabel} · {o.customer?.name} · {o.customer?.phone}</p></div><div className="flex items-center gap-2"><Badge>{ORDER_STATUS[o.status]}</Badge><Link className="btn btn-sm" href={`/admin/requests/${o.requestId}`}>Open request</Link></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><Link href="/admin/orders" className="text-sm underline">← Orders</Link><h1 className="!text-3xl">{o.ref}</h1><p className="text-slate">{o.divisionLabel} · {o.customer?.name} · {o.customer?.phone}</p></div><div className="flex items-center gap-2"><Badge tone={statusTone("order", o.status)} dot>{ORDER_STATUS[o.status]}</Badge><Button href={`/admin/requests/${o.requestId}`} size="sm" variant="outline">Open request</Button></div></div>
+      <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line"><h3 className="mb-4">Progress</h3><OrderProgress division={o.division} status={o.status} /></div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
-          <div className="card"><h3 className="mb-2">Money</h3><p>Total {naira(o.total)} · Paid {naira(o.paid)} · <strong>Balance {naira(o.total - o.paid)}</strong></p>
+          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line"><h3 className="mb-2">Money</h3><p>Total {naira(o.total)} · Paid {naira(o.paid)} · <strong>Balance {naira(o.total - o.paid)}</strong></p>
             {pays.length > 0 && <ul className="mt-3 space-y-1 text-sm">{pays.map((p) => <li key={p.id}>{fmtDate(p.at)} · {naira(p.amount)} · {p.method}{p.reference ? ` · ${p.reference}` : ""} <span className="text-slate">({p.recordedBy})</span></li>)}</ul>}</div>
-          <div className="card"><h3 className="mb-2">History</h3><ul className="space-y-1 text-sm">{[...(o.history || [])].reverse().map((h, i) => <li key={i}><span className="text-slate">{fmtDate(h.at)} · {h.by}</span> {h.to ? `→ ${ORDER_STATUS[h.to] || h.to}` : ""} {h.note}</li>)}</ul></div>
+          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line"><h3 className="mb-2">History</h3><ul className="space-y-1 text-sm">{[...(o.history || [])].reverse().map((h, i) => <li key={i}><span className="text-slate">{fmtDate(h.at)} · {h.by}</span> {h.to ? `→ ${ORDER_STATUS[h.to] || h.to}` : ""} {h.note}</li>)}</ul></div>
         </div>
         {canWrite && <OrderActions order={{ id, division: o.division, status: o.status, dueDate: o.dueDate, delivery: o.delivery }} canPay={can(staff, "payments:record")} />}
       </div>

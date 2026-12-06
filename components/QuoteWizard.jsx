@@ -4,156 +4,188 @@ import { FORM_FIELDS, ARTWORK_DIVISIONS } from "@/lib/forms";
 import { ARTWORK_STATUS, DELIVERY, MAX_FILES, MAX_FILE_BYTES, ALLOWED_EXT } from "@/lib/constants";
 import { uploadTo, currentToken } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
+import { getAttribution } from "@/lib/attribution";
+import { Button, Icon, Progress } from "@/components/ui/core";
+import { Stepper } from "@/components/ui/nav";
+import { Field, TextInput, Textarea, Select, DatePicker, Checkbox, FileDropzone, fmtISO } from "@/components/ui/forms";
+import { useToast } from "@/components/ui/feedback";
 
 const STEPS = ["Service", "Details", "Files", "Contact", "Review"];
-const blank = { division: "", serviceSlug: "", answers: {}, artworkStatus: "", deadline: "", delivery: "delivery", city: "", name: "", organisation: "", phone: "", email: "", consent: false, hp: "" };
+const blank = { division: "", serviceSlug: "", answers: {}, artworkStatus: "", deadline: "", delivery: "delivery", city: "", name: "", organisation: "", phone: "", email: "", consent: false, optin: false, hp: "" };
+const opt = (arr) => arr.map((o) => ({ value: o, label: o }));
 
-function Field({ f, value, onChange }) {
-  const id = "f-" + f.key;
+function Dyn({ f, value, onChange, error }) {
   return (
-    <div>
-      <label htmlFor={id} className="field-label">{f.label}{f.required && " *"}</label>
-      {f.type === "select" ? (
-        <select id={id} className="input" value={value || ""} onChange={(e) => onChange(e.target.value)}><option value="">Select…</option>{f.options.map((o) => <option key={o}>{o}</option>)}</select>
-      ) : f.type === "textarea" ? (
-        <textarea id={id} className="input" rows={4} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-      ) : (
-        <input id={id} className="input" type={f.type} placeholder={f.placeholder} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-      )}
-    </div>
+    <Field label={f.label} required={f.required} error={error}>
+      {(p) => f.type === "select" ? <Select {...p} value={value || ""} onChange={onChange} options={opt(f.options)} ariaLabel={f.label} />
+        : f.type === "textarea" ? <Textarea {...p} value={value || ""} onChange={(e) => onChange(e.target.value)} />
+        : f.type === "date" ? <DatePicker {...p} value={value || ""} onChange={onChange} />
+        : <TextInput {...p} type="text" placeholder={f.placeholder} value={value || ""} onChange={(e) => onChange(e.target.value)} />}
+    </Field>
   );
 }
 
-export default function QuoteWizard({ divisions, services, initial = {} }) {
-  const [s, setS] = useState({ ...blank, division: initial.division || "", serviceSlug: initial.service || "" });
+export default function QuoteWizard({ divisions, services, initial = {}, responseMinutes = 30 }) {
+  const toast = useToast();
+  const [s, setS] = useState({ ...blank, division: initial.division || "", serviceSlug: initial.service || "", answers: initial.answers || {}, ...(initial.contact || {}) });
   const [step, setStep] = useState(initial.division ? 1 : 0);
   const [files, setFiles] = useState([]);
-  const [err, setErr] = useState("");
+  const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const opened = useRef(Date.now());
 
   useEffect(() => {
-    try { const d = JSON.parse(sessionStorage.getItem("zg_quote") || "null"); if (d && !initial.division) { setS((p) => ({ ...p, ...d.s })); setStep(d.step || 0); } } catch {}
+    if (initial.division) return;
+    try { const d = JSON.parse(sessionStorage.getItem("zg_quote") || "null"); if (d) { setS((p) => ({ ...p, ...d.s })); setStep(d.step || 0); } } catch {}
   }, []); // eslint-disable-line
-  useEffect(() => { try { sessionStorage.setItem("zg_quote", JSON.stringify({ s, step })); } catch {} }, [s, step]);
+  useEffect(() => { try { sessionStorage.setItem("zg_quote", JSON.stringify({ s: { ...s, consent: false }, step })); } catch {} }, [s, step]);
 
-  const set = (k, v) => setS((p) => ({ ...p, [k]: v }));
-  const setAns = (k, v) => setS((p) => ({ ...p, answers: { ...p.answers, [k]: v } }));
+  const set = (k, v) => { setS((p) => ({ ...p, [k]: v })); setErrs((p) => ({ ...p, [k]: undefined })); };
+  const setAns = (k, v) => { setS((p) => ({ ...p, answers: { ...p.answers, [k]: v } })); setErrs((p) => ({ ...p, [k]: undefined })); };
+  const all = [...divisions, { slug: "group", name: "General enquiry" }];
   const fields = FORM_FIELDS[s.division] || [];
   const svc = services.find((x) => x.slug === s.serviceSlug);
+  const divName = all.find((d) => d.slug === s.division)?.name;
 
   function validate() {
-    if (step === 0 && !s.division) return "Choose a division.";
-    if (step === 1) { const m = fields.find((f) => f.required && !s.answers[f.key]); if (m) return `Please fill in: ${m.label}`; }
-    if (step === 2 && files.some((f) => f.status === "uploading")) return "Please wait for uploads to finish.";
+    const e = {};
+    if (step === 0 && !s.division) e.division = "Choose where your request should go.";
+    if (step === 1) fields.filter((f) => f.required && !s.answers[f.key]).forEach((f) => { e[f.key] = "This is needed."; });
+    if (step === 2 && files.some((f) => f.status === "uploading")) e.files = "Please wait for uploads to finish.";
     if (step === 3) {
-      if (s.name.trim().length < 2) return "Enter your name.";
-      if (s.phone.replace(/\D/g, "").length < 7) return "Enter a phone or WhatsApp number.";
-      if (!/^\S+@\S+\.\S+$/.test(s.email)) return "Enter a valid email address.";
+      if (s.name.trim().length < 2) e.name = "Enter your name.";
+      if (s.phone.replace(/\D/g, "").length < 7) e.phone = "Enter a phone or WhatsApp number.";
+      if (!/^\S+@\S+\.\S+$/.test(s.email)) e.email = "Enter a valid email address.";
     }
-    return "";
+    setErrs(e); return !Object.keys(e).length;
   }
-  const next = () => { const e = validate(); setErr(e); if (!e) { setStep((x) => x + 1); window.scrollTo({ top: 0 }); } };
+  const next = () => { if (validate()) { setStep((x) => x + 1); window.scrollTo({ top: 0, behavior: "smooth" }); } };
+  const back = () => { setErrs({}); setStep((x) => x - 1); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
   async function addFiles(list) {
     const room = MAX_FILES - files.length;
-    for (const file of Array.from(list).slice(0, room)) {
+    if (list.length > room) toast.info(`You can attach up to ${MAX_FILES} files.`);
+    for (const file of list.slice(0, room)) {
       const ext = file.name.split(".").pop().toLowerCase();
-      const item = { id: Math.random().toString(36).slice(2), name: file.name, status: "uploading", pct: 0 };
+      const item = { id: Math.random().toString(36).slice(2), name: file.name, size: file.size, status: "uploading", pct: 0 };
       if (!ALLOWED_EXT.includes(ext)) { setFiles((p) => [...p, { ...item, status: "error", msg: "File type not allowed" }]); continue; }
       if (file.size > MAX_FILE_BYTES) { setFiles((p) => [...p, { ...item, status: "error", msg: "Larger than 25 MB" }]); continue; }
       setFiles((p) => [...p, item]);
       try {
         const r = await uploadTo("quarantine/{uid}", file, (pct) => setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, pct } : x))), { anonymous: true });
-        setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "done", path: r.path } : x)));
+        setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "done", path: r.path, pct: 100 } : x)));
       } catch { setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "error", msg: "Upload failed. Try again." } : x))); }
     }
   }
 
   async function submit() {
-    if (!s.consent) return setErr("Please tick the consent box to continue.");
-    setBusy(true); setErr("");
+    if (!s.consent) { setErrs({ consent: "Please agree so we can reply to you." }); return; }
+    setBusy(true);
     try {
       const uploaded = files.filter((f) => f.status === "done").map((f) => ({ path: f.path, name: f.name }));
       const token = uploaded.length ? await currentToken() : null;
       const r = await post("/api/requests", {
         division: s.division, serviceSlug: s.serviceSlug || null, serviceTitle: svc?.title || null, answers: s.answers,
         artworkStatus: s.artworkStatus || null, deadline: s.deadline || null, delivery: ARTWORK_DIVISIONS.includes(s.division) ? s.delivery : null, city: s.city || null,
-        contact: { name: s.name, organisation: s.organisation || null, phone: s.phone, email: s.email }, files: uploaded, consent: true, hp: s.hp, openedAt: opened.current,
+        contact: { name: s.name, organisation: s.organisation || null, phone: s.phone, email: s.email }, files: uploaded, consent: true, marketingOptIn: s.optin, hp: s.hp, openedAt: opened.current, attribution: getAttribution(),
       }, token);
       try { sessionStorage.removeItem("zg_quote"); } catch {}
       setDone(r);
-    } catch (e) { setErr(e.message); }
+    } catch (e) { toast.error(e.message); }
     setBusy(false);
   }
 
   if (done) return (
-    <div className="card max-w-xl">
+    <div className="mx-auto max-w-xl animate-scale-in rounded-3xl bg-card p-8 text-center shadow-md ring-1 ring-line sm:p-12">
+      <span className="mx-auto mb-5 grid h-20 w-20 place-items-center rounded-full bg-success-bg text-success-fg"><Icon name="check" size={38} strokeWidth={2.2} /></span>
       <h2 className="mb-2">Request received</h2>
-      <p>Your reference number is <strong>{done.ref}</strong>. We have emailed you a confirmation with a link to track your request.</p>
-      <p className="mt-3"><a className="btn btn-cta" href={done.trackUrl}>Track this request</a></p>
+      <p className="mb-6 text-muted">Your reference number is</p>
+      <button type="button" onClick={() => { navigator.clipboard?.writeText(done.ref); toast.success("Reference copied."); }} className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-panel px-5 py-3 text-xl tracking-wide transition hover:bg-line" aria-label="Copy reference">{done.ref}<Icon name="file" size={18} /></button>
+      <ul className="mx-auto mb-8 max-w-sm space-y-3 text-left text-muted">
+        <li className="flex gap-3"><Icon name="mail" size={20} className="mt-0.5 text-link" />We emailed you a confirmation with a link to track this request.</li>
+        <li className="flex gap-3"><Icon name="clock" size={20} className="mt-0.5 text-link" />We aim to respond within {responseMinutes} minutes during working hours.</li>
+        <li className="flex gap-3"><Icon name="quote" size={20} className="mt-0.5 text-link" />You will receive a written quotation to approve before any work begins.</li>
+      </ul>
+      <Button href={done.trackUrl} size="lg" icon="arrow">Track this request</Button>
     </div>
   );
 
+  const summary = [
+    ["Division", divName ? `${divName}${svc ? ` · ${svc.title}` : ""}` : null],
+    ...Object.entries(s.answers).filter(([, v]) => v).map(([k, v]) => [fields.find((f) => f.key === k)?.label || k, v]),
+    ["Artwork", ARTWORK_STATUS[s.artworkStatus]], ["Needed by", s.deadline ? fmtISO(s.deadline) : null], ["Files", files.filter((f) => f.status === "done").length ? `${files.filter((f) => f.status === "done").length} attached` : null],
+  ].filter(([, v]) => v);
+
   return (
-    <div className="max-w-2xl" data-division={s.division || undefined}>
-      <ol className="mb-6 flex flex-wrap gap-2 text-sm">{STEPS.map((t, i) => <li key={t} className={`badge ${i === step ? "!bg-ink !text-mist" : ""}`}>{i + 1}. {t}</li>)}</ol>
-      <div className="card space-y-4">
-        {step === 0 && (<>
-          <h2>What do you need?</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[...divisions, { slug: "group", name: "General enquiry" }].map((d) => (
-              <button type="button" key={d.slug} data-division={d.slug} onClick={() => { set("division", d.slug); set("serviceSlug", ""); setS((p) => ({ ...p, answers: {} })); }}
-                className={`rounded-xl2 border-2 p-4 text-left ${s.division === d.slug ? "border-accent bg-tint" : "border-ink/20"}`}>{d.name}</button>
-            ))}
-          </div>
-          {s.division && s.division !== "group" && (
-            <div><label className="field-label" htmlFor="svc">Service (optional)</label>
-              <select id="svc" className="input" value={s.serviceSlug} onChange={(e) => set("serviceSlug", e.target.value)}><option value="">Not sure / other</option>{services.filter((x) => x.division === s.division).map((x) => <option key={x.slug} value={x.slug}>{x.title}</option>)}</select></div>
-          )}
-        </>)}
-        {step === 1 && (<>
-          <h2>Tell us the details</h2>
-          {fields.map((f) => <Field key={f.key} f={f} value={s.answers[f.key]} onChange={(v) => setAns(f.key, v)} />)}
-          {ARTWORK_DIVISIONS.includes(s.division) && (<>
-            <div><label className="field-label" htmlFor="aw">Do you have artwork or design files?</label>
-              <select id="aw" className="input" value={s.artworkStatus} onChange={(e) => set("artworkStatus", e.target.value)}><option value="">Select…</option>{Object.entries(ARTWORK_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-            <div><label className="field-label" htmlFor="dl">When do you need it?</label><input id="dl" type="date" className="input" value={s.deadline} onChange={(e) => set("deadline", e.target.value)} /></div>
+    <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:gap-12" data-world={s.division || undefined}>
+      <div>
+        <Stepper steps={STEPS} current={step} className="mb-6" />
+        <Progress value={((step + 1) / STEPS.length) * 100} className="mb-6 sm:hidden" />
+        <div key={step} className="animate-fade-up space-y-5 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-8">
+          {step === 0 && (<>
+            <h2 className="!text-2xl">What do you need?</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {all.map((d) => (
+                <button type="button" key={d.slug} data-world={d.slug} onClick={() => { set("division", d.slug); set("serviceSlug", ""); setS((p) => ({ ...p, answers: {} })); }}
+                  className={`group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left transition ${s.division === d.slug ? "border-primary bg-tint" : "border-line hover:border-primary/50"}`}>
+                  <span><span className="mb-1 block h-1 w-8 rounded-full bg-primary" />{d.name}</span>{s.division === d.slug && <Icon name="check" className="text-link" />}
+                </button>))}
+            </div>
+            {errs.division && <p className="text-sm text-danger-fg">{errs.division}</p>}
+            {s.division && s.division !== "group" && (
+              <Field label="Service (optional)">{(p) => <Select {...p} value={s.serviceSlug} onChange={(v) => set("serviceSlug", v)} placeholder="Not sure / other" ariaLabel="Service" options={[{ value: "", label: "Not sure / other" }, ...services.filter((x) => x.division === s.division).map((x) => ({ value: x.slug, label: x.title }))]} />}</Field>)}
           </>)}
-        </>)}
-        {step === 2 && (<>
-          <h2>Files (optional)</h2>
-          <p className="text-slate">Up to {MAX_FILES} files, 25 MB each. PDF, PNG, JPG, SVG, AI, PSD or ZIP. Files are scanned for viruses before our team can open them.</p>
-          <input type="file" multiple accept={ALLOWED_EXT.map((e) => "." + e).join(",")} disabled={files.length >= MAX_FILES} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} className="input" />
-          <ul className="space-y-2">{files.map((f) => (
-            <li key={f.id} className="flex items-center justify-between gap-3 rounded-lg bg-mist p-3 text-sm"><span className="truncate">{f.name}</span>
-              <span>{f.status === "uploading" ? `${f.pct}%` : f.status === "done" ? "✔ uploaded" : <span className="text-red-700">{f.msg}</span>}</span>
-              <button type="button" className="underline" onClick={() => setFiles((p) => p.filter((x) => x.id !== f.id))}>Remove</button></li>))}</ul>
-        </>)}
-        {step === 3 && (<>
-          <h2>How can we reach you?</h2>
-          <div><label className="field-label" htmlFor="n">Full name *</label><input id="n" className="input" value={s.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" /></div>
-          <div><label className="field-label" htmlFor="o">Organisation</label><input id="o" className="input" value={s.organisation} onChange={(e) => set("organisation", e.target.value)} autoComplete="organization" /></div>
-          <div><label className="field-label" htmlFor="p">Phone / WhatsApp *</label><input id="p" className="input" type="tel" value={s.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" /></div>
-          <div><label className="field-label" htmlFor="e">Email *</label><input id="e" className="input" type="email" value={s.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" /></div>
-          <div><label className="field-label" htmlFor="c">City / delivery location</label><input id="c" className="input" value={s.city} onChange={(e) => set("city", e.target.value)} /></div>
-          {ARTWORK_DIVISIONS.includes(s.division) && <div><label className="field-label" htmlFor="d">Delivery or collection</label><select id="d" className="input" value={s.delivery} onChange={(e) => set("delivery", e.target.value)}>{Object.entries(DELIVERY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>}
-          <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={s.hp} onChange={(e) => set("hp", e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-        </>)}
-        {step === 4 && (<>
-          <h2>Review and send</h2>
-          <dl className="grid gap-2 text-sm"><div><dt className="text-slate">Division</dt><dd>{[...divisions, { slug: "group", name: "General enquiry" }].find((d) => d.slug === s.division)?.name}{svc ? ` · ${svc.title}` : ""}</dd></div>
-            {Object.entries(s.answers).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-slate">{fields.find((f) => f.key === k)?.label || k}</dt><dd>{v}</dd></div>)}
-            <div><dt className="text-slate">Contact</dt><dd>{s.name} · {s.phone} · {s.email}</dd></div><div><dt className="text-slate">Files</dt><dd>{files.filter((f) => f.status === "done").length} attached</dd></div></dl>
-          <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1 h-5 w-5" checked={s.consent} onChange={(e) => set("consent", e.target.checked)} /><span>I agree that Zulhaco may use these details to respond to my request, as described in the <a className="underline" href="/privacy" target="_blank">Privacy Policy</a>.</span></label>
-        </>)}
-        {err && <p role="alert" className="text-red-700">{err}</p>}
-        <div className="flex justify-between pt-2">
-          <button type="button" className="btn" disabled={step === 0 || busy} onClick={() => { setErr(""); setStep(step - 1); }}>Back</button>
-          {step < 4 ? <button type="button" className="btn btn-cta" onClick={next}>Continue</button> : <button type="button" className="btn btn-cta" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send request"}</button>}
+          {step === 1 && (<>
+            <h2 className="!text-2xl">Tell us the details</h2>
+            {fields.map((f) => <Dyn key={f.key} f={f} value={s.answers[f.key]} onChange={(v) => setAns(f.key, v)} error={errs[f.key]} />)}
+            {ARTWORK_DIVISIONS.includes(s.division) && (<>
+              <Field label="Do you have artwork or design files?">{(p) => <Select {...p} value={s.artworkStatus} onChange={(v) => set("artworkStatus", v)} placeholder="Select…" ariaLabel="Artwork" options={Object.entries(ARTWORK_STATUS).map(([value, label]) => ({ value, label }))} />}</Field>
+              <Field label="When do you need it?">{(p) => <DatePicker {...p} value={s.deadline} onChange={(v) => set("deadline", v)} min={new Date().toISOString().slice(0, 10)} />}</Field>
+            </>)}
+          </>)}
+          {step === 2 && (<>
+            <h2 className="!text-2xl">Files <span className="text-base text-muted">(optional)</span></h2>
+            <FileDropzone onFiles={addFiles} disabled={files.length >= MAX_FILES} accept={ALLOWED_EXT.map((e) => "." + e).join(",")} label="Drop files here or tap to choose" hint={`Up to ${MAX_FILES} files, 25 MB each. PDF, PNG, JPG, SVG, AI, PSD or ZIP.`} />
+            <p className="text-sm text-muted">Files are stored privately and scanned for viruses before our team opens them.</p>
+            {errs.files && <p className="text-sm text-danger-fg">{errs.files}</p>}
+            <ul className="space-y-2">{files.map((f) => (
+              <li key={f.id} className="flex items-center gap-3 rounded-2xl bg-panel/60 p-3 text-sm">
+                <Icon name={f.status === "error" ? "error" : f.status === "done" ? "success" : "upload"} className={f.status === "error" ? "text-danger-fg" : f.status === "done" ? "text-success-fg" : "text-muted"} size={20} />
+                <div className="min-w-0 flex-1"><p className="truncate">{f.name}</p>{f.status === "uploading" ? <Progress value={f.pct} className="mt-1.5" /> : f.status === "error" ? <p className="text-danger-fg">{f.msg}</p> : <p className="text-muted">Uploaded</p>}</div>
+                <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles((p) => p.filter((x) => x.id !== f.id))} className="grid h-9 w-9 place-items-center rounded-full hover:bg-panel"><Icon name="close" size={16} /></button>
+              </li>))}</ul>
+          </>)}
+          {step === 3 && (<>
+            <h2 className="!text-2xl">How can we reach you?</h2>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Full name" required error={errs.name}>{(p) => <TextInput {...p} value={s.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" />}</Field>
+              <Field label="Organisation">{(p) => <TextInput {...p} value={s.organisation} onChange={(e) => set("organisation", e.target.value)} autoComplete="organization" />}</Field>
+              <Field label="Phone / WhatsApp" required error={errs.phone}>{(p) => <TextInput {...p} type="tel" value={s.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" />}</Field>
+              <Field label="Email" required error={errs.email}>{(p) => <TextInput {...p} type="email" value={s.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />}</Field>
+            </div>
+            <Field label="City / delivery location">{(p) => <TextInput {...p} value={s.city} onChange={(e) => set("city", e.target.value)} />}</Field>
+            {ARTWORK_DIVISIONS.includes(s.division) && <Field label="Delivery or collection">{(p) => <Select {...p} value={s.delivery} onChange={(v) => set("delivery", v)} ariaLabel="Delivery" options={Object.entries(DELIVERY).map(([value, label]) => ({ value, label }))} />}</Field>}
+            <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={s.hp} onChange={(e) => set("hp", e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+          </>)}
+          {step === 4 && (<>
+            <h2 className="!text-2xl">Review and send</h2>
+            <dl className="divide-y divide-line rounded-2xl bg-panel/50 px-4">{summary.map(([k, v]) => (<div key={k} className="grid gap-1 py-3 sm:grid-cols-[160px_1fr]"><dt className="text-sm text-muted">{k}</dt><dd className="whitespace-pre-wrap">{v}</dd></div>))}
+              <div className="grid gap-1 py-3 sm:grid-cols-[160px_1fr]"><dt className="text-sm text-muted">Contact</dt><dd>{s.name}<br />{s.phone} · {s.email}</dd></div></dl>
+            <div><Checkbox checked={s.consent} onChange={(v) => set("consent", v)} label={<span className="text-sm">I agree that Zulhaco may use these details to respond to my request, as described in the <a className="underline" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>} />{errs.consent && <p className="mt-1 text-sm text-danger-fg">{errs.consent}</p>}</div>
+            <Checkbox checked={s.optin} onChange={(v) => set("optin", v)} label={<span className="text-sm text-muted">Optional: send me news and offers from Zulhaco. You can unsubscribe at any time.</span>} />
+          </>)}
+          <div className="flex items-center justify-between gap-3 pt-2">
+            <Button variant="outline" onClick={back} disabled={step === 0 || busy}>Back</Button>
+            {step < STEPS.length - 1 ? <Button onClick={next} icon="arrow">Continue</Button> : <Button onClick={submit} loading={busy} icon="arrow" size="lg">Send request</Button>}
+          </div>
         </div>
       </div>
+      <aside className="hidden lg:block"><div className="sticky top-28 rounded-3xl bg-panel/60 p-6">
+        <p className="kicker">Your request</p>
+        {summary.length ? <dl className="space-y-3 text-sm">{summary.map(([k, v]) => (<div key={k}><dt className="text-muted">{k}</dt><dd className="truncate">{v}</dd></div>))}</dl> : <p className="text-sm text-muted">Your choices will appear here as you go.</p>}
+        <p className="mt-6 flex items-start gap-2 text-sm text-muted"><Icon name="clock" size={16} className="mt-0.5" />We aim to respond within {responseMinutes} minutes during working hours.</p>
+      </div></aside>
     </div>
   );
 }

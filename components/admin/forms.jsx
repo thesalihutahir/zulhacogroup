@@ -1,0 +1,116 @@
+"use client";
+import { useState } from "react";
+import { post } from "@/lib/api-client";
+import { uploadTo } from "@/lib/firebase-client";
+import { REQUEST_STATUS, ORDER_STATUS, ORDER_FLOW, QUOTE_STATUS } from "@/lib/constants";
+import { statusTone } from "@/lib/status";
+import { naira } from "@/lib/format";
+import { Button, Badge, Icon } from "@/components/ui/core";
+import { Field, TextInput, Textarea, Select, DatePicker, Switch, Checkbox, FileDropzone } from "@/components/ui/forms";
+import { useDialogs } from "@/components/ui/feedback";
+import { useAct } from "./useAct";
+
+const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
+const card = "space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line";
+
+export function RequestActions({ id, status, assignedTo, staffList }) {
+  const { busy, run } = useAct();
+  const [a, setA] = useState(assignedTo || ""), [s, setS] = useState(status), [note, setNote] = useState(""), [body, setBody] = useState("");
+  const call = (b, m) => run(() => post(`/api/admin/requests/${id}`, b), m);
+  return (
+    <div className={card}>
+      <h3 className="!text-lg">Handle this request</h3>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><Field label="Assigned to">{(p) => <Select {...p} value={a} onChange={setA} options={[{ value: "", label: "Unassigned" }, ...staffList.map((u) => ({ value: u.uid, label: u.name }))]} ariaLabel="Assign to" searchable={staffList.length > 6} />}</Field><Button size="sm" variant="soft" disabled={busy} onClick={() => call({ action: "assign", uid: a }, "Assignment saved.")}>Assign</Button></div>
+      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"><Field label="Status">{(p) => <Select {...p} value={s} onChange={setS} options={opts(REQUEST_STATUS)} ariaLabel="Status" />}</Field><Field label="Note (optional)">{(p) => <TextInput {...p} value={note} onChange={(e) => setNote(e.target.value)} />}</Field><Button size="sm" variant="soft" disabled={busy} onClick={() => call({ action: "status", status: s, note }, "Status updated.")}>Update</Button></div>
+      <Field label="Message or note">{(p) => <Textarea {...p} rows={3} value={body} placeholder="Write to the customer, or leave an internal note…" onChange={(e) => setBody(e.target.value)} />}</Field>
+      <div className="flex flex-col gap-2 sm:flex-row"><Button size="sm" icon="mail" disabled={busy || !body.trim()} onClick={async () => { if (await call({ action: "message", body }, "Sent to the customer.")) setBody(""); }}>Send to customer</Button><Button size="sm" variant="outline" disabled={busy || !body.trim()} onClick={async () => { if (await call({ action: "note", body }, "Internal note saved.")) setBody(""); }}>Save as internal note</Button></div>
+    </div>
+  );
+}
+
+export function StaffUpload({ requestId }) {
+  const { busy, run } = useAct();
+  const [vis, setVis] = useState("customer"), [proof, setProof] = useState(false), [pct, setPct] = useState(0);
+  async function take(files) {
+    for (const file of files) await run(async () => { const r = await uploadTo("staff/{uid}", file, setPct); await post("/api/admin/files", { requestId, path: r.path, name: file.name, visibility: vis, kind: proof ? "proof" : "file" }); }, "File attached.");
+    setPct(0);
+  }
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2 sm:items-end"><Field label="Who can see it?">{(p) => <Select {...p} value={vis} onChange={setVis} ariaLabel="Visibility" options={[{ value: "customer", label: "Customer can see it" }, { value: "internal", label: "Internal only" }]} />}</Field><Checkbox checked={proof} onChange={setProof} label="This is a proof for approval" /></div>
+      <FileDropzone onFiles={take} disabled={busy} label="Drop a file or tap to choose" hint="Proofs, deliverables or internal documents" />
+      {pct > 0 && <p className="text-sm text-muted">Uploading {pct}%</p>}
+    </div>
+  );
+}
+
+const emptyLine = { description: "", qty: "1", unitPrice: "0" };
+const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
+export function QuoteEditor({ requestId, quotes, hasOrder, tierLimit = 50000000, canCreate = true }) {
+  const { busy, run, router } = useAct(), dialogs = useDialogs();
+  const [qid, setQid] = useState(null), [lines, setLines] = useState([{ ...emptyLine }]), [notes, setNotes] = useState(""), [days, setDays] = useState("14");
+  const total = lines.reduce((s, l) => s + num(l.qty) * num(l.unitPrice), 0);
+  const load = (q) => { setQid(q.id); setLines(q.items.map((i) => ({ description: i.description, qty: String(i.qty), unitPrice: String(i.unitPrice) }))); setNotes(q.notes || ""); setDays(String(q.validDays || 14)); };
+  const body = () => ({ requestId, quoteId: qid || undefined, items: lines.map((l) => ({ description: l.description, qty: num(l.qty), unitPrice: num(l.unitPrice) })), notes, validDays: Math.max(1, Math.round(num(days)) || 14) });
+  const setL = (i, k, v) => setLines((p) => p.map((l, n) => (n === i ? { ...l, [k]: v } : l)));
+  const reset = () => { setQid(null); setLines([{ ...emptyLine }]); setNotes(""); };
+  return (
+    <div className="space-y-4">
+      {quotes.map((q) => {
+        const needs = q.total > tierLimit ? 2 : 1, got = (q.approvals || []).length, pending = ["draft", "pending_approval"].includes(q.status);
+        return (
+          <div key={q.id} className={card}>
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-lg">Quote v{q.version} · {naira(q.total)}</p><Badge tone={statusTone("quote", q.status)}>{QUOTE_STATUS[q.status]}</Badge></div>
+            <p className="text-sm text-muted">By {q.createdByName}{pending ? ` · approvals ${got} of ${needs}${got ? ` (${q.approvals.map((a) => a.name).join(", ")})` : ""}` : q.approvedByName ? ` · approved by ${q.approvedByName}` : ""}</p>
+            <div className="flex flex-wrap gap-2">
+              {pending && <><Button size="sm" variant="soft" onClick={() => load(q)}>Edit</Button><Button size="sm" icon="check" disabled={busy} onClick={() => run(() => post("/api/admin/quotes", { action: "approve_send", quoteId: q.id }), needs === 1 ? "Quote approved and sent." : "Approval recorded.")}>{needs === 1 ? "Approve and send" : "Approve"}</Button></>}
+              {q.status === "sent" && <Button size="sm" variant="soft" disabled={busy} onClick={async () => { const n = await dialogs.prompt({ title: "Mark as accepted", label: "How did the customer accept?", placeholder: "Phone call, WhatsApp, in person…", confirmLabel: "Mark accepted" }); if (n !== null) run(() => post("/api/admin/quotes", { action: "mark_accepted", quoteId: q.id, note: n }), "Marked as accepted."); }}>Mark accepted (offline)</Button>}
+              {q.status === "accepted" && !hasOrder && <Button size="sm" icon="arrow" disabled={busy} onClick={async () => { const r = await run(() => post("/api/admin/orders", { quoteId: q.id }), "Order created."); if (r?.id) router.push(`/admin/orders/${r.id}`); }}>Create order</Button>}
+            </div>
+          </div>);
+      })}
+      {canCreate && (
+        <div className={card}>
+          <h3 className="!text-lg">{qid ? "Edit draft" : "New quote"}</h3>
+          <div className="space-y-3">{lines.map((l, i) => (
+            <div key={i} className="grid gap-2 rounded-2xl bg-panel/50 p-3 sm:grid-cols-[1fr_90px_140px_auto]">
+              <TextInput aria-label="Description" placeholder="Description" value={l.description} onChange={(e) => setL(i, "description", e.target.value)} />
+              <TextInput aria-label="Quantity" inputMode="decimal" placeholder="Qty" value={l.qty} onChange={(e) => setL(i, "qty", e.target.value)} />
+              <TextInput aria-label="Unit price" inputMode="decimal" placeholder="Unit price ₦" value={l.unitPrice} onChange={(e) => setL(i, "unitPrice", e.target.value)} />
+              <Button variant="ghost" size="sm" aria-label="Remove line" disabled={lines.length === 1} onClick={() => setLines((p) => p.filter((_, n) => n !== i))}><Icon name="trash" size={16} /></Button>
+            </div>))}</div>
+          <Button size="sm" variant="soft" icon="plus" onClick={() => setLines((p) => [...p, { ...emptyLine }])}>Add a line</Button>
+          <Field label="Notes for the customer">{(p) => <Textarea {...p} rows={2} placeholder="Payment terms, delivery, anything to confirm…" value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field>
+          <div className="flex flex-wrap items-end justify-between gap-3"><Field label="Valid for (days)" className="w-32">{(p) => <TextInput {...p} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />}</Field><p className="text-xl">Total {naira(total)}{total > tierLimit && <span className="block text-sm text-muted">Needs two executive approvals</span>}</p></div>
+          <div className="flex flex-col gap-2 sm:flex-row"><Button size="sm" variant="soft" disabled={busy} onClick={async () => { if (await run(() => post("/api/admin/quotes", { action: "save", ...body() }), "Draft saved.")) reset(); }}>Save draft</Button><Button size="sm" disabled={busy} onClick={async () => { if (await run(() => post("/api/admin/quotes", { action: "submit", ...body() }), "Submitted for approval.")) reset(); }}>Submit for approval</Button></div>
+        </div>)}
+    </div>
+  );
+}
+
+export function OrderActions({ order, canPay }) {
+  const { busy, run } = useAct();
+  const flow = ORDER_FLOW[order.division] || ORDER_FLOW.core, all = [...new Set([...flow, "on_hold", "cancelled"])];
+  const [s, setS] = useState(order.status), [note, setNote] = useState(""), [notify, setNotify] = useState(true);
+  const [p, setP] = useState({ amount: "", method: "transfer", reference: "" });
+  const [d, setD] = useState({ dueDate: order.dueDate || "", method: order.delivery?.method || "delivery", address: order.delivery?.address || "" });
+  const call = (b, m) => run(() => post(`/api/admin/orders/${order.id}`, b), m);
+  return (
+    <div className="space-y-5">
+      <div className={card}><h3 className="!text-lg">Update status</h3>
+        <Field label="Status">{(x) => <Select {...x} value={s} onChange={setS} options={all.map((k) => ({ value: k, label: ORDER_STATUS[k] }))} ariaLabel="Order status" />}</Field>
+        <Field label="Note shown to the customer">{(x) => <TextInput {...x} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+        <Switch checked={notify} onChange={setNotify} label="Email the customer about this change" />
+        <Button size="sm" disabled={busy} onClick={() => call({ action: "status", status: s, note, notify }, "Status updated.")}>Update status</Button></div>
+      <div className={card}><h3 className="!text-lg">Delivery and timing</h3>
+        <Field label="Due date">{(x) => <DatePicker {...x} value={d.dueDate} onChange={(v) => setD({ ...d, dueDate: v })} />}</Field>
+        <Field label="Method">{(x) => <Select {...x} value={d.method} onChange={(v) => setD({ ...d, method: v })} ariaLabel="Method" options={[{ value: "delivery", label: "Delivery" }, { value: "collection", label: "Collection from Kaduna" }]} />}</Field>
+        <Field label="Delivery address or city">{(x) => <TextInput {...x} value={d.address} onChange={(e) => setD({ ...d, address: e.target.value })} />}</Field>
+        <Button size="sm" variant="soft" disabled={busy} onClick={() => call({ action: "details", ...d }, "Saved.")}>Save</Button></div>
+      {canPay && <div className={card}><h3 className="!text-lg">Record a payment</h3>
+        <div className="grid gap-3 sm:grid-cols-2"><Field label="Amount (₦)">{(x) => <TextInput {...x} inputMode="decimal" value={p.amount} onChange={(e) => setP({ ...p, amount: e.target.value })} />}</Field><Field label="Method">{(x) => <Select {...x} value={p.method} onChange={(v) => setP({ ...p, method: v })} ariaLabel="Payment method" options={[{ value: "transfer", label: "Bank transfer" }, { value: "cash", label: "Cash" }, { value: "paystack", label: "Paystack" }, { value: "other", label: "Other" }]} />}</Field></div>
+        <Field label="Reference (optional)">{(x) => <TextInput {...x} value={p.reference} onChange={(e) => setP({ ...p, reference: e.target.value })} />}</Field>
+        <Button size="sm" disabled={busy || !num(p.amount)} onClick={async () => { if (await call({ action: "payment", amount: num(p.amount), method: p.method, reference: p.reference }, "Payment recorded.")) setP({ ...p, amount: "", reference: "" }); }}>Record payment</Button></div>}
+    </div>
+  );
+}

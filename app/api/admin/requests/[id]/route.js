@@ -9,7 +9,7 @@ export async function POST(req, { params }) {
   const { id } = await params;
   const r = await loadRequest(id);
   if (!r) return bad("Not found", 404);
-  const g = await staffGuard("requests:write", r.division);
+  const g = await staffGuard("requests:edit", r.division);
   if (g.error) return g.error;
   const staff = g.staff, b = await readJson(req), now = Date.now();
   const ref = db().collection("requests").doc(id);

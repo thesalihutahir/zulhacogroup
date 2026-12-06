@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { SCHEMAS } from "@/lib/schema";
 import { divisions } from "@/lib/content";
-import { ContentForm } from "@/components/AdminForms";
+import ContentForm from "@/components/admin/ContentForm";
 
 export const metadata = { title: "Edit content" };
 export default async function ContentEdit({ params }) {

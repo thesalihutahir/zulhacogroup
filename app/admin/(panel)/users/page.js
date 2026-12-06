@@ -1,22 +1,24 @@
 import { requireStaff } from "@/lib/session";
 import { listStaff } from "@/lib/queries";
 import { divisions } from "@/lib/content";
-import { ROLES } from "@/lib/constants";
-import { UserForm } from "@/components/AdminForms";
-import { Badge } from "@/components/ui";
+import { can, visibleDivisions, hasRole, isSuper } from "@/lib/rbac";
+import { canAssignRole, normalizeStaff, ALL_DIVISIONS } from "@/lib/core/roles.js";
+import { protectedUid } from "@/lib/roles-store";
+import UserManager from "@/components/admin/UserManager";
 
-export const metadata = { title: "Users" };
+export const metadata = { title: "Staff" };
 export default async function Users() {
-  await requireStaff("users:manage");
-  const staff = await listStaff();
-  const divs = divisions.map((d) => ({ slug: d.slug, name: d.name }));
+  const me = await requireStaff("users:view");
+  const map = me.map, vis = visibleDivisions(me, "users:view");
+  const all = (await listStaff()).map((d) => normalizeStaff(d.uid, d, protectedUid()));
+  const rows = all.filter((u) => !vis || u.protected === false && (u.assignments || []).some((a) => (a.divisions || []).some((d) => vis.includes(d) || d === "*")))
+    .map((u) => ({ uid: u.uid, name: u.name || "", email: u.email || "", title: u.title || "", active: u.active, protected: !!u.protected, assignments: (u.assignments || []).map((a) => ({ roleId: a.roleId, divisions: a.divisions || [] })) }));
+  const roles = Object.values(map).map((r) => ({ id: r.id, name: r.name, scope: r.scope, description: r.description || "" }));
+  const divs = vis || ALL_DIVISIONS;
+  const assignable = roles.filter((r) => canAssignRole(me, r.id, divs, null, map).ok).map((r) => r.id);
+  const canManage = isSuper(me) || hasRole(me, "ceo") || can(me, "users:manage_staff");
   return (
-    <div className="space-y-4"><h1 className="!text-3xl">Staff and roles</h1>
-      <p className="text-slate">A person can hold several roles until positions are filled. Division Manager and Sales / Support roles apply only to the divisions you tick.</p>
-      <div className="space-y-3">{staff.map((u) => (
-        <details key={u.uid} className="card"><summary className="cursor-pointer"><strong>{u.name || u.email}</strong> <span className="text-slate">{u.email}</span> {u.active === false && <Badge tone="bad">Inactive</Badge>}<br /><span className="text-sm text-slate">{(u.roles || []).map((r) => ROLES[r]).join(", ")}{u.divisions?.length ? ` · ${u.divisions.join(", ")}` : ""}</span></summary>
-          <div className="mt-4"><UserForm divisions={divs} user={{ email: u.email, name: u.name || "", roles: u.roles || [], divisions: u.divisions || [], active: u.active !== false }} /></div></details>))}</div>
-      <UserForm divisions={divs} />
-    </div>
+    <div className="space-y-5"><div><h1 className="!text-3xl">Staff</h1><p className="text-muted">One person can hold several roles. Roles decide what someone can do; job titles are just labels.</p></div>
+      <UserManager staff={rows} roles={roles} assignable={assignable} divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))} canManage={canManage} /></div>
   );
 }
