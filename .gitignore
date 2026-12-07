@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.vercel
+firebase-debug.log
+serviceAccount*.json
+.open-next
+.dev.vars
+.wrangler

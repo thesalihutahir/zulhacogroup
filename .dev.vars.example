@@ -1,0 +1,2 @@
+# For local Cloudflare preview (npm run preview). Copy to .dev.vars and fill in. Never commit .dev.vars.
+NEXT_PUBLIC_SITE_URL=http://localhost:8787

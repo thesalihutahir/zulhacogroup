@@ -4,6 +4,7 @@ import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/ap
 import { ORDER_STATUS } from "@/lib/constants";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
+import { wantsUpdates } from "@/lib/customers";
 import { esc, naira } from "@/lib/format";
 
 const pay = z.object({ amount: z.number().positive().max(1e10), method: z.enum(["transfer", "cash", "paystack", "other"]), reference: z.string().max(100).optional(), note: z.string().max(300).optional() });
@@ -26,14 +27,14 @@ export async function POST(req, { params }) {
     return json({ ok: true });
   }
 
-  const g = await staffGuard("orders:write", o.division);
+  const g = await staffGuard("orders:edit", o.division);
   if (g.error) return g.error;
   const who = g.staff.name || g.staff.email;
 
   if (b?.action === "status") {
     if (!(b.status in ORDER_STATUS)) return bad("Invalid status");
     await od.ref.update({ status: b.status, history: FieldValue.arrayUnion({ at: now, by: who, from: o.status, to: b.status, note: String(b.note || "").slice(0, 500), visible: b.notify !== false }) });
-    if (b.notify !== false && r) {
+    if (b.notify !== false && r && (await wantsUpdates(o.customerEmail))) {
       await sendEmail({ to: o.customerEmail, event: "order.status", subject: `Update on ${o.ref}: ${ORDER_STATUS[b.status]}`, html: wrap(ORDER_STATUS[b.status], `${b.note ? `<p>${esc(b.note)}</p>` : ""}${button(trackUrl(r), "Track your order")}`) });
     }
     await audit(g.staff, "order.status", { id, ref: o.ref }, { from: o.status, to: b.status });

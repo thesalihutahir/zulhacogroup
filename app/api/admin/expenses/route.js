@@ -1,0 +1,57 @@
+import { z } from "zod";
+import { db, FieldValue, snap } from "@/lib/firebase-admin";
+import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
+import { can } from "@/lib/rbac";
+import { DIVISION_CODES, EXPENSE_CATEGORIES } from "@/lib/constants";
+import { getSettings } from "@/lib/settings";
+import { sendEmail, wrap, button } from "@/lib/email";
+import { audit } from "@/lib/audit";
+import { esc, naira } from "@/lib/format";
+
+const submit = z.object({ division: z.string().refine((d) => d in DIVISION_CODES), category: z.string().refine((c) => EXPENSE_CATEGORIES.includes(c)), description: z.string().min(3).max(400), amount: z.number().positive().max(1e12), vendor: z.string().max(120).optional().default(""), neededBy: z.string().max(10).optional().nullable() });
+
+export async function POST(req) {
+  const b = await readJson(req);
+  const g = await staffGuard("finance:expenses_submit");
+  if (g.error) return g.error;
+  const me = g.staff, who = me.name || me.email, now = Date.now();
+
+  if (b?.action === "submit") {
+    const p = submit.safeParse(b.expense);
+    if (!p.success) return bad("Check the expense details.");
+    const e = p.data;
+    if (!can(me, "finance:expenses_submit", e.division)) return bad("You cannot submit expenses for this division.", 403);
+    const ref = await db().collection("expenses").add({ ...e, neededBy: e.neededBy || null, status: "pending", submittedBy: me.uid, submittedByName: who, createdAt: FieldValue.serverTimestamp(), createdMs: now, history: [{ at: now, by: who, to: "pending" }] });
+    const s = await getSettings();
+    await sendEmail({ to: s.notifyEmails, event: "expense.submitted", subject: `Expense awaiting approval: ${naira(e.amount)}`, html: wrap("An expense needs approval", `<p>${esc(who)} requested ${naira(e.amount)} for ${esc(e.description)}.</p>${button(`${siteUrl()}/admin/finance/expenses`, "Review expenses")}`) });
+    await audit(me, "expense.submit", { id: ref.id }, { amount: e.amount });
+    return json({ ok: true, id: ref.id });
+  }
+
+  const d = await db().collection("expenses").doc(String(b?.id || "")).get();
+  if (!d.exists) return bad("Expense not found", 404);
+  const x = snap(d);
+
+  if (b.action === "approve" || b.action === "reject") {
+    if (!can(me, "finance:expenses_approve")) return bad("You cannot approve expenses.", 403);
+    if (x.submittedBy === me.uid && !me.protected) return bad("You cannot approve your own expense request.", 403);
+    if (x.status !== "pending") return bad("This expense has already been decided.");
+    const to = b.action === "approve" ? "approved" : "rejected";
+    await d.ref.update({ status: to, decidedBy: who, decidedAt: FieldValue.serverTimestamp(), decisionNote: String(b.note || "").slice(0, 300), history: FieldValue.arrayUnion({ at: now, by: who, to, note: String(b.note || "").slice(0, 300) }) });
+    await audit(me, `expense.${to}`, { id: x.id }, { amount: x.amount });
+    return json({ ok: true });
+  }
+  if (b.action === "paid") {
+    if (!can(me, "finance:expenses_approve") && !can(me, "payments:record")) return bad("You cannot record payments.", 403);
+    if (x.status !== "approved") return bad("Only approved expenses can be marked as paid.");
+    await d.ref.update({ status: "paid", paidBy: who, paidAt: FieldValue.serverTimestamp(), paymentMethod: String(b.method || "transfer").slice(0, 20), paymentRef: String(b.reference || "").slice(0, 100), history: FieldValue.arrayUnion({ at: now, by: who, to: "paid" }) });
+    await audit(me, "expense.paid", { id: x.id }, { amount: x.amount });
+    return json({ ok: true });
+  }
+  if (b.action === "delete") {
+    if (x.submittedBy !== me.uid || x.status !== "pending") return bad("Only your own pending requests can be withdrawn.", 403);
+    await d.ref.delete(); await audit(me, "expense.withdraw", { id: x.id });
+    return json({ ok: true });
+  }
+  return bad("Unknown action");
+}

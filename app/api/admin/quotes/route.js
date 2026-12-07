@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/api";
-import { canApproveQuote } from "@/lib/rbac";
+import { evaluateApproval, roleOfApprover } from "@/lib/core/approvals.js";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
@@ -47,15 +47,21 @@ export async function POST(req) {
     const q = snap(qd);
     if (!["draft", "pending_approval"].includes(q.status)) return bad("This quote has already been sent or closed.");
     const r = await loadRequest(q.requestId);
-    const g = await staffGuard("quotes:create", r.division);
+    const g = await staffGuard(null);
     if (g.error) return g.error;
     const settings = await getSettings();
-    const chk = canApproveQuote(g.staff, q, r.division, Number(settings.quoteThreshold), settings.allowSelfApproval);
+    const chk = evaluateApproval({ quote: q, division: r.division, actor: g.staff, settings, map: g.staff.map });
     if (!chk.ok) return bad(chk.reason, 403);
+    const approval = { uid: g.staff.uid, name: g.staff.name || g.staff.email, roleId: roleOfApprover(g.staff), at: now };
+    if (!chk.completes) {
+      await qd.ref.update({ status: "pending_approval", approvals: FieldValue.arrayUnion(approval) });
+      await audit(g.staff, "quote.approve_partial", { id: q.id, ref: r.ref }, { total: q.total });
+      return json({ ok: true, waiting: true, message: "Your approval is recorded. One more executive approval is needed before this quote is sent." });
+    }
     const old = await db().collection("quotes").where("requestId", "==", r.id).get();
     const batch = db().batch();
     old.docs.forEach((d) => { if (d.id !== q.id && d.data().status === "sent") batch.update(d.ref, { status: "superseded" }); });
-    batch.update(qd.ref, { status: "sent", approvedBy: g.staff.uid, approvedByName: g.staff.name || g.staff.email, approvedAt: FieldValue.serverTimestamp(), sentAt: FieldValue.serverTimestamp(), validUntil: now + q.validDays * 86400000 });
+    batch.update(qd.ref, { status: "sent", approvals: FieldValue.arrayUnion(approval), approvedBy: g.staff.uid, approvedByName: g.staff.name || g.staff.email, approvedAt: FieldValue.serverTimestamp(), sentAt: FieldValue.serverTimestamp(), validUntil: now + q.validDays * 86400000 });
     batch.update(db().collection("requests").doc(r.id), { status: "quoted", ...(r.firstResponseAt ? {} : { firstResponseAt: FieldValue.serverTimestamp(), firstResponseMs: now }), history: FieldValue.arrayUnion({ at: now, by: g.staff.name || g.staff.email, to: "quoted", note: `Quote v${q.version} sent (${naira(q.total)})` }) });
     await batch.commit();
     await sendEmail({ to: r.customerEmail, event: "quote.sent", subject: `Your quote for ${r.ref}`, html: wrap("Your quote is ready", `<p>Total: <strong>${naira(q.total)}</strong>${q.notes ? `<br>${esc(q.notes)}` : ""}</p>${button(trackUrl(r), "Review and respond to your quote")}`) });
@@ -68,7 +74,7 @@ export async function POST(req) {
     if (!qd.exists) return bad("Quote not found", 404);
     const q = snap(qd);
     const r = await loadRequest(q.requestId);
-    const g = await staffGuard("requests:write", r.division);
+    const g = await staffGuard("requests:edit", r.division);
     if (g.error) return g.error;
     if (q.status !== "sent") return bad("Only a sent quote can be accepted.");
     await qd.ref.update({ status: "accepted", respondedAt: FieldValue.serverTimestamp(), acceptedVia: `staff:${g.staff.name || g.staff.email}`, acceptedNote: String(b.note || "").slice(0, 300) });

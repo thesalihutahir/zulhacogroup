@@ -1,19 +1,37 @@
-/** Brand tokens approved for Zulhaco Group. */
+const v = (n) => `rgb(var(--c-${n}) / <alpha-value>)`;
+const status = (n) => ({ fg: v(`${n}-fg`), bg: v(`${n}-bg`), solid: v(`${n}-solid`), on: v(`${n}-on`) });
+
+/** Zulhaco design tokens (approved colour system). Colours come from CSS variables so every world and theme works. */
 module.exports = {
   content: ["./app/**/*.{js,jsx}", "./components/**/*.{js,jsx}", "./lib/**/*.{js,jsx}"],
   theme: {
     extend: {
       colors: {
-        ink: "#003B50", deep: "#00283A", slate: "#4A5B63", mist: "#F2FEFF", aqua: "#D6FCFF", cta: "#F2A93B",
-        accent: "var(--accent)", tint: "var(--tint)",
-        prints: { DEFAULT: "#0E6A85", tint: "#D6FCFF" },
-        multimedia: { DEFAULT: "#3B3A8F", tint: "#E4E3FA" },
-        apparel: { DEFAULT: "#A6482B", tint: "#FBE9E1" },
-        aid: { DEFAULT: "#1F7A4D", tint: "#DFF4E8" },
+        page: v("page"), card: v("card"), panel: v("panel"), fg: v("fg"), muted: v("muted"), line: v("line"),
+        primary: v("primary"), "on-primary": v("on-primary"), "primary-hover": v("primary-hover"), link: v("link"),
+        accent: v("accent"), deep: v("deep"), soft: v("soft"), band: v("band"), "on-band": v("on-band"), tint: v("tint"),
+        success: status("success"), warning: status("warning"), danger: status("error"), info: status("info"),
+        // legacy names used by pages not redesigned yet (they now follow the theme)
+        ink: v("fg"), slate: v("muted"), mist: v("page"), aqua: v("tint"), cta: v("primary"),
       },
       fontFamily: { sans: ["Questrial", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
-      borderRadius: { xl2: "16px" },
-      maxWidth: { site: "1100px" },
+      borderRadius: { xl2: "16px", "3xl": "24px" },
+      maxWidth: { site: "1180px" },
+      boxShadow: { sm: "var(--shadow-sm)", md: "var(--shadow-md)", lg: "var(--shadow-lg)" },
+      transitionTimingFunction: { out: "cubic-bezier(.22,1,.36,1)" },
+      keyframes: {
+        "fade-in": { from: { opacity: 0 }, to: { opacity: 1 } },
+        "fade-up": { from: { opacity: 0, transform: "translateY(12px)" }, to: { opacity: 1, transform: "none" } },
+        "scale-in": { from: { opacity: 0, transform: "scale(.96)" }, to: { opacity: 1, transform: "none" } },
+        "slide-up": { from: { transform: "translateY(100%)" }, to: { transform: "none" } },
+        "slide-in": { from: { transform: "translateX(100%)" }, to: { transform: "none" } },
+        "toast-in": { from: { opacity: 0, transform: "translateY(-8px) scale(.98)" }, to: { opacity: 1, transform: "none" } },
+        shimmer: { "100%": { transform: "translateX(100%)" } },
+      },
+      animation: {
+        "fade-in": "fade-in .2s ease-out both", "fade-up": "fade-up .45s cubic-bezier(.22,1,.36,1) both", "scale-in": "scale-in .2s cubic-bezier(.22,1,.36,1) both",
+        "slide-up": "slide-up .3s cubic-bezier(.22,1,.36,1) both", "slide-in": "slide-in .3s cubic-bezier(.22,1,.36,1) both", "toast-in": "toast-in .25s cubic-bezier(.22,1,.36,1) both",
+      },
     },
   },
   plugins: [],

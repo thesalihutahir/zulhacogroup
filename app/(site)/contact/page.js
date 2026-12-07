@@ -1,22 +1,30 @@
 import ContactForm from "@/components/ContactForm";
 import { getSettings } from "@/lib/settings";
-import { Section, Kicker, waLink } from "@/components/ui";
+import { Icon, Button } from "@/components/ui/core";
+import { Block, SectionHeading } from "@/components/site/parts";
+import { waLink } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contact", description: "Contact Zulhaco Group in Kaduna, Nigeria." };
 export default async function Contact() {
   const s = await getSettings();
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`;
+  const rows = [
+    ["phone", "Phone", (s.phones || []).map((p) => <a key={p} href={`tel:${p}`} className="mr-4 inline-block no-underline hover:underline">{p}</a>)],
+    ["mail", "Email", <a key="e" href={`mailto:${s.email}`} className="no-underline hover:underline">{s.email}</a>],
+    ["clock", "Working hours", (s.hoursText || []).map((h) => <span key={h} className="block">{h}</span>)],
+    ["globe", "Address", <a key="a" href={maps} target="_blank" rel="noopener noreferrer" className="no-underline hover:underline">{s.address}</a>],
+  ];
   return (
-    <Section><Kicker>Contact</Kicker><h1 className="mb-8">Talk to us.</h1>
-      <div className="grid gap-8 md:grid-cols-2">
-        <div className="space-y-5">
-          <div><p className="kicker !mb-1">Address</p><p>{s.address}</p></div>
-          <div><p className="kicker !mb-1">Phone and WhatsApp</p><p>{(s.phones || []).map((p) => <span key={p}><a href={`tel:${p}`}>{p}</a> · </span>)}<a className="underline" href={waLink(s.whatsapp)} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></p></div>
-          <div><p className="kicker !mb-1">Email</p><p><a href={`mailto:${s.email}`}>{s.email}</a></p></div>
-          <div><p className="kicker !mb-1">Working hours</p><p>{(s.hoursText || []).map((h) => <span key={h}>{h}<br /></span>)}</p></div>
-          <p className="text-slate">Need a price? <a className="underline" href="/request-quote">Request a quote</a> instead for a faster, more precise reply.</p>
+    <Block>
+      <SectionHeading kicker="Contact" title="Talk to us." lead="Need a price? A quote request gets you a faster, more precise reply." />
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+        <div className="reveal space-y-6">
+          {rows.map(([icon, k, v]) => (<div key={k} className="flex items-start gap-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tint text-link"><Icon name={icon} size={22} /></span><div><p className="text-sm text-muted">{k}</p><div className="text-lg">{v}</div></div></div>))}
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row"><Button href={waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.")} variant="outline">Chat on WhatsApp</Button><Button href="/request-quote" icon="arrow">Request a Quote</Button></div>
         </div>
-        <ContactForm />
-      </div></Section>
+        <div className="reveal reveal-d1"><ContactForm /></div>
+      </div>
+    </Block>
   );
 }

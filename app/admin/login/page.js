@@ -1,6 +1,12 @@
-import { AdminLogin } from "@/components/AdminForms";
+import AdminLogin from "@/components/admin/AdminLogin";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 export const metadata = { title: "Staff sign in", robots: { index: false, follow: false } };
 export default function Login() {
-  return (<main className="grid min-h-screen place-items-center bg-mist p-5"><div className="w-full max-w-sm"><img src="/brand/logo-group.svg" alt="Zulhaco Group" className="mx-auto mb-6 h-14 w-auto" /><AdminLogin /></div></main>);
+  return (
+    <main data-world="group" className="relative grid min-h-screen place-items-center px-5 py-10">
+      <div className="absolute right-4 top-4"><ThemeToggle compact /></div>
+      <div className="flex w-full max-w-sm flex-col items-center gap-6 animate-fade-up"><img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-14 w-auto" /><AdminLogin /></div>
+    </main>
+  );
 }

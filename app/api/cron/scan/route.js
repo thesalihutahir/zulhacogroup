@@ -9,5 +9,6 @@ export async function GET(req) {
   const s = await db().collection("files").where("status", "==", "pending").limit(10).get();
   const out = {};
   for (const d of s.docs) { if ((d.data().attempts || 0) < 20) out[d.id] = await processFile(d.id); }
+  await db().collection("system").doc("health").set({ scan: { at: Date.now(), count: s.size } }, { merge: true }).catch(() => {});
   return json({ processed: out });
 }

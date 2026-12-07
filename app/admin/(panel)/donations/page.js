@@ -1,17 +1,19 @@
 import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
 import { fmtDate, naira } from "@/lib/format";
-import { Badge } from "@/components/ui";
+import { Badge, DataTable } from "@/components/ui/core";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Donations" };
 export default async function Donations() {
-  await requireStaff("donations:read");
+  await requireStaff("donations:view");
   const s = await db().collection("donations").orderBy("createdAt", "desc").limit(200).get();
   const rows = s.docs.map(snap);
   const total = rows.filter((r) => r.status === "success").reduce((a, r) => a + r.amount, 0);
-  return (
-    <div className="space-y-4"><h1 className="!text-3xl">Donations (Zulhaco Aid)</h1><p className="text-slate">Confirmed total (latest 200): <strong>{naira(total)}</strong>. Record how each donation is used; donations should be properly authorised, recorded and reported.</p>
-      <div className="card overflow-x-auto"><table className="table"><thead><tr><th>Date</th><th>Reference</th><th>Donor</th><th>Amount</th><th>Status</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.id}><td>{fmtDate(r.createdAt)}</td><td>{r.reference}</td><td>{r.anonymous ? "Anonymous" : r.name || r.email}</td><td>{naira(r.amount)}</td><td><Badge tone={r.status === "success" ? "ok" : r.status === "pending" ? "warn" : "bad"}>{r.status}</Badge></td></tr>)}</tbody></table>{!rows.length && <p className="p-3 text-slate">No donations yet.</p>}</div></div>
-  );
+  const columns = [
+    { key: "createdAt", label: "Date", render: (r) => fmtDate(r.createdAt) }, { key: "reference", label: "Reference" },
+    { key: "donor", label: "Donor", render: (r) => (r.anonymous ? "Anonymous" : r.name || r.email) }, { key: "amount", label: "Amount", render: (r) => naira(r.amount) },
+    { key: "status", label: "Status", render: (r) => <Badge tone={r.status === "success" ? "success" : r.status === "pending" ? "warning" : "danger"} dot>{r.status}</Badge> },
+  ];
+  return (<div className="space-y-5"><div><h1 className="!text-3xl">Donations (Zulhaco Aid)</h1><p className="text-muted">Confirmed total (latest 200): <strong className="font-normal text-fg">{naira(total)}</strong>. Donations should be authorised, recorded and reported.</p></div><DataTable columns={columns} rows={rows} /></div>);
 }

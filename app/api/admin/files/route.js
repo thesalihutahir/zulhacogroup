@@ -7,7 +7,7 @@ export async function POST(req) {
   const b = await readJson(req);
   const r = await loadRequest(String(b?.requestId || ""));
   if (!r) return bad("Request not found", 404);
-  const g = await staffGuard("requests:write", r.division);
+  const g = await staffGuard("requests:edit", r.division);
   if (g.error) return g.error;
   if (!String(b.path || "").startsWith(`staff/${g.staff.uid}/`)) return bad("Invalid file reference");
   const [exists] = await bucket().file(b.path).exists();
