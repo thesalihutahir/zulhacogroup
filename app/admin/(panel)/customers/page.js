@@ -1,15 +1,18 @@
 import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
 import { fmtDate } from "@/lib/format";
+import { DataTable } from "@/components/ui/core";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Customers" };
 export default async function Customers() {
-  await requireStaff("customers:read");
+  await requireStaff("customers:view");
   const s = await db().collection("customers").limit(500).get();
   const rows = s.docs.map(snap).sort((a, b) => (b.lastRequestAt || 0) - (a.lastRequestAt || 0));
-  return (
-    <div className="space-y-4"><h1 className="!text-3xl">Customers</h1>
-      <div className="card overflow-x-auto"><table className="table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Organisation</th><th>City</th><th>Last request</th></tr></thead>
-        <tbody>{rows.map((c) => <tr key={c.id}><td>{c.name || "–"}</td><td>{c.email}</td><td>{c.phone || "–"}</td><td>{c.organisation || "–"}</td><td>{c.city || "–"}</td><td>{c.lastRequestAt ? fmtDate(c.lastRequestAt) : "–"}</td></tr>)}</tbody></table>{!rows.length && <p className="p-3 text-slate">No customers yet.</p>}</div></div>
-  );
+  const columns = [
+    { key: "name", label: "Customer", render: (c) => <span>{c.name || "–"}<span className="block text-xs text-muted">{c.organisation || ""}</span></span> },
+    { key: "email", label: "Email", render: (c) => c.email || "–" }, { key: "phone", label: "Phone" }, { key: "city", label: "City" },
+    { key: "lastRequestAt", label: "Last request", render: (c) => (c.lastRequestAt ? fmtDate(c.lastRequestAt) : "–") },
+  ];
+  return (<div className="space-y-5"><h1 className="!text-3xl">Customers</h1><DataTable columns={columns} rows={rows} /></div>);
 }

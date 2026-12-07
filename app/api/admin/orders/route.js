@@ -9,7 +9,7 @@ export async function POST(req) {
   if (!qd.exists) return bad("Quote not found", 404);
   const q = snap(qd);
   const r = await loadRequest(q.requestId);
-  const g = await staffGuard("orders:write", r.division);
+  const g = await staffGuard("orders:edit", r.division);
   if (g.error) return g.error;
   if (q.status !== "accepted") return bad("The quote must be accepted first.");
   const exist = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();

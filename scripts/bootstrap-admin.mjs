@@ -15,6 +15,6 @@ const auth = getAuth(), db = getFirestore();
 let user;
 try { user = await auth.getUserByEmail(email); } catch { user = await auth.createUser({ email, displayName: name, password: crypto.randomBytes(18).toString("base64url") }); }
 await auth.setCustomUserClaims(user.uid, { staff: true });
-await db.collection("staff").doc(user.uid).set({ email: email.toLowerCase(), name, roles: ["super_admin", "group_admin", "finance"], divisions: [], active: true }, { merge: true });
+await db.collection("staff").doc(user.uid).set({ email: email.toLowerCase(), name, assignments: [{ roleId: "super_admin", divisions: ["*"] }], active: true }, { merge: true });
 console.log("Super Admin ready:", email);
 console.log("Set your password with this link:\n" + (await auth.generatePasswordResetLink(email)));

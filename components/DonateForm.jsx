@@ -1,24 +1,29 @@
 "use client";
 import { useState } from "react";
 import { post } from "@/lib/api-client";
+import { Button } from "@/components/ui/core";
+import { Field, TextInput, Checkbox } from "@/components/ui/forms";
+import { useToast } from "@/components/ui/feedback";
 
 export default function DonateForm() {
-  const [s, setS] = useState({ amount: 5000, name: "", email: "", anonymous: false, note: "" });
-  const [st, setSt] = useState({ busy: false, err: "" });
+  const toast = useToast();
+  const [s, setS] = useState({ amount: 5000, name: "", email: "", anonymous: false }), [busy, setBusy] = useState(false);
   async function go(e) {
-    e.preventDefault(); setSt({ busy: true, err: "" });
+    e?.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(s.email)) return toast.error("Enter a valid email for your receipt.");
+    if (Number(s.amount) < 100) return toast.error("The minimum donation is ₦100.");
+    setBusy(true);
     try { const r = await post("/api/donate/init", { ...s, amount: Number(s.amount) }); window.location.href = r.url; }
-    catch (x) { setSt({ busy: false, err: x.message }); }
+    catch (x) { toast.error(x.message); setBusy(false); }
   }
   return (
-    <form onSubmit={go} className="card max-w-md space-y-4">
-      <div className="flex flex-wrap gap-2">{[1000, 5000, 10000, 50000].map((a) => <button type="button" key={a} onClick={() => setS({ ...s, amount: a })} className={`btn btn-sm ${Number(s.amount) === a ? "!bg-ink !text-mist" : ""}`}>₦{a.toLocaleString()}</button>)}</div>
-      <div><label className="field-label" htmlFor="da">Amount (₦, minimum 100)</label><input id="da" type="number" min={100} required className="input" value={s.amount} onChange={(e) => setS({ ...s, amount: e.target.value })} /></div>
-      <div><label className="field-label" htmlFor="dn">Name (optional)</label><input id="dn" className="input" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></div>
-      <div><label className="field-label" htmlFor="de">Email (for your receipt) *</label><input id="de" type="email" required className="input" value={s.email} onChange={(e) => setS({ ...s, email: e.target.value })} /></div>
-      <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1 h-5 w-5" checked={s.anonymous} onChange={(e) => setS({ ...s, anonymous: e.target.checked })} />Keep my name private</label>
-      {st.err && <p role="alert" className="text-red-700">{st.err}</p>}
-      <button className="btn btn-cta" disabled={st.busy}>{st.busy ? "Redirecting…" : "Continue to secure payment"}</button>
+    <form onSubmit={go} className="max-w-md space-y-5 rounded-[var(--r-card)] bg-card p-6 shadow-md ring-1 ring-line sm:p-8">
+      <div><p className="field-label">Choose an amount</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[1000, 5000, 10000, 50000].map((a) => (<button type="button" key={a} onClick={() => setS({ ...s, amount: a })} className={`min-h-[48px] rounded-[var(--r-btn)] border-2 text-sm transition ${Number(s.amount) === a ? "border-primary bg-primary text-on-primary" : "border-line hover:border-primary/50"}`}>₦{a.toLocaleString()}</button>))}</div></div>
+      <Field label="Or enter an amount (₦, minimum 100)">{(p) => <TextInput {...p} type="number" min={100} value={s.amount} onChange={(e) => setS({ ...s, amount: e.target.value })} />}</Field>
+      <Field label="Name (optional)">{(p) => <TextInput {...p} value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />}</Field>
+      <Field label="Email (for your receipt)" required>{(p) => <TextInput {...p} type="email" value={s.email} onChange={(e) => setS({ ...s, email: e.target.value })} />}</Field>
+      <Checkbox checked={s.anonymous} onChange={(v) => setS({ ...s, anonymous: v })} label="Keep my name private" />
+      <Button size="lg" loading={busy} icon="arrow" onClick={go} className="w-full !rounded-[var(--r-btn)]">Continue to secure payment</Button>
     </form>
   );
 }

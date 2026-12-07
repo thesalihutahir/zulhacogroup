@@ -22,5 +22,6 @@ export async function GET(req) {
     if (mins >= s.responseTargetMinutes && !r.sla?.overdue) { await mail("OVERDUE"); await d.ref.update({ "sla.overdue": true, "sla.warned": true }); overdue++; }
     else if (mins >= s.warnAfterMinutes && !r.sla?.warned) { await mail("Reminder"); await d.ref.update({ "sla.warned": true }); warned++; }
   }
+  await db().collection("system").doc("health").set({ sla: { at: Date.now(), checked: snapDocs.size, warned, overdue } }, { merge: true }).catch(() => {});
   return json({ checked: snapDocs.size, warned, overdue });
 }

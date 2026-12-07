@@ -1,5 +1,5 @@
 import { AccountVerify } from "@/components/AccountAuth";
-import { Section } from "@/components/ui";
+import { Block, SectionHeading } from "@/components/site/parts";
 
 export const metadata = { title: "Signing in", robots: { index: false } };
-export default function Verify() { return (<Section><h1 className="mb-6">Signing you in</h1><AccountVerify /></Section>); }
+export default function Verify() { return (<Block><SectionHeading title="Signing you in" /><AccountVerify /></Block>); }

@@ -1,8 +1,16 @@
-import { Section, Kicker } from "@/components/ui";
+import { Block } from "@/components/site/parts";
 
 export const metadata = { title: "Cookie Notice" };
 export default function Page() {
-  return (<Section><Kicker>Legal</Kicker><h1 className="mb-4">Cookie Notice</h1>
-    <p className="mb-4 rounded-lg bg-cta/30 p-3 text-sm">Draft text. To be reviewed by legal counsel before launch.</p>
-    <p className="max-w-2xl">This website uses only essential cookies, for example to keep you signed in to your account or the staff area. We do not use advertising cookies. If we add analytics, we will update this notice.</p></Section>);
+  return (
+    <Block>
+      <article className="mx-auto max-w-2xl space-y-8">
+        <header><p className="kicker">Legal</p><h1 className="mb-4 !text-[clamp(2rem,5vw,3rem)]">Cookie Notice</h1>
+          <p className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg">Draft text. To be reviewed by legal counsel before launch.</p></header>
+          <section className="reveal"><h2 className="mb-2 !text-2xl">Essential cookies only</h2><p className="text-muted">This website uses cookies that are necessary for it to work, for example to keep you signed in to your account or to remember your light or dark theme choice.</p></section>
+          <section className="reveal"><h2 className="mb-2 !text-2xl">What we do not do</h2><p className="text-muted">We do not use advertising or tracking cookies.</p></section>
+          <section className="reveal"><h2 className="mb-2 !text-2xl">Changes</h2><p className="text-muted">If we add analytics in future, we will update this notice and ask where required.</p></section>
+      </article>
+    </Block>
+  );
 }

@@ -1,5 +1,3 @@
-import { Header, Footer } from "@/components/SiteChrome";
+import PublicShell from "@/components/shell/PublicShell";
 
-export default function SiteLayout({ children }) {
-  return (<><Header /><main>{children}</main><Footer /></>);
-}
+export default function SiteLayout({ children }) { return <PublicShell>{children}</PublicShell>; }

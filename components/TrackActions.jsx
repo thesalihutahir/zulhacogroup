@@ -2,34 +2,33 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/api-client";
+import { Button } from "@/components/ui/core";
+import { Field, Textarea } from "@/components/ui/forms";
+import { useToast, useDialogs } from "@/components/ui/feedback";
 
 export default function TrackActions({ refCode, k, quoteId, proofWaiting }) {
-  const router = useRouter();
-  const [msg, setMsg] = useState("");
-  const [st, setSt] = useState({ busy: false, err: "", ok: "" });
-  async function act(action, extra = {}) {
-    setSt({ busy: true, err: "", ok: "" });
-    try { await post("/api/public/action", { ref: refCode, k, action, ...extra }); setSt({ busy: false, err: "", ok: "Done." }); setMsg(""); router.refresh(); }
-    catch (e) { setSt({ busy: false, err: e.message, ok: "" }); }
+  const router = useRouter(), toast = useToast(), dialogs = useDialogs();
+  const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
+  async function act(action, extra = {}, ok = "Done.") {
+    setBusy(true);
+    try { await post("/api/public/action", { ref: refCode, k, action, ...extra }); toast.success(ok); setMsg(""); router.refresh(); }
+    catch (e) { toast.error(e.message); }
+    setBusy(false);
   }
   return (
     <div className="space-y-4">
       {quoteId && (
-        <div className="flex flex-wrap gap-3">
-          <button className="btn btn-cta" disabled={st.busy} onClick={() => act("accept_quote", { quoteId })}>Accept this quote</button>
-          <button className="btn" disabled={st.busy} onClick={() => confirm("Decline this quote?") && act("reject_quote", { quoteId })}>Decline</button>
-        </div>
-      )}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button loading={busy} icon="check" onClick={() => act("accept_quote", { quoteId }, "Quote accepted. We will be in touch.")}>Accept this quote</Button>
+          <Button variant="outline" disabled={busy} onClick={async () => (await dialogs.confirm({ title: "Decline this quote?", message: "You can still message us or ask for an updated quote.", confirmLabel: "Decline", danger: true })) && act("reject_quote", { quoteId }, "Quote declined.")}>Decline</Button>
+        </div>)}
       {proofWaiting && (
-        <div className="flex flex-wrap gap-3">
-          <button className="btn btn-cta" disabled={st.busy} onClick={() => act("approve_proof")}>Approve proof</button>
-          <button className="btn" disabled={st.busy || !msg.trim()} onClick={() => act("request_changes", { message: msg })} title="Type what should change in the box below first">Request changes</button>
-        </div>
-      )}
-      <div><label className="field-label" htmlFor="tm">Send us a message{proofWaiting ? " (describe changes here to request them)" : ""}</label>
-        <textarea id="tm" className="input" rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} /></div>
-      <button className="btn btn-sm" disabled={st.busy || !msg.trim()} onClick={() => act("message", { message: msg })}>Send message</button>
-      {st.err && <p role="alert" className="text-red-700">{st.err}</p>}{st.ok && <p className="text-emerald-800">{st.ok}</p>}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button loading={busy} icon="check" onClick={() => act("approve_proof", {}, "Proof approved.")}>Approve proof</Button>
+          <Button variant="outline" disabled={busy || !msg.trim()} onClick={() => act("request_changes", { message: msg }, "Changes requested.")}>Request changes</Button>
+        </div>)}
+      <Field label={proofWaiting ? "Message (describe changes here to request them)" : "Send us a message"}>{(p) => <Textarea {...p} rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} />}</Field>
+      <Button size="sm" variant="soft" disabled={busy || !msg.trim()} onClick={() => act("message", { message: msg }, "Message sent.")}>Send message</Button>
     </div>
   );
 }
