@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "functions": {
+    "/api/cron/scan": {
+      "maxDuration": 60
+    },
+    "/api/cron/sla": {
+      "maxDuration": 60
+    },
+    "/api/requests": {
+      "maxDuration": 60
+    }
+  }
+}

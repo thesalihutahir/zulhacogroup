@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(site)/layout,_N_T_/(site)/cookies/layout,_N_T_/(site)/cookies/page,_N_T_/cookies"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/74dde9ca3c21c796f916901bcc74edd2973e80338ad005f359f9f916e3fbb7ef/$/cookies",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(site)/cookies/page"
+    },
+    "isFallback": false
+  }
+}
