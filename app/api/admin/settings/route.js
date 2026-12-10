@@ -11,7 +11,9 @@ const schema = z.object({
   quoteTier1Limit: z.number().min(0).max(1e12), allowSelfApproval: z.boolean(), donationsEnabled: z.boolean(),
   responseTargetMinutes: z.number().int().min(5).max(1440), warnAfterMinutes: z.number().int().min(1).max(1440),
   social: z.record(z.string().max(200)).default({}),
-  modules: z.object({ tasks: z.boolean(), targets: z.boolean(), reports: z.boolean(), marketing: z.boolean(), expenses: z.boolean(), inventory: z.boolean(), people: z.boolean(), recruitment: z.boolean() }).partial().optional(),
+  modules: z.object({ tasks: z.boolean(), targets: z.boolean(), reports: z.boolean(), marketing: z.boolean(), expenses: z.boolean(), inventory: z.boolean(), people: z.boolean(), recruitment: z.boolean(), finance: z.boolean(), payroll: z.boolean() }).partial().optional(),
+  vatRate: z.number().min(0).max(100).optional(), vatNumber: z.string().max(40).optional(), depositPercent: z.number().min(1).max(100).nullable().optional(),
+  bankDetails: z.array(z.object({ bank: z.string().max(60), accountName: z.string().max(100), accountNumber: z.string().max(20) })).max(5).optional(),
   leaveTypes: z.array(z.object({ id: z.string().min(1).max(30), label: z.string().min(2).max(60), daysPerYear: z.number().min(0).max(366).nullable() })).max(12).optional(),
 });
 export async function POST(req) {

@@ -59,6 +59,7 @@ export default async function TrackPage({ params, searchParams }) {
               <div className="mt-2 flex items-center justify-between border-t border-line pt-4 text-lg"><span>Total</span><strong className="font-normal">{naira(q.total)}</strong></div>
               {q.notes && <p className="mt-3 rounded-xl bg-panel/60 p-3 text-sm text-muted">{q.notes}</p>}
               {q.status === "sent" && q.validUntil && <p className="mt-3 text-sm text-muted">Valid until {fmtDate(q.validUntil).split(",")[0]}.</p>}
+              <a href={`/quote/${r.ref}?k=${k}`} className="mt-3 inline-flex items-center gap-1.5 text-sm text-link underline"><Icon name="file" size={15} />Print or save as PDF</a>
               {open && <div className="mt-5 border-t border-line pt-5"><TrackActions refCode={r.ref} k={k} quoteId={q.id} proofWaiting={false} /></div>}
             </div>)}
           <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line"><h2 className="mb-4 !text-xl">Timeline</h2>

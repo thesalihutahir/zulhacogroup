@@ -5,9 +5,10 @@ import { ORDER_STATUS } from "@/lib/constants";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { wantsUpdates } from "@/lib/customers";
+import { recordPayment } from "@/lib/finance";
 import { esc, naira } from "@/lib/format";
 
-const pay = z.object({ amount: z.number().positive().max(1e10), method: z.enum(["transfer", "cash", "paystack", "other"]), reference: z.string().max(100).optional(), note: z.string().max(300).optional() });
+const pay = z.object({ amount: z.number().positive().max(1e10), method: z.enum(["transfer", "cash", "paystack", "other"]), reference: z.string().max(100).optional(), note: z.string().max(300).optional(), invoiceId: z.string().max(80).optional().nullable() });
 
 export async function POST(req, { params }) {
   const { id } = await params;
@@ -21,8 +22,7 @@ export async function POST(req, { params }) {
     if (g.error) return g.error;
     const p = pay.safeParse(b);
     if (!p.success) return bad("Check the payment details");
-    await db().collection("payments").add({ orderId: id, ref: o.ref, ...p.data, recordedBy: g.staff.name || g.staff.email, at: FieldValue.serverTimestamp() });
-    await od.ref.update({ paid: FieldValue.increment(p.data.amount), history: FieldValue.arrayUnion({ at: now, by: g.staff.name || g.staff.email, note: `Payment recorded: ${naira(p.data.amount)} (${p.data.method})` }) });
+    try { await recordPayment({ staff: g.staff, orderId: id, invoiceId: p.data.invoiceId || null, amount: p.data.amount, method: p.data.method, reference: p.data.reference, note: p.data.note }); } catch (e) { return bad(e.message); }
     await audit(g.staff, "payment.record", { id, ref: o.ref }, { amount: p.data.amount });
     return json({ ok: true });
   }

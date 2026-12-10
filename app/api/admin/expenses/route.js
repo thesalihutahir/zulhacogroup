@@ -6,6 +6,8 @@ import { DIVISION_CODES, EXPENSE_CATEGORIES } from "@/lib/constants";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
+import { postJournal } from "@/lib/ledger";
+import { expensePaid, toMinor } from "@/lib/core/ledger.js";
 import { esc, naira } from "@/lib/format";
 
 const submit = z.object({ division: z.string().refine((d) => d in DIVISION_CODES), category: z.string().refine((c) => EXPENSE_CATEGORIES.includes(c)), description: z.string().min(3).max(400), amount: z.number().positive().max(1e12), vendor: z.string().max(120).optional().default(""), neededBy: z.string().max(10).optional().nullable() });
@@ -44,6 +46,8 @@ export async function POST(req) {
   if (b.action === "paid") {
     if (!can(me, "finance:expenses_approve") && !can(me, "payments:record")) return bad("You cannot record payments.", 403);
     if (x.status !== "approved") return bad("Only approved expenses can be marked as paid.");
+    const method = String(b.method || "transfer").slice(0, 20);
+    try { await postJournal({ id: `expense-${x.id}`, memo: `Expense: ${x.description}`, source: { type: "expense", id: x.id, ref: x.category }, lines: expensePaid({ division: x.division, category: x.category, amount: toMinor(x.amount), method }), by: who }); } catch (e) { return bad(e.message); }
     await d.ref.update({ status: "paid", paidBy: who, paidAt: FieldValue.serverTimestamp(), paymentMethod: String(b.method || "transfer").slice(0, 20), paymentRef: String(b.reference || "").slice(0, 100), history: FieldValue.arrayUnion({ at: now, by: who, to: "paid" }) });
     await audit(me, "expense.paid", { id: x.id }, { amount: x.amount });
     return json({ ok: true });

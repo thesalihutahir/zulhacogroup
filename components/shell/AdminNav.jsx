@@ -14,7 +14,7 @@ async function leave() { await fetch("/api/session", { method: "DELETE" }); try 
 function UserMenu({ me }) {
   return (
     <DropdownMenu align="end" trigger={({ toggle }) => (<button type="button" onClick={toggle} aria-label="Account menu" className="flex items-center gap-2 rounded-full p-1 transition hover:bg-panel"><Avatar name={me.name} /></button>)}
-      items={[{ label: me.name, icon: "user", disabled: true }, { label: me.roles, icon: me.isProtected ? "lock" : "shield", disabled: true }, { divider: true }, { label: "My profile", icon: "user", href: "/admin/me" }, { label: "View public site", icon: "globe", href: "/" }, { label: "Sign out", icon: "logout", onClick: leave, danger: true }]} />
+      items={[{ label: me.name, icon: "user", disabled: true }, { label: me.roles, icon: me.isProtected ? "lock" : "shield", disabled: true }, { divider: true }, { label: "My profile", icon: "user", href: "/admin/me" }, { label: "My pay", icon: "wallet", href: "/admin/me/pay" }, { label: "View public site", icon: "globe", href: "/" }, { label: "Sign out", icon: "logout", onClick: leave, danger: true }]} />
   );
 }
 

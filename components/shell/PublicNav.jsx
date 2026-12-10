@@ -16,11 +16,11 @@ export default function PublicNav() {
   return (
     <>
       {/* Phone: slim top bar + bottom tab bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-page/90 px-4 backdrop-blur safe-t sm:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-page/90 px-4 backdrop-blur safe-t print:hidden sm:hidden">
         <Link href="/" aria-label="Zulhaco Group home"><img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-9 w-auto" /></Link>
         <ThemeToggle compact />
       </header>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-end border-t border-line bg-card/95 px-2 pt-1.5 backdrop-blur safe-b sm:hidden">
+      <nav aria-label="Main" className="print:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-end border-t border-line bg-card/95 px-2 pt-1.5 backdrop-blur safe-b sm:hidden">
         {TABS.map(([h, label, icon]) => h === "/request-quote" ? (
           <Link key={h} href={h} className="flex flex-col items-center gap-0.5 pb-1.5 text-[11px] no-underline"><span className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-md transition active:scale-95"><Icon name={icon} size={26} /></span>{label}</Link>
         ) : (
@@ -29,7 +29,7 @@ export default function PublicNav() {
       </nav>
 
       {/* Tablet: side rail */}
-      <nav aria-label="Main" className="fixed inset-y-0 left-0 z-30 hidden w-[84px] flex-col items-center gap-1 border-r border-line bg-card py-4 sm:flex lg:hidden">
+      <nav aria-label="Main" className="print:hidden fixed inset-y-0 left-0 z-30 hidden w-[84px] flex-col items-center gap-1 border-r border-line bg-card py-4 sm:flex lg:hidden">
         <Link href="/" aria-label="Zulhaco Group home" className="mb-3"><img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-10 w-auto" /></Link>
         {RAIL.map(([h, label, icon]) => (
           <Link key={h} href={h} aria-current={on(path, h) ? "page" : undefined} className={`flex w-[68px] flex-col items-center gap-1 rounded-xl py-2 text-[11px] no-underline transition ${on(path, h) ? "bg-tint text-link" : "text-muted hover:bg-panel"}`}><Icon name={icon} size={22} />{label}</Link>))}
@@ -38,7 +38,7 @@ export default function PublicNav() {
       </nav>
 
       {/* Desktop: top bar with a divisions panel */}
-      <header className="sticky top-0 z-30 hidden border-b border-line bg-page/90 backdrop-blur lg:block">
+      <header className="print:hidden sticky top-0 z-30 hidden border-b border-line bg-page/90 backdrop-blur lg:block">
         <div className="wrap flex h-[76px] items-center gap-8">
           <Link href="/" aria-label="Zulhaco Group home"><img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-11 w-auto" /></Link>
           <nav aria-label="Main" className="flex flex-1 items-center gap-1">
