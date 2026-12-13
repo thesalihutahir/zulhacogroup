@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
 import { can } from "@/lib/rbac";
@@ -28,6 +29,7 @@ export async function POST(req) {
       await sendEmail({ to: s.notifyEmails, event: "report.submitted", subject: `Division report submitted: ${division} ${month}`, html: wrap("A division report is ready for review", `<p>${esc(who)} submitted the ${esc(division)} report for ${esc(month)}.</p>${button(`${siteUrl()}/admin/reports/${division}/${month}`, "Review the report")}`) });
     } else patch.status = status || "draft";
     await ref.set(patch, { merge: true });
+    if (action === "submit") await notifyCapability("reports:review", null, { title: `Division report submitted: ${division}`, body: month, href: `/admin/reports/${division}/${month}`, type: "approval" }, { excludeUid: me.uid });
     await audit(me, `report.${action}`, { id: ref.id });
     return json({ ok: true });
   }

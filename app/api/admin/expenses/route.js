@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
 import { can } from "@/lib/rbac";
-import { DIVISION_CODES, EXPENSE_CATEGORIES } from "@/lib/constants";
+import { DIVISION_CODES, EXPENSE_CATEGORIES, AID_FUNDS } from "@/lib/constants";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
@@ -10,7 +11,7 @@ import { postJournal } from "@/lib/ledger";
 import { expensePaid, toMinor } from "@/lib/core/ledger.js";
 import { esc, naira } from "@/lib/format";
 
-const submit = z.object({ division: z.string().refine((d) => d in DIVISION_CODES), category: z.string().refine((c) => EXPENSE_CATEGORIES.includes(c)), description: z.string().min(3).max(400), amount: z.number().positive().max(1e12), vendor: z.string().max(120).optional().default(""), neededBy: z.string().max(10).optional().nullable() });
+const submit = z.object({ division: z.string().refine((d) => d in DIVISION_CODES), category: z.string().refine((c) => EXPENSE_CATEGORIES.includes(c)), description: z.string().min(3).max(400), amount: z.number().positive().max(1e12), vendor: z.string().max(120).optional().default(""), fund: z.enum(AID_FUNDS).optional().nullable(), neededBy: z.string().max(10).optional().nullable() });
 
 export async function POST(req) {
   const b = await readJson(req);
@@ -23,9 +24,10 @@ export async function POST(req) {
     if (!p.success) return bad("Check the expense details.");
     const e = p.data;
     if (!can(me, "finance:expenses_submit", e.division)) return bad("You cannot submit expenses for this division.", 403);
-    const ref = await db().collection("expenses").add({ ...e, neededBy: e.neededBy || null, status: "pending", submittedBy: me.uid, submittedByName: who, createdAt: FieldValue.serverTimestamp(), createdMs: now, history: [{ at: now, by: who, to: "pending" }] });
+    const ref = await db().collection("expenses").add({ ...e, fund: e.division === "aid" ? e.fund || "General" : null, neededBy: e.neededBy || null, status: "pending", submittedBy: me.uid, submittedByName: who, createdAt: FieldValue.serverTimestamp(), createdMs: now, history: [{ at: now, by: who, to: "pending" }] });
     const s = await getSettings();
     await sendEmail({ to: s.notifyEmails, event: "expense.submitted", subject: `Expense awaiting approval: ${naira(e.amount)}`, html: wrap("An expense needs approval", `<p>${esc(who)} requested ${naira(e.amount)} for ${esc(e.description)}.</p>${button(`${siteUrl()}/admin/finance/expenses`, "Review expenses")}`) });
+    await notifyCapability("finance:expenses_approve", null, { title: `Expense to approve: ${naira(e.amount)}`, body: e.description, href: "/admin/finance/expenses", type: "approval" }, { excludeUid: me.uid });
     await audit(me, "expense.submit", { id: ref.id }, { amount: e.amount });
     return json({ ok: true, id: ref.id });
   }
@@ -40,6 +42,7 @@ export async function POST(req) {
     if (x.status !== "pending") return bad("This expense has already been decided.");
     const to = b.action === "approve" ? "approved" : "rejected";
     await d.ref.update({ status: to, decidedBy: who, decidedAt: FieldValue.serverTimestamp(), decisionNote: String(b.note || "").slice(0, 300), history: FieldValue.arrayUnion({ at: now, by: who, to, note: String(b.note || "").slice(0, 300) }) });
+    await notifyUser(x.submittedBy, { title: `Your expense was ${to}`, body: x.description, href: "/admin/finance/expenses", type: "money" });
     await audit(me, `expense.${to}`, { id: x.id }, { amount: x.amount });
     return json({ ok: true });
   }

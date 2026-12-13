@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
@@ -53,6 +54,7 @@ export async function POST(req) {
     const e = need("payroll:prepare") || lock(["draft"]); if (e) return e;
     if (run.lines.some((l) => l.calc.net < 0)) return bad("A pay line has a negative net amount. Fix it before submitting.");
     await db().collection("payrollRuns").doc(run.id).update({ status: "pending_approval", approvals: [], submittedBy: who, submittedAt: FieldValue.serverTimestamp(), createdByUid: me.uid });
+    await notifyCapability("payroll:approve", null, { title: `Pay run to approve: ${run.label}`, body: `${run.lines.length} staff`, href: `/admin/payroll/${run.id}`, type: "approval" }, { excludeUid: me.uid });
     await audit(me, "payroll.submit", { id: run.id }, run.totals); return json({ ok: true });
   }
   if (b.action === "run.approve") {
@@ -64,6 +66,7 @@ export async function POST(req) {
     try { await postApproval(run, who); } catch (x) { return bad(x.message); }
     await createPayslips(run);
     await db().collection("payrollRuns").doc(run.id).update({ status: "approved", approvals: FieldValue.arrayUnion(approval), approvedAt: FieldValue.serverTimestamp() });
+    await Promise.all(run.lines.map((l) => notifyUser(l.uid, { title: `Your payslip for ${run.label} is ready`, href: "/admin/me/pay", type: "money" })));
     await audit(me, "payroll.approve", { id: run.id }, run.totals); return json({ ok: true, message: "Approved. Payslips are now available to staff." });
   }
   if (b.action === "run.cancel") {

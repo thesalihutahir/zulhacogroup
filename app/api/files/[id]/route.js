@@ -13,6 +13,7 @@ export async function GET(req, { params }) {
   const staff = await getStaff();
   let ok = false;
   if (f.kind === "application") ok = !!staff && can(staff, "hr:recruitment");
+  else if (f.kind === "document") ok = !!staff && (can(staff, "governance:filings") || can(staff, "governance:resolutions"));
   else {
     const r = await loadRequest(f.requestId);
     if (!r) return bad("Not found", 404);

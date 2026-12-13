@@ -4,6 +4,7 @@ import { getSettings } from "@/lib/settings";
 import PublicNav from "./PublicNav";
 import RevealOnScroll from "@/components/site/RevealOnScroll";
 import AttributionCapture from "@/components/site/AttributionCapture";
+import InstallButton from "@/components/site/InstallButton";
 import { waLink } from "@/components/ui";
 
 async function Footer() {
@@ -16,7 +17,7 @@ async function Footer() {
       </div>
       <div className="wrap flex flex-col gap-2 border-t border-line py-5 text-sm text-muted lg:flex-row lg:justify-between">
         <p>{s.address} · {(s.phones || [])[0]} · {s.email}</p>
-        <p className="flex flex-wrap gap-x-4"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cookies">Cookies</Link><Link href="/faq">FAQ</Link><Link href="/careers">Careers</Link><span>© {new Date().getFullYear()} {c.legal} · {c.rc}</span></p>
+        <p className="flex flex-wrap gap-x-4"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cookies">Cookies</Link><Link href="/faq">FAQ</Link><Link href="/careers">Careers</Link><InstallButton /><span>© {new Date().getFullYear()} {c.legal} · {c.rc}</span></p>
       </div>
     </footer>
   );

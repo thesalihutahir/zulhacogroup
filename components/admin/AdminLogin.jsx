@@ -15,8 +15,8 @@ export default function AdminLogin() {
     e?.preventDefault(); setBusy(true);
     try {
       const c = await signInWithEmailAndPassword(fbAuth(), s.email, s.password);
-      await post("/api/session", { idToken: await c.user.getIdToken(), kind: "staff" });
-      router.replace("/admin"); router.refresh();
+      const r = await post("/api/session", { idToken: await c.user.getIdToken(), kind: "staff" });
+      router.replace(r.mfa === "pending" ? "/admin/2fa" : "/admin"); router.refresh();
     } catch (x) { try { await signOut(fbAuth()); } catch {} toast.error(/staff|disabled/i.test(x.message) ? x.message : "Email or password is incorrect."); setBusy(false); }
   }
   async function reset() {

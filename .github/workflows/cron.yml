@@ -2,7 +2,7 @@
 # GitHub may delay scheduled runs; for strict timing use Google Cloud Scheduler instead.
 name: scheduled-jobs
 on:
-  schedule: [{ cron: "*/5 * * * *" }]
+  schedule: [{ cron: "*/5 * * * *" }, { cron: "0 6 * * *" }]
   workflow_dispatch:
 jobs:
   ping:
@@ -15,3 +15,5 @@ jobs:
           if [ -z "$SITE_URL" ]; then echo "SITE_URL not set, skipping"; exit 0; fi
           curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/sla"
           curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/scan"
+          # once a day (06:00 UTC = 07:00 in Nigeria): deadline and expiry reminders
+          if [ "${{ github.event.schedule }}" = "0 6 * * *" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/reminders"; fi

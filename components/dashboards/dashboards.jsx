@@ -6,6 +6,7 @@ import { REQUEST_STATUS, ORDER_STATUS, ORDER_FLOW } from "@/lib/constants";
 import { statusTone } from "@/lib/status";
 import { fmtDate, naira } from "@/lib/format";
 import { businessMinutesBetween } from "@/lib/hours.js";
+import { daysUntil } from "@/lib/core/reminders.js";
 import { byDay, countBy, sum, topN, funnel, receivables, overdueOrders, revenueByDivision, slaStats, isActiveOrder, todayISO, DAY } from "@/lib/core/metrics.js";
 
 const DIV = Object.fromEntries([...site.divisions.map((d) => [d.slug, d.name.replace("Zulhaco ", "")]), ["group", "General"]]);
@@ -65,6 +66,7 @@ export function GroupDash({ data }) {
         <Funnel requests={requests} quotes={quotes} />
         <ApprovalList quotes={quotes} limit={Number(s.quoteTier1Limit)} />
         <OverdueList orders={orders} />
+        {(data.filings || []).length > 0 && <Panel title="Upcoming deadlines" action={<Link href="/admin/governance" className="text-sm underline">Open</Link>}>{data.filings.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 6).map((f) => { const d = daysUntil(f.dueDate, todayISO()); return <Row key={f.id}><span className="truncate">{f.title}</span><span className={d < 0 ? "text-danger-fg" : d <= 7 ? "text-warning-fg" : "text-muted"}>{d < 0 ? `${-d}d overdue` : d === 0 ? "today" : `in ${d}d`}</span></Row>; })}</Panel>}
       </div>
     </div>
   );

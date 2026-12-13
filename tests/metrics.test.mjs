@@ -77,3 +77,21 @@ test("leave overlap and balance", () => {
   assert.equal(balance({ id: "annual", daysPerYear: 20 }, leaves, 2026), 15);
   assert.equal(balance({ id: "annual", daysPerYear: null }, leaves, 2026), null);
 });
+
+import { daysUntil, dueStep, nextDue, filingState, FILING_STEPS } from "../lib/core/reminders.js";
+test("days until a deadline", () => { assert.equal(daysUntil("2026-03-31", "2026-03-01"), 30); assert.equal(daysUntil("2026-03-01", "2026-03-01"), 0); assert.equal(daysUntil("2026-02-27", "2026-03-01"), -2); });
+test("reminders fire once per step and never repeat", () => {
+  assert.equal(dueStep(45, FILING_STEPS), null); assert.equal(dueStep(30, FILING_STEPS), 30); assert.equal(dueStep(30, FILING_STEPS, [30]), null);
+  assert.equal(dueStep(10, FILING_STEPS, [30]), 14);              // missed the 14-day mark: send it now, once
+  assert.equal(dueStep(10, FILING_STEPS, [30, 14]), null);
+  assert.equal(dueStep(0, FILING_STEPS, [30, 14, 7, 1]), 0);
+});
+test("overdue items are reminded weekly", () => {
+  const now = Date.parse("2026-03-10T10:00:00Z");
+  assert.equal(dueStep(-3, FILING_STEPS, [], 0, now), "overdue"); assert.equal(dueStep(-3, FILING_STEPS, [], now - 3 * 86400000, now), null); assert.equal(dueStep(-9, FILING_STEPS, [], now - 8 * 86400000, now), "overdue");
+});
+test("recurring filings roll forward and state is labelled", () => {
+  assert.equal(nextDue("2026-01-31", "monthly"), "2026-02-28"); assert.equal(nextDue("2028-01-31", "monthly"), "2028-02-29"); assert.equal(nextDue("2026-12-15", "monthly"), "2027-01-15"); assert.equal(nextDue("2026-11-30", "quarterly"), "2027-02-28"); assert.equal(nextDue("2026-05-15", "quarterly"), "2026-08-15"); assert.equal(nextDue("2026-05-15", "annual"), "2027-05-15"); assert.equal(nextDue("2026-05-15", "none"), null);
+  assert.equal(filingState({ status: "filed", dueDate: "2020-01-01" }, "2026-03-01"), "filed"); assert.equal(filingState({ status: "open", dueDate: "2026-02-01" }, "2026-03-01"), "overdue");
+  assert.equal(filingState({ status: "open", dueDate: "2026-03-20" }, "2026-03-01"), "soon"); assert.equal(filingState({ status: "open", dueDate: "2026-09-20" }, "2026-03-01"), "upcoming");
+});

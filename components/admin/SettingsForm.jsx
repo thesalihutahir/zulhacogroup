@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { post } from "@/lib/api-client";
 import { Button } from "@/components/ui/core";
-import { Field, TextInput, Textarea, TimePicker, Switch } from "@/components/ui/forms";
+import { Field, TextInput, Textarea, TimePicker, Switch, Select } from "@/components/ui/forms";
 import { useAct } from "./useAct";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -19,7 +19,7 @@ export default function SettingsForm({ settings, divisions, canEdit = true }) {
     phones: lines(s.phonesT), email: s.email, address: s.address, whatsapp: s.whatsapp || "", hoursText: lines(s.hoursT), schedule: s.schedule,
     notifyEmails: lines(s.notifyT), divisionEmails: Object.fromEntries(Object.entries(s.divisionEmails || {}).filter(([, v]) => v)),
     quoteTier1Limit: Number(String(s.quoteTier1Limit).replace(/,/g, "")), allowSelfApproval: !!s.allowSelfApproval, donationsEnabled: !!s.donationsEnabled,
-    responseTargetMinutes: Number(s.responseTargetMinutes), warnAfterMinutes: Number(s.warnAfterMinutes), social: s.social || {}, modules: s.modules, vatRate: Number(s.vatRate) || 0, vatNumber: s.vatNumber || "", depositPercent: s.depositPercent === "" || s.depositPercent === null || s.depositPercent === undefined ? null : Number(s.depositPercent), bankDetails: (s.bankDetails || []).filter((b) => b.accountNumber), leaveTypes: (s.leaveTypes || []).map((t) => ({ id: t.id, label: t.label, daysPerYear: t.daysPerYear === "" || t.daysPerYear === null || t.daysPerYear === undefined ? null : Number(t.daysPerYear) })),
+    responseTargetMinutes: Number(s.responseTargetMinutes), warnAfterMinutes: Number(s.warnAfterMinutes), social: s.social || {}, require2fa: s.require2fa || "off", modules: s.modules, vatRate: Number(s.vatRate) || 0, vatNumber: s.vatNumber || "", depositPercent: s.depositPercent === "" || s.depositPercent === null || s.depositPercent === undefined ? null : Number(s.depositPercent), bankDetails: (s.bankDetails || []).filter((b) => b.accountNumber), leaveTypes: (s.leaveTypes || []).map((t) => ({ id: t.id, label: t.label, daysPerYear: t.daysPerYear === "" || t.daysPerYear === null || t.daysPerYear === undefined ? null : Number(t.daysPerYear) })),
   }), "Settings saved.");
   return (
     <div className="max-w-3xl space-y-5">
@@ -44,6 +44,9 @@ export default function SettingsForm({ settings, divisions, canEdit = true }) {
         <Field label="One-approval limit for quotes (₦)" hint="Quotes above this need two executive approvals.">{(p) => <TextInput {...p} inputMode="numeric" value={s.quoteTier1Limit} onChange={(e) => set("quoteTier1Limit", e.target.value)} />}</Field>
         <Switch checked={!!s.allowSelfApproval} onChange={(v) => set("allowSelfApproval", v)} label="Allow executives to approve quotes they created (above the limit)" />
         <Switch checked={!!s.donationsEnabled} onChange={(v) => set("donationsEnabled", v)} label="Online donations are open (turn on only after Paystack confirms)" />
+      </Section>
+      <Section title="Security">
+        <Field label="Two-factor sign-in for staff" hint="People who must use it are asked to set it up the next time they sign in. Recovery codes protect against a lost phone.">{(p) => <Select {...p} value={s.require2fa || "off"} onChange={(v) => set("require2fa", v)} ariaLabel="Two-factor policy" options={[{ value: "off", label: "Optional (people choose)" }, { value: "executives", label: "Required for the CEO, CFO and Super Admin" }, { value: "all", label: "Required for all staff" }]} />}</Field>
       </Section>
       <Section title="Invoicing">
         <p className="text-sm text-muted">Your accountant should confirm VAT before you rely on it. Leave VAT at 0 if you do not charge it.</p>

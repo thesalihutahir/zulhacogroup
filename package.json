@@ -8,6 +8,7 @@
     "start": "next start",
     "bootstrap-admin": "node scripts/bootstrap-admin.mjs",
     "seed": "node scripts/seed.mjs",
+    "backup": "node scripts/backup.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv"

@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { notifyUser, notifyCapability } from "@/lib/notify";
 import { z } from "zod";
 import { adminAuth, bucket, db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, limited, siteUrl } from "@/lib/api";
@@ -35,6 +36,7 @@ export async function POST(req) {
   await ref.set({ jobId: job.id, jobSlug: job.slug, jobTitle: job.title, name: b.name, email: b.email.toLowerCase(), phone: b.phone, cover: b.cover, stage: "new", createdMs: now, createdAt: FieldValue.serverTimestamp(), notes: [], history: [{ at: now, by: "applicant", to: "new" }] });
   for (const f of b.files) await db().collection("files").add({ kind: "application", requestId: ref.id, ref: job.title, path: f.path, name: f.name, status: "pending", visibility: "internal", source: "applicant", uploadedBy: uid, attempts: 0, createdAt: FieldValue.serverTimestamp() });
   const s = await getSettings();
+  await notifyCapability("hr:recruitment", null, { title: `New application: ${job.title}`, body: b.name, href: "/admin/recruitment", type: "request" });
   await sendEmail({ to: b.email, event: "application.received", subject: `We received your application: ${job.title}`, html: wrap("Application received", `<p>Hello ${esc(b.name)},</p><p>Thank you for applying for <strong>${esc(job.title)}</strong> at Zulhaco Group. We will contact you if we would like to take your application further.</p>`) });
   await sendEmail({ to: s.notifyEmails, event: "application.staff", subject: `New job application: ${job.title}`, html: wrap("New application", `<p>${esc(b.name)} applied for ${esc(job.title)}.</p>${button(`${siteUrl()}/admin/recruitment`, "Open recruitment")}`) });
   if (b.files.length) { try { after(() => processPendingFor(ref.id).catch((e) => console.error(e))); } catch {} }

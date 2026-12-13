@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
 import { can } from "@/lib/rbac";
@@ -46,6 +47,7 @@ export async function POST(req) {
       if (!can(me, "tasks:assign", cur.data().division)) return bad("You cannot edit this task.", 403);
       await cur.ref.update(base);
     }
+    if (a.uid && a.uid !== me.uid && (b.action === "create" || b.prevAssignee !== a.uid)) await notifyUser(a.uid, { title: `New task: ${t.title}`, body: t.dueDate ? `Due ${t.dueDate}` : "", href: "/admin/tasks", type: "task" });
     if (a.email && a.uid !== me.uid && (b.action === "create" || b.prevAssignee !== a.uid)) await sendEmail({ to: a.email, event: "task.assigned", subject: `New task: ${t.title}`, html: wrap("A task was assigned to you", `<p>${esc(t.title)}</p>${t.dueDate ? `<p>Due ${esc(t.dueDate)}</p>` : ""}${button(`${siteUrl()}/admin/tasks`, "Open my tasks")}`) });
     await audit(me, `task.${b.action}`, { id }, { division: t.division });
     return json({ ok: true, id });

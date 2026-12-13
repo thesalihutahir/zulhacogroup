@@ -10,6 +10,7 @@ import { processPendingFor } from "@/lib/scan";
 import { MAX_FILES, MAX_FILE_BYTES, ALLOWED_EXT, DIVISION_CODES } from "@/lib/constants";
 import { esc } from "@/lib/format";
 import { audit } from "@/lib/audit";
+import { notifyCapability } from "@/lib/notify";
 
 export const maxDuration = 60;
 
@@ -84,6 +85,7 @@ export async function POST(req) {
   const inbox = [...new Set([settings.divisionEmails?.[b.division], ...(settings.notifyEmails || [])].filter(Boolean))];
   const hoursNote = `We respond within ${settings.responseTargetMinutes} minutes during working hours (${(settings.hoursText || []).join("; ")}).`;
   await sendEmail({ to: email, event: "request.confirmation", subject: `We received your request ${ref}`, html: wrap("We received your request", `<p>Hello ${esc(b.contact.name)},</p><p>Your reference number is <strong>${ref}</strong>. ${esc(hoursNote)}</p>${button(trackUrl({ ref, customerEmail: email, salt }), "Track your request")}`) });
+  await notifyCapability("requests:edit", b.division, { title: `New request ${ref}`, body: `${b.contact.name} · ${label}`, href: `/admin/requests/${rq.id}`, type: "request" });
   await sendEmail({ to: inbox, event: "request.staff", subject: `New request ${ref} (${label})`, html: wrap("New request", `<p><strong>${esc(ref)}</strong> · ${esc(label)}<br>${esc(b.contact.name)} · ${esc(b.contact.phone)}</p>${button(`${siteUrl()}/admin/requests/${rq.id}`, "Open in admin")}`) });
 
   // Scan in the background where supported; the scheduled /api/cron/scan job is the safety net.

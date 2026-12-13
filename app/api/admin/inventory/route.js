@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
@@ -56,6 +57,7 @@ export async function POST(req) {
         const s = await db().collection("suppliers").doc(p.data.supplierId).get(); if (!s.exists) return bad("Supplier not found.");
         const total = Math.round(p.data.items.reduce((a, i) => a + i.qty * i.unitCost, 0) * 100) / 100, number = await nextPo();
         const r = await db().collection("purchases").add({ ...p.data, number, supplierName: s.data().name, total, status: "pending_approval", createdBy: me.uid, createdByName: who, createdAt: FieldValue.serverTimestamp(), createdMs: Date.now() });
+        await notifyCapability("inventory:purchase_approve", p.data.division, { title: `Purchase to approve: ${number}`, body: `${s.data().name} · ₦${total.toLocaleString("en-NG")}`, href: "/admin/inventory", type: "approval" }, { excludeUid: me.uid });
         await audit(me, "purchase.create", { id: r.id, ref: number }, { total }); return json({ ok: true, id: r.id });
       }
       case "purchase.approve": case "purchase.reject": {
@@ -64,7 +66,7 @@ export async function POST(req) {
         const x = snap(d); if (x.status !== "pending_approval") return bad("This purchase has already been decided.");
         if (x.createdBy === me.uid && !me.protected) return bad("You cannot approve a purchase you created.", 403);
         const to = b.action === "purchase.approve" ? "approved" : "rejected";
-        await d.ref.update({ status: to, decidedBy: who, decidedAt: FieldValue.serverTimestamp() }); await audit(me, `purchase.${to}`, { id: x.id, ref: x.number }); return json({ ok: true });
+        await d.ref.update({ status: to, decidedBy: who, decidedAt: FieldValue.serverTimestamp() }); await notifyUser(x.createdBy, { title: `Purchase ${x.number} ${to}`, href: "/admin/inventory", type: "money" }); await audit(me, `purchase.${to}`, { id: x.id, ref: x.number }); return json({ ok: true });
       }
       case "purchase.ordered": case "purchase.receive": case "purchase.cancel": {
         const d = await db().collection("purchases").doc(String(b.id || "")).get(); if (!d.exists) return bad("Not found", 404);

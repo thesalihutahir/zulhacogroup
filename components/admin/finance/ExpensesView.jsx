@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { post } from "@/lib/api-client";
-import { EXPENSE_CATEGORIES, EXPENSE_STATUS } from "@/lib/constants";
+import { EXPENSE_CATEGORIES, EXPENSE_STATUS, AID_FUNDS } from "@/lib/constants";
 import { fmtDate, naira } from "@/lib/format";
 import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Tabs } from "@/components/ui/nav";
@@ -34,7 +34,7 @@ export default function ExpensesView({ rows, divisions, me, canApprove, canPay, 
       {r.submittedBy === me && r.status === "pending" && <Button size="sm" variant="ghost" onClick={() => run(() => post("/api/admin/expenses", { action: "delete", id: r.id }), "Request withdrawn.")}>Withdraw</Button>}</span>) },
   ];
   const f = form || {}, set = (patch) => setForm({ ...f, ...patch });
-  const save = async () => { if (await run(() => post("/api/admin/expenses", { action: "submit", expense: { division: f.division, category: f.category, description: f.description, amount: num(f.amount), vendor: f.vendor || "", neededBy: f.neededBy || null } }), "Expense submitted.")) setForm(null); };
+  const save = async () => { if (await run(() => post("/api/admin/expenses", { action: "submit", expense: { division: f.division, category: f.category, description: f.description, amount: num(f.amount), vendor: f.vendor || "", fund: f.division === "aid" ? f.fund || "General" : null, neededBy: f.neededBy || null } }), "Expense submitted.")) setForm(null); };
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><Tabs tabs={tabs} value={tab} onChange={setTab} className="flex-1" /><Button icon="plus" size="sm" onClick={() => setForm({ division: divisions[0]?.slug || "group", category: EXPENSE_CATEGORIES[0], description: "", amount: "", vendor: "", neededBy: "" })}>New expense</Button></div>
@@ -46,6 +46,7 @@ export default function ExpensesView({ rows, divisions, me, canApprove, canPay, 
           <Field label="Category">{(p) => <Select {...p} value={f.category} onChange={(v) => set({ category: v })} ariaLabel="Category" options={EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c }))} />}</Field>
           <Field label="What is it for?" required>{(p) => <TextInput {...p} value={f.description} onChange={(e) => set({ description: e.target.value })} />}</Field>
           <div className="grid gap-4 sm:grid-cols-2"><Field label="Amount (₦)" required>{(p) => <TextInput {...p} inputMode="decimal" value={f.amount} onChange={(e) => set({ amount: e.target.value })} />}</Field><Field label="Needed by">{(p) => <DatePicker {...p} value={f.neededBy} onChange={(v) => set({ neededBy: v })} />}</Field></div>
+          {f.division === "aid" && <Field label="Charge to fund">{(p) => <Select {...p} value={f.fund || "General"} onChange={(v) => set({ fund: v })} ariaLabel="Fund" options={AID_FUNDS.map((x) => ({ value: x, label: x }))} />}</Field>}
           <Field label="Vendor or supplier">{(p) => <TextInput {...p} value={f.vendor} onChange={(e) => set({ vendor: e.target.value })} />}</Field>
         </div>}
       </Drawer>

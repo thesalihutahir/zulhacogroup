@@ -3,6 +3,7 @@ import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/ap
 import { REQUEST_STATUS } from "@/lib/constants";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
+import { notifyUser } from "@/lib/notify";
 import { esc } from "@/lib/format";
 
 export async function POST(req, { params }) {
@@ -23,6 +24,7 @@ export async function POST(req, { params }) {
       name = s.data().name || s.data().email; mail = s.data().email;
     }
     await ref.update({ assignedTo: b.uid || null, assignedName: name, assignedEmail: mail, history: FieldValue.arrayUnion({ at: now, by: staff.name || staff.email, note: name ? `Assigned to ${name}` : "Unassigned" }) });
+    if (b.uid && b.uid !== staff.uid) await notifyUser(b.uid, { title: `Request ${r.ref} was assigned to you`, body: r.contact?.name || "", href: `/admin/requests/${id}`, type: "request" });
     await audit(staff, "request.assign", { id, ref: r.ref }, { to: name });
     return json({ ok: true });
   }

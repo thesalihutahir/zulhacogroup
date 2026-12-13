@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
 import { can, visibleDivisions } from "@/lib/rbac";
@@ -29,6 +30,7 @@ export async function POST(req) {
     if (mine.some((l) => overlaps(l, p.data))) return bad("You already have leave in that period.");
     const r = await db().collection("leave").add({ uid: me.uid, name: who, divisions: divisionsOf(me), type: t.id, typeLabel: t.label, start: p.data.start, end: p.data.end, days, reason: p.data.reason, status: "pending", createdMs: Date.now(), createdAt: FieldValue.serverTimestamp() });
     await sendEmail({ to: settings.notifyEmails, event: "leave.requested", subject: `Leave request: ${who}`, html: wrap("A leave request needs a decision", `<p>${esc(who)} requested ${days} working day(s) of ${esc(t.label)} (${esc(p.data.start)} to ${esc(p.data.end)}).</p>${button(`${siteUrl()}/admin/leave`, "Review leave requests")}`) });
+    await notifyCapability("hr:leave_approve", divisionsOf(me)[0] || null, { title: `Leave request: ${who}`, body: `${days} working day(s) of ${t.label}`, href: "/admin/leave", type: "leave" }, { excludeUid: me.uid });
     await audit(me, "leave.request", { id: r.id }, { days });
     return json({ ok: true });
   }
@@ -52,6 +54,7 @@ export async function POST(req) {
     await d.ref.update({ status: to, decidedBy: who, decidedAt: FieldValue.serverTimestamp(), decisionNote: String(b.note || "").slice(0, 300) });
     const u = await db().collection("staff").doc(l.uid).get();
     if (u.exists && u.data().email) await sendEmail({ to: u.data().email, event: "leave.decided", subject: `Your leave request was ${to}`, html: wrap(`Leave ${to}`, `<p>${esc(l.typeLabel)}: ${esc(l.start)} to ${esc(l.end)} (${l.days} working days).</p>${b.note ? `<p>${esc(b.note)}</p>` : ""}${button(`${siteUrl()}/admin/leave`, "Open leave")}`) });
+    await notifyUser(l.uid, { title: `Your leave was ${to}`, body: `${l.typeLabel}: ${l.start} to ${l.end}`, href: "/admin/leave", type: "leave" });
     await audit(me, `leave.${to}`, { id: l.id });
     return json({ ok: true });
   }

@@ -60,3 +60,17 @@ The public site works before Firebase is configured (it shows default content). 
 - Identity Toolkit admin endpoints and Cloudmersive's API shape were written from memory of the docs; verify on first use.
 - No automated tests. Test: submit a request with a file, sign in as staff, create/approve/send a quote, accept it as a customer, create an order, record a payment.
 - Firestore queries avoid composite indexes by filtering in memory (fine for hundreds of records, revisit at scale).
+
+## Security, backups and scheduled jobs (Stage 8)
+
+**Two-factor sign-in.** Staff turn it on under *Security*. The Super Admin can require it for the CEO, CFO and Super Admin, or for everyone, under *Settings → Security*. People set it up the next time they sign in.
+If someone loses their phone *and* their recovery codes, delete their document in the Firestore collection `staffSecurity` (Firebase console). They can then sign in with a password and set it up again. Keep this to yourselves: it bypasses the protection.
+"Sign out everywhere" (under *Security*) ends every session for that person.
+
+**Backups.** Firestore data is not backed up automatically unless you turn that on.
+1. In the Firebase console, open Firestore, then *Disaster recovery*, and switch on scheduled backups and point-in-time recovery (paid plan).
+2. Also run `npm run backup` from time to time. It writes a copy of all data to `backups/<date>/` on your computer. Those files hold personal and financial data: encrypt them, store them safely, and never commit them (the folder is git-ignored).
+
+**Daily reminders.** The GitHub workflow in `.github/workflows/cron.yml` now also calls `/api/cron/reminders` once a day (07:00 Nigerian time). It emails and notifies you about filing deadlines and expiring documents, and tidies old read notifications. The existing `SITE_URL` and `CRON_SECRET` secrets are used.
+
+**Installable app.** The site installs on phones and computers (an "Install app" button appears in the footer when the browser allows it). Pages for staff, accounts, tracking and invoices are never stored on the device.

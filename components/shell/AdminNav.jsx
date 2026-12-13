@@ -7,6 +7,8 @@ import { fbAuth } from "@/lib/firebase-client";
 import { Icon, Avatar, IconButton } from "@/components/ui/core";
 import { DropdownMenu, Modal } from "@/components/ui/overlay";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import NotificationBell from "@/components/shell/NotificationBell";
+import CommandPalette from "@/components/shell/CommandPalette";
 
 const on = (p, h) => (h === "/admin" ? p === "/admin" : p === h || p.startsWith(h + "/"));
 async function leave() { await fetch("/api/session", { method: "DELETE" }); try { await signOut(fbAuth()); } catch {} window.location.assign("/admin/login"); }
@@ -14,9 +16,13 @@ async function leave() { await fetch("/api/session", { method: "DELETE" }); try 
 function UserMenu({ me }) {
   return (
     <DropdownMenu align="end" trigger={({ toggle }) => (<button type="button" onClick={toggle} aria-label="Account menu" className="flex items-center gap-2 rounded-full p-1 transition hover:bg-panel"><Avatar name={me.name} /></button>)}
-      items={[{ label: me.name, icon: "user", disabled: true }, { label: me.roles, icon: me.isProtected ? "lock" : "shield", disabled: true }, { divider: true }, { label: "My profile", icon: "user", href: "/admin/me" }, { label: "My pay", icon: "wallet", href: "/admin/me/pay" }, { label: "View public site", icon: "globe", href: "/" }, { label: "Sign out", icon: "logout", onClick: leave, danger: true }]} />
+      items={[{ label: me.name, icon: "user", disabled: true }, { label: me.roles, icon: me.isProtected ? "lock" : "shield", disabled: true }, { divider: true }, { label: "My profile", icon: "user", href: "/admin/me" }, { label: "My pay", icon: "wallet", href: "/admin/me/pay" }, { label: "Security", icon: "shield", href: "/admin/security" }, { label: "View public site", icon: "globe", href: "/" }, { label: "Sign out", icon: "logout", onClick: leave, danger: true }]} />
   );
 }
+
+const SearchButton = ({ open, wide = false }) => wide
+  ? <button type="button" onClick={open} aria-label="Search" className="flex h-10 w-full items-center gap-2 rounded-xl border border-line px-3 text-sm text-muted transition hover:bg-panel"><Icon name="search" size={17} />Search<kbd className="ml-auto rounded bg-panel px-1.5 text-xs">Ctrl K</kbd></button>
+  : <button type="button" onClick={open} aria-label="Search" className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-panel"><Icon name="search" size={21} /></button>;
 
 /** Admin navigation: phone bottom tabs + "More" sheet, tablet rail, desktop sidebar. */
 export default function AdminNav({ items, me, children }) {
@@ -29,17 +35,18 @@ export default function AdminNav({ items, me, children }) {
     <div className="min-h-screen bg-page sm:pl-[84px] lg:pl-64 print:pl-0">
       {/* Phone top bar */}
       <header className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between bg-page/90 px-4 backdrop-blur safe-t sm:hidden">
-        <p className="text-lg">{current?.label || "Admin"}</p><div className="flex items-center gap-1"><ThemeToggle compact /><UserMenu me={me} /></div>
+        <p className="text-lg">{current?.label || "Admin"}</p><div className="flex items-center"><CommandPalette items={items} trigger={({ open }) => <SearchButton open={open} />} /><NotificationBell /><ThemeToggle compact /><UserMenu me={me} /></div>
       </header>
       {/* Tablet rail */}
       <nav aria-label="Admin" className="print:hidden no-scrollbar fixed inset-y-0 left-0 z-30 hidden w-[84px] flex-col items-center gap-1 overflow-y-auto border-r border-line bg-card py-4 sm:flex lg:hidden">
         <Link href="/admin" className="mb-2 text-xs text-muted no-underline">Admin</Link>
         {items.map((i) => (<Link key={i.href} href={i.href} aria-current={on(path, i.href) ? "page" : undefined} className={`flex w-[68px] flex-col items-center gap-1 rounded-xl py-2 text-[11px] no-underline transition ${on(path, i.href) ? "bg-tint text-link" : "text-muted hover:bg-panel"}`}><Icon name={i.icon} size={22} />{i.label}</Link>))}
-        <div className="mt-auto flex flex-col items-center gap-3 pt-3"><ThemeToggle compact className="!flex-col" /><UserMenu me={me} /></div>
+        <div className="mt-auto flex flex-col items-center gap-2 pt-3"><CommandPalette items={items} trigger={({ open }) => <SearchButton open={open} />} /><NotificationBell /><ThemeToggle compact className="!flex-col" /><UserMenu me={me} /></div>
       </nav>
       {/* Desktop sidebar */}
       <aside className="print:hidden fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-card lg:flex">
-        <div className="flex h-[72px] items-center px-6"><img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-9 w-auto" /></div>
+        <div className="flex h-[72px] items-center justify-between px-6"><img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-9 w-auto" /><NotificationBell /></div>
+        <div className="px-3 pb-3"><CommandPalette items={items} trigger={({ open }) => <SearchButton open={open} wide />} /></div>
         <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 pb-4">
           {sections.map((s) => (
             <div key={s} className="mb-4"><p className="kicker !mb-1 px-3 !text-[11px]">{s}</p>

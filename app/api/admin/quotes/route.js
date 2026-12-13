@@ -5,6 +5,7 @@ import { evaluateApproval, roleOfApprover } from "@/lib/core/approvals.js";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
+import { notifyCapability } from "@/lib/notify";
 import { esc, naira } from "@/lib/format";
 
 const item = z.object({ description: z.string().min(1).max(300), qty: z.number().positive().max(1e6), unitPrice: z.number().min(-1e9).max(1e9) });
@@ -37,6 +38,7 @@ export async function POST(req) {
       qref = db().collection("quotes").doc();
       await qref.set({ requestId: r.id, ref: r.ref, division: r.division, customerEmail: r.customerEmail, version: prev.size + 1, items: p.data.items, total: t, notes: p.data.notes || "", validDays: p.data.validDays, status, createdBy: g.staff.uid, createdByName: g.staff.name || g.staff.email, createdAt: FieldValue.serverTimestamp() });
     }
+    if (status === "pending_approval") await notifyCapability("quotes:approve", r.division, { title: `Quote needs approval: ${r.ref}`, body: `₦${Number(t).toLocaleString("en-NG")}`, href: `/admin/requests/${r.id}`, type: "approval" }, { excludeUid: g.staff.uid });
     await audit(g.staff, `quote.${b.action}`, { id: qref.id, ref: r.ref }, { total: t });
     return json({ ok: true, id: qref.id });
   }
