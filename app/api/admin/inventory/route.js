@@ -61,9 +61,9 @@ export async function POST(req) {
         await audit(me, "purchase.create", { id: r.id, ref: number }, { total }); return json({ ok: true, id: r.id });
       }
       case "purchase.approve": case "purchase.reject": {
-        if (!can(me, "inventory:purchase_approve")) return bad("You cannot approve purchases.", 403);
         const d = await db().collection("purchases").doc(String(b.id || "")).get(); if (!d.exists) return bad("Not found", 404);
-        const x = snap(d); if (x.status !== "pending_approval") return bad("This purchase has already been decided.");
+        const x = snap(d);
+        if (!can(me, "inventory:purchase_approve", x.division)) return bad("You cannot approve purchases for this division.", 403); if (x.status !== "pending_approval") return bad("This purchase has already been decided.");
         if (x.createdBy === me.uid && !me.protected) return bad("You cannot approve a purchase you created.", 403);
         const to = b.action === "purchase.approve" ? "approved" : "rejected";
         await d.ref.update({ status: to, decidedBy: who, decidedAt: FieldValue.serverTimestamp() }); await notifyUser(x.createdBy, { title: `Purchase ${x.number} ${to}`, href: "/admin/inventory", type: "money" }); await audit(me, `purchase.${to}`, { id: x.id, ref: x.number }); return json({ ok: true });

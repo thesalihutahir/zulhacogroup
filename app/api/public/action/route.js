@@ -1,12 +1,13 @@
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { json, bad, readJson, limited, customerAuth, loadRequestByRef, siteUrl } from "@/lib/api";
+import { json, bad, readJson, limited, customerAuth, loadRequestByRef, siteUrl, sameOrigin } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { esc } from "@/lib/format";
 
 // Customer actions from the tracking page or account: message, accept/reject quote, approve proof / ask for changes.
 export async function POST(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (limited(req, "action", 30)) return bad("Too many actions. Slow down.", 429);
   const b = await readJson(req);
   const r = b?.ref ? await loadRequestByRef(String(b.ref)) : null;

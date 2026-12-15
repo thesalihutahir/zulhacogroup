@@ -74,3 +74,22 @@ If someone loses their phone *and* their recovery codes, delete their document i
 **Daily reminders.** The GitHub workflow in `.github/workflows/cron.yml` now also calls `/api/cron/reminders` once a day (07:00 Nigerian time). It emails and notifies you about filing deadlines and expiring documents, and tidies old read notifications. The existing `SITE_URL` and `CRON_SECRET` secrets are used.
 
 **Installable app.** The site installs on phones and computers (an "Install app" button appears in the footer when the browser allows it). Pages for staff, accounts, tracking and invoices are never stored on the device.
+
+## Tests
+
+`npm test` runs about 70 automated checks (Node 20.6 or newer). They cover roles and approvals, the dashboard maths, the double-entry ledger, invoices, pay calculation, two-factor codes (against the official RFC 6238 test values), deadline reminders, and, using an in-memory stand-in for Google's database, the real server code for money, payroll, notifications, privacy, sign-in guards and sign-in token checks. They do not need internet access or any secrets.
+They do not replace trying the site yourself. Nothing here has been run in a browser or against live Firebase, Paystack or email services.
+
+## Before you go live (a short checklist)
+
+Do these once, on the real site, using test amounts. Most take a few minutes.
+
+1. **Firebase:** deploy the rules (`firebase deploy --only firestore:rules,firestore:indexes,storage`), turn on email-link and password sign-in, add your domain under *Authentication → Settings → Authorized domains*, and switch on scheduled backups.
+2. **Secrets:** set every value listed in the setup section above. Use long random values for `SESSION_SECRET`, `LINK_SECRET` and `CRON_SECRET`. Set `MFA_ENCRYPTION_KEY` too and never change it afterwards, or everyone has to set up two-factor again.
+3. **Sign in** as the Super Admin, turn on two-factor, and save the recovery codes. Then check *Settings* (contact details, hours, quote limit).
+4. **Email:** add your sending domain to Resend, then submit a test request and check that the confirmation and staff emails arrive.
+5. **File scanning:** set the scanner key; until then uploads stay "pending" by design.
+6. **Paystack:** use test keys first. Pay a small invoice and a small donation online, and check the webhook marks them paid and posts to the ledger. For payroll, send one real ₦100 transfer to yourself before a real run. Check whether transfer OTP must be switched off for API transfers on your account; the bank-file route always works.
+7. **Money rules, with your accountant:** review the chart of accounts, when revenue is recognised, VAT, and the payroll deduction and tax settings. Run one test month and compare every figure with theirs.
+8. **Look at everything on a real phone and a laptop:** the public pages, a quote request end to end, tracking, the account, and each admin role. Replace the placeholder legal text with your lawyer's.
+9. **Cron jobs:** in GitHub, set `SITE_URL` and `CRON_SECRET` as repository secrets and run the *Scheduled jobs* workflow once by hand.

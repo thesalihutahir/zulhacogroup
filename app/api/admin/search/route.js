@@ -2,6 +2,7 @@ import { db, snap } from "@/lib/firebase-admin";
 import { json, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
 import { listRequests, listOrders, listStaff } from "@/lib/queries";
+import { memo } from "@/lib/memo";
 
 const has = (hay, q) => hay.filter(Boolean).join(" ").toLowerCase().includes(q);
 // Search across the things this person is allowed to see. Small data sets are filtered in memory.
@@ -10,12 +11,12 @@ export async function GET(req) {
   if (g.error) return g.error;
   const me = g.staff, q = (new URL(req.url).searchParams.get("q") || "").trim().toLowerCase();
   if (q.length < 2) return json({ results: [] });
-  const out = [], safe = (p) => p.catch(() => []);
+  const out = [], safe = (p) => p.catch(() => []), keep = (k, fn) => memo(`search:${me.uid}:${k}`, 60000, async () => (await safe(fn())) || []);
   const [reqs, ords, invs, custs, people, tasks] = await Promise.all([
-    can(me, "requests:view") ? safe(listRequests(me, 150)) : [], can(me, "orders:view") ? safe(listOrders(me, 150)) : [],
-    can(me, "invoices:view") ? safe(db().collection("invoices").orderBy("createdAt", "desc").limit(200).get().then((s) => s.docs.map(snap))) : [],
-    can(me, "customers:view") ? safe(db().collection("customers").limit(300).get().then((s) => s.docs.map(snap))) : [],
-    can(me, "hr:staff_view") ? safe(listStaff()) : [],
+    can(me, "requests:view") ? keep("req", () => listRequests(me, 150)) : [], can(me, "orders:view") ? keep("ord", () => listOrders(me, 150)) : [],
+    can(me, "invoices:view") ? keep("inv", () => db().collection("invoices").orderBy("createdAt", "desc").limit(150).get().then((s) => s.docs.map(snap))) : [],
+    can(me, "customers:view") ? keep("cus", () => db().collection("customers").limit(250).get().then((s) => s.docs.map(snap))) : [],
+    can(me, "hr:staff_view") ? keep("ppl", () => listStaff()) : [],
     safe(db().collection("tasks").where("assignedTo", "==", me.uid).limit(100).get().then((s) => s.docs.map(snap))),
   ]);
   reqs.filter((r) => has([r.ref, r.contact?.name, r.contact?.phone, r.customerEmail, r.contact?.organisation, r.serviceTitle], q)).slice(0, 6).forEach((r) => out.push({ type: "Request", title: r.ref, subtitle: `${r.contact?.name || ""} · ${r.serviceTitle || r.divisionLabel}`, href: `/admin/requests/${r.id}` }));

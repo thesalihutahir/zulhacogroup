@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { adminAuth, bucket, db, FieldValue } from "@/lib/firebase-admin";
-import { json, bad, readJson, limited, newSalt, trackUrl, siteUrl } from "@/lib/api";
+import { json, bad, readJson, limited, newSalt, trackUrl, siteUrl, sameOrigin } from "@/lib/api";
 import { nextRef } from "@/lib/refs";
 import { getSettings } from "@/lib/settings";
 import { getDivision } from "@/lib/content";
@@ -33,6 +33,7 @@ const schema = z.object({
 });
 
 export async function POST(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (limited(req, "request", 8, 10 * 60000)) return bad("Too many requests. Please try again later.", 429);
   const raw = await readJson(req);
   const p = schema.safeParse(raw);

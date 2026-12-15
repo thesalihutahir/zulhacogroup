@@ -5,6 +5,7 @@ import { CAP_KEYS } from "@/lib/core/capabilities.js";
 import { BUILTIN_ROLES, canDefineRole } from "@/lib/core/roles.js";
 import { slugify } from "@/lib/format";
 import { audit } from "@/lib/audit";
+import { forget } from "@/lib/memo";
 
 const schema = z.object({
   id: z.string().optional(), name: z.string().min(2).max(60), description: z.string().max(240).optional().default(""),
@@ -25,7 +26,7 @@ export async function POST(req) {
     const using = staff.docs.filter((d) => (d.data().assignments || []).some((a) => a.roleId === id)).length;
     if (using) return bad(`This role is assigned to ${using} staff member(s). Remove it from them first.`, 409);
     await db().collection("roles").doc(id).delete();
-    await audit(me, "role.delete", { id });
+    forget("roles"); await audit(me, "role.delete", { id });
     return json({ ok: true });
   }
 
@@ -43,6 +44,6 @@ export async function POST(req) {
   if (!r.id && ex.exists) return bad("A role with that name already exists.");
   if (r.id && !ex.exists) return bad("Role not found.", 404);
   await ref.set({ name: r.name, description: r.description, scope: r.scope, capabilities: caps, updatedAt: FieldValue.serverTimestamp(), updatedBy: me.uid, ...(ex.exists ? {} : { createdAt: FieldValue.serverTimestamp(), createdBy: me.uid }) }, { merge: true });
-  await audit(me, ex.exists ? "role.update" : "role.create", { id }, { capabilities: caps.length });
+  forget("roles"); await audit(me, ex.exists ? "role.update" : "role.create", { id }, { capabilities: caps.length });
   return json({ ok: true, id });
 }

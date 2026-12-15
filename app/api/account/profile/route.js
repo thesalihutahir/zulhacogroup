@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { getSession } from "@/lib/session";
 import { customerId } from "@/lib/customers";
-import { json, bad, readJson } from "@/lib/api";
+import { json, bad, readJson, sameOrigin } from "@/lib/api";
 
 const schema = z.object({
   name: z.string().max(120).default(""), phone: z.string().max(30).default(""), organisation: z.string().max(160).default(""), city: z.string().max(100).default(""),
@@ -18,6 +18,7 @@ export async function GET() {
   return json({ profile: d.exists ? snap(d) : { email } });
 }
 export async function POST(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   const email = await me();
   if (!email) return bad("Not signed in", 401);
   const p = schema.safeParse(await readJson(req));

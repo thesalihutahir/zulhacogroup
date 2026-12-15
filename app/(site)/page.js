@@ -22,7 +22,7 @@ export default async function Home() {
   const ld = { "@context": "https://schema.org", "@type": "Organization", name: c.name, legalName: c.legal, email: s.email, foundingDate: "2024-09-26", address: { "@type": "PostalAddress", streetAddress: "A05, Clara Street, Rafin Guza", addressLocality: "Kaduna", addressRegion: "Kaduna State", addressCountry: "NG" } };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       {/* Hero */}
       <section className="relative isolate flex min-h-[88svh] items-end overflow-hidden bg-deep text-white sm:min-h-[72svh] lg:min-h-[86svh]">
         <WorldImage name="group-hero" alt="" ratio="absolute inset-0 -z-20 h-full" priority mobile />

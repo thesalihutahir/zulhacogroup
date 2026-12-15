@@ -37,7 +37,7 @@ export async function POST(req) {
   const x = snap(d);
 
   if (b.action === "approve" || b.action === "reject") {
-    if (!can(me, "finance:expenses_approve")) return bad("You cannot approve expenses.", 403);
+    if (!can(me, "finance:expenses_approve", x.division)) return bad("You cannot approve expenses for this division.", 403);
     if (x.submittedBy === me.uid && !me.protected) return bad("You cannot approve your own expense request.", 403);
     if (x.status !== "pending") return bad("This expense has already been decided.");
     const to = b.action === "approve" ? "approved" : "rejected";
@@ -47,7 +47,7 @@ export async function POST(req) {
     return json({ ok: true });
   }
   if (b.action === "paid") {
-    if (!can(me, "finance:expenses_approve") && !can(me, "payments:record")) return bad("You cannot record payments.", 403);
+    if (!can(me, "finance:expenses_approve", x.division) && !can(me, "payments:record", x.division)) return bad("You cannot record payments for this division.", 403);
     if (x.status !== "approved") return bad("Only approved expenses can be marked as paid.");
     const method = String(b.method || "transfer").slice(0, 20);
     try { await postJournal({ id: `expense-${x.id}`, memo: `Expense: ${x.description}`, source: { type: "expense", id: x.id, ref: x.category }, lines: expensePaid({ division: x.division, category: x.category, amount: toMinor(x.amount), method }), by: who }); } catch (e) { return bad(e.message); }

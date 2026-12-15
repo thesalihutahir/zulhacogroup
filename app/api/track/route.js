@@ -1,8 +1,9 @@
-import { json, bad, readJson, limited, trackUrl, loadRequestByRef } from "@/lib/api";
+import { json, bad, readJson, limited, trackUrl, loadRequestByRef, sameOrigin } from "@/lib/api";
 import { sendEmail, wrap, button } from "@/lib/email";
 
 // Lost your link? Enter your reference number and email. We email the secure link to that address.
 export async function POST(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (limited(req, "track", 6, 10 * 60000)) return bad("Too many attempts. Try again later.", 429);
   const b = await readJson(req);
   const ref = String(b?.ref || "").trim().toUpperCase();

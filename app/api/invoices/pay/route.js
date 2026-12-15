@@ -1,11 +1,12 @@
 import crypto from "crypto";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad, readJson, limited, siteUrl, customerAuth, loadRequest } from "@/lib/api";
+import { json, bad, readJson, limited, siteUrl, customerAuth, loadRequest, sameOrigin } from "@/lib/api";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { fromMinor } from "@/lib/core/ledger.js";
 
 // Customer pays an invoice online (Paystack). Confirmation arrives through the webhook.
 export async function POST(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (limited(req, "invpay", 8, 10 * 60000)) return bad("Too many attempts.", 429);
   if (!process.env.PAYSTACK_SECRET_KEY) return bad("Online payment is not available yet. Please pay by bank transfer.", 503);
   const b = await readJson(req);

@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { adminAuth, db, FieldValue } from "@/lib/firebase-admin";
 import { COOKIE, SESSION_DAYS } from "@/lib/session";
 import { signSession } from "@/lib/jwt";
-import { json, bad, readJson, limited } from "@/lib/api";
+import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { protectedUid } from "@/lib/roles-store";
 import { getSecurity } from "@/lib/mfa";
 import { getSettings } from "@/lib/settings";
@@ -10,6 +10,7 @@ import { normalizeStaff } from "@/lib/core/roles.js";
 import { requiresMfa } from "@/lib/core/totp.js";
 
 export async function POST(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (limited(req, "session", 20)) return bad("Too many attempts. Try again shortly.", 429);
   const body = await readJson(req);
   if (!body?.idToken) return bad("Missing token");
@@ -25,7 +26,7 @@ export async function POST(req) {
         if (!s.exists || s.data().active === false) return bad("This staff account is disabled", 403);
         sdoc = s.data();
       }
-      const [sec, settings] = await Promise.all([getSecurity(decoded.uid), getSettings()]);
+      const [sec, settings] = await Promise.all([getSecurity(decoded.uid, { strict: true }), getSettings()]);
       const me = normalizeStaff(decoded.uid, { email: decoded.email, ...(sdoc || {}) }, protectedUid());
       mfa = sec?.enabled ? "pending" : requiresMfa(settings.require2fa, me) ? "enroll" : "ok";
     } else {

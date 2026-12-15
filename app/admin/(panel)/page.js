@@ -13,7 +13,7 @@ export default async function Dashboard({ searchParams }) {
   const q = await searchParams;
   const lenses = lensesFor(staff);
   const current = lenses.find((l) => l.id === q?.view)?.id || lenses[0].id;
-  const data = await loadDashData(staff);
+  const data = await loadDashData(staff, current);
   const hour = new Date(Date.now() + 3600000).getUTCHours();
   const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (

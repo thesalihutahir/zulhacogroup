@@ -2,6 +2,7 @@ import { z } from "zod";
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { forget } from "@/lib/memo";
 
 const win = z.tuple([z.number().int().min(0).max(1440), z.number().int().min(0).max(1440)]).nullable();
 const schema = z.object({
@@ -23,6 +24,7 @@ export async function POST(req) {
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Check the settings: " + p.error.issues.map((i) => i.path.join(".")).join(", "));
   await db().collection("settings").doc("main").set({ ...p.data, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  forget("settings");
   await audit(g.staff, "settings.update", { id: "main" }, { donationsEnabled: p.data.donationsEnabled, quoteTier1Limit: p.data.quoteTier1Limit });
   return json({ ok: true });
 }

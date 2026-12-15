@@ -2,11 +2,12 @@ import { cookies } from "next/headers";
 import { COOKIE, SESSION_DAYS, getSession } from "@/lib/session";
 import { signSession } from "@/lib/jwt";
 import { verifyChallenge } from "@/lib/mfa";
-import { json, bad, readJson, limited } from "@/lib/api";
+import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { audit } from "@/lib/audit";
 
 // Second step of staff sign-in: prove possession of the authenticator (or a recovery code).
 export async function POST(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (limited(req, "mfa", 8, 10 * 60000)) return bad("Too many attempts. Wait a few minutes and try again.", 429);
   const s = await getSession();
   if (!s || s.staff !== true || s.mfa !== "pending") return bad("Sign in with your password first.", 401);

@@ -12,7 +12,8 @@ export default function NotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false), [data, setData] = useState({ items: [], unread: 0 });
   const load = useCallback(async () => { try { const r = await fetch("/api/admin/inbox", { cache: "no-store" }); if (r.ok) setData(await r.json()); } catch {} }, []);
-  useEffect(() => { load(); const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000); return () => clearInterval(t); }, [load]);
+  const check = useCallback(async () => { try { const r = await fetch("/api/admin/inbox?count=1", { cache: "no-store" }); if (r.ok) { const j = await r.json(); setData((d) => ({ ...d, unread: j.unread })); } } catch {} }, []);
+  useEffect(() => { check(); const t = setInterval(() => { if (document.visibilityState === "visible") check(); }, 90000); return () => clearInterval(t); }, [check]);
   useEffect(() => { if (open) load(); }, [open, load]);
   const go = async (n) => { if (!n.read) { setData((d) => ({ unread: Math.max(0, d.unread - 1), items: d.items.map((x) => (x.id === n.id ? { ...x, read: true } : x)) })); post("/api/admin/inbox", { action: "read", id: n.id }).catch(() => {}); } setOpen(false); router.push(n.href); };
   const readAll = async () => { setData((d) => ({ unread: 0, items: d.items.map((x) => ({ ...x, read: true })) })); post("/api/admin/inbox", { action: "readAll" }).catch(() => {}); };

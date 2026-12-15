@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { z } from "zod";
 import { adminAuth, bucket, db, FieldValue } from "@/lib/firebase-admin";
-import { json, bad, readJson, limited, siteUrl } from "@/lib/api";
+import { json, bad, readJson, limited, siteUrl, sameOrigin } from "@/lib/api";
 import { getJob } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
@@ -14,6 +14,7 @@ export const maxDuration = 60;
 const schema = z.object({ job: z.string().min(1).max(100), name: z.string().min(2).max(120), email: z.string().email().max(160), phone: z.string().min(7).max(30), cover: z.string().max(2000).optional().default(""), files: z.array(z.object({ path: z.string(), name: z.string().max(200) })).max(2).default([]), consent: z.literal(true), hp: z.string().max(0).optional(), openedAt: z.number().optional() });
 
 export async function POST(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (limited(req, "apply", 4, 30 * 60000)) return bad("Too many applications. Please try again later.", 429);
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Please check the form and try again.");

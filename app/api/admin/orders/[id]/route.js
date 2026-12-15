@@ -18,7 +18,7 @@ export async function POST(req, { params }) {
   const r = await loadRequest(o.requestId);
 
   if (b?.action === "payment") {
-    const g = await staffGuard("payments:record");
+    const g = await staffGuard("payments:record", o.division);
     if (g.error) return g.error;
     const p = pay.safeParse(b);
     if (!p.success) return bad("Check the payment details");
