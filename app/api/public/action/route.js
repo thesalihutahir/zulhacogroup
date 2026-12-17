@@ -1,6 +1,7 @@
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { json, bad, readJson, limited, customerAuth, loadRequestByRef, siteUrl, sameOrigin } from "@/lib/api";
+import { json, bad, readJson, limited, loadRequestByRef, siteUrl, sameOrigin, customerEmail, keyMatches } from "@/lib/api";
+import { mayAct } from "@/lib/core/customer-access.js";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { esc } from "@/lib/format";
@@ -11,7 +12,9 @@ export async function POST(req) {
   if (limited(req, "action", 30)) return bad("Too many actions. Slow down.", 429);
   const b = await readJson(req);
   const r = b?.ref ? await loadRequestByRef(String(b.ref)) : null;
-  if (!r || !(await customerAuth(req, r, b.k))) return bad("Not authorised", 403);
+  if (!r) return bad("Not authorised", 403);
+  const allowed = mayAct({ request: r, action: b.action, keyOk: keyMatches(r, b.k), sessionEmail: await customerEmail() });
+  if (!allowed.ok) return bad(allowed.reason, allowed.needsLogin ? 401 : 403);
   const now = Date.now();
   const reqRef = db().collection("requests").doc(r.id);
   const settings = await getSettings();
@@ -31,7 +34,7 @@ export async function POST(req) {
     if (!qd.exists || q.requestId !== r.id || q.status !== "sent") return bad("This quote is not open for a response.");
     if (q.validUntil && q.validUntil < now) return bad("This quote has expired. Please ask us for an updated quote.");
     const accepted = b.action === "accept_quote";
-    await qd.ref.update({ status: accepted ? "accepted" : "rejected", respondedAt: FieldValue.serverTimestamp(), acceptedVia: "customer" });
+    await qd.ref.update({ status: accepted ? "accepted" : "rejected", respondedAt: FieldValue.serverTimestamp(), acceptedVia: "customer", acceptedBy: (await customerEmail()) || (r.assisted ? "tracking link (staff-recorded request)" : null) });
     await reqRef.update({ status: accepted ? "accepted" : "contacted", history: FieldValue.arrayUnion({ at: now, by: "customer", to: accepted ? "accepted" : "contacted", note: accepted ? `Quote v${q.version} accepted` : `Quote v${q.version} declined` }) });
     await ping(`Quote ${accepted ? "accepted" : "declined"} on ${r.ref}`, `${r.contact.name} ${accepted ? "accepted" : "declined"} quote v${q.version}.`);
     return json({ ok: true });

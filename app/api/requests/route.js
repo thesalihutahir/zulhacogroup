@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { adminAuth, bucket, db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, limited, newSalt, trackUrl, siteUrl, sameOrigin } from "@/lib/api";
+import { getSession } from "@/lib/session";
 import { nextRef } from "@/lib/refs";
 import { getSettings } from "@/lib/settings";
 import { getDivision } from "@/lib/content";
@@ -23,7 +24,7 @@ const schema = z.object({
   deadline: z.string().max(40).optional().nullable(),
   delivery: z.enum(["delivery", "collection"]).optional().nullable(),
   city: z.string().max(100).optional().nullable(),
-  contact: z.object({ name: z.string().min(2).max(120), organisation: z.string().max(160).optional().nullable(), phone: z.string().min(7).max(30), email: z.string().email().max(160) }),
+  contact: z.object({ name: z.string().min(2).max(120), organisation: z.string().max(160).optional().nullable(), phone: z.string().min(7).max(30), email: z.string().max(160).optional() }),
   files: z.array(z.object({ path: z.string(), name: z.string().max(200) })).max(MAX_FILES).default([]),
   consent: z.literal(true),
   marketingOptIn: z.boolean().optional(),
@@ -35,6 +36,10 @@ const schema = z.object({
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (limited(req, "request", 8, 10 * 60000)) return bad("Too many requests. Please try again later.", 429);
+  // Quote requests need a customer account, so every request, quote and order is tied to a verified person.
+  // (Walk-in, phone and WhatsApp customers are recorded by staff in the admin instead.)
+  const sess = await getSession();
+  if (!sess || sess.staff === true || !sess.email) return bad("Please sign in or create your account to request a quote.", 401);
   const raw = await readJson(req);
   const p = schema.safeParse(raw);
   if (!p.success) return bad("Please check the form: " + p.error.issues.map((i) => i.path.join(".")).join(", "));
@@ -57,7 +62,7 @@ export async function POST(req) {
   }
 
   const settings = await getSettings();
-  const email = b.contact.email.toLowerCase();
+  const email = String(sess.email).toLowerCase();   // always the account's own, verified email
   const ref = await nextRef(b.division);
   const salt = newSalt();
   const now = Date.now();
@@ -68,7 +73,7 @@ export async function POST(req) {
     ref, division: b.division, divisionLabel: label, serviceSlug: b.serviceSlug || null, serviceTitle: b.serviceTitle || null,
     answers: b.answers, artworkStatus: b.artworkStatus || null, deadline: b.deadline || null, delivery: b.delivery || null, city: b.city || null,
     contact: { name: b.contact.name, organisation: b.contact.organisation || null, phone: b.contact.phone, email },
-    customerEmail: email, salt, attribution: b.attribution || null, status: "new", assignedTo: null, assignedName: null,
+    customerEmail: email, customerUid: sess.uid || null, source: "online", assisted: false, salt, attribution: b.attribution || null, status: "new", assignedTo: null, assignedName: null,
     createdAt: FieldValue.serverTimestamp(), createdMs: now, firstResponseAt: null, sla: { warned: false, overdue: false },
     history: [{ at: now, by: "customer", to: "new", note: "Request submitted" }],
   });

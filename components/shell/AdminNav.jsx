@@ -10,13 +10,18 @@ import ThemeToggle from "@/components/theme/ThemeToggle";
 import NotificationBell from "@/components/shell/NotificationBell";
 import CommandPalette from "@/components/shell/CommandPalette";
 
-const on = (p, h) => (h === "/admin" ? p === "/admin" : p === h || p.startsWith(h + "/"));
-async function leave() { await fetch("/api/session", { method: "DELETE" }); try { await signOut(fbAuth()); } catch {} window.location.assign("/admin/login"); }
+const on = (p, h, exact) => (h === "/admin" || exact ? p === h : p === h || p.startsWith(h + "/"));
+async function leave() {
+  // Saved pages and unsent actions belong to this person: remove them from the device on sign-out.
+  try { const { listOutbox, clearOutbox } = await import("@/lib/offline/outbox"); const n = (await listOutbox()).length; if (n && !window.confirm(`${n} action${n > 1 ? "s" : ""} saved offline have not been sent yet. Sign out and discard them?`)) return; await clearOutbox(); } catch {}
+  try { navigator.serviceWorker?.controller?.postMessage({ type: "clear" }); const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.endsWith("-pages")).map((k) => caches.delete(k))); } catch {}
+  await fetch("/api/session", { method: "DELETE" }); try { await signOut(fbAuth()); } catch {} window.location.assign("/admin/login");
+}
 
 function UserMenu({ me }) {
   return (
     <DropdownMenu align="end" trigger={({ toggle }) => (<button type="button" onClick={toggle} aria-label="Account menu" className="flex items-center gap-2 rounded-full p-1 transition hover:bg-panel"><Avatar name={me.name} /></button>)}
-      items={[{ label: me.name, icon: "user", disabled: true }, { label: me.roles, icon: me.isProtected ? "lock" : "shield", disabled: true }, { divider: true }, { label: "My profile", icon: "user", href: "/admin/me" }, { label: "My pay", icon: "wallet", href: "/admin/me/pay" }, { label: "Security", icon: "shield", href: "/admin/security" }, { label: "View public site", icon: "globe", href: "/" }, { label: "Sign out", icon: "logout", onClick: leave, danger: true }]} />
+      items={[{ label: me.name, icon: "user", disabled: true }, { label: me.roles, icon: me.isProtected ? "lock" : "shield", disabled: true }, { divider: true }, { label: "My profile", icon: "user", href: "/admin/me" }, ...(me.employee === false ? [] : [{ label: "My pay", icon: "wallet", href: "/admin/me/pay" }]), { label: "Security", icon: "shield", href: "/admin/security" }, { label: "View public site", icon: "globe", href: "/" }, { label: "Sign out", icon: "logout", onClick: leave, danger: true }]} />
   );
 }
 
@@ -40,7 +45,7 @@ export default function AdminNav({ items, me, children }) {
       {/* Tablet rail */}
       <nav aria-label="Admin" className="print:hidden no-scrollbar fixed inset-y-0 left-0 z-30 hidden w-[84px] flex-col items-center gap-1 overflow-y-auto border-r border-line bg-card py-4 sm:flex lg:hidden">
         <Link href="/admin" className="mb-2 text-xs text-muted no-underline">Admin</Link>
-        {items.map((i) => (<Link key={i.href} href={i.href} aria-current={on(path, i.href) ? "page" : undefined} className={`flex w-[68px] flex-col items-center gap-1 rounded-xl py-2 text-[11px] no-underline transition ${on(path, i.href) ? "bg-tint text-link" : "text-muted hover:bg-panel"}`}><Icon name={i.icon} size={22} />{i.label}</Link>))}
+        {items.map((i) => (<Link key={i.href} href={i.href} aria-current={on(path, i.href, i.exact) ? "page" : undefined} className={`flex w-[68px] flex-col items-center gap-1 rounded-xl py-2 text-[11px] no-underline transition ${on(path, i.href, i.exact) ? "bg-tint text-link" : "text-muted hover:bg-panel"}`}><Icon name={i.icon} size={22} />{i.label}</Link>))}
         <div className="mt-auto flex flex-col items-center gap-2 pt-3"><CommandPalette items={items} trigger={({ open }) => <SearchButton open={open} />} /><NotificationBell /><ThemeToggle compact className="!flex-col" /><UserMenu me={me} /></div>
       </nav>
       {/* Desktop sidebar */}
@@ -50,13 +55,13 @@ export default function AdminNav({ items, me, children }) {
         <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 pb-4">
           {sections.map((s) => (
             <div key={s} className="mb-4"><p className="kicker !mb-1 px-3 !text-[11px]">{s}</p>
-              {items.filter((i) => i.section === s).map((i) => (<Link key={i.href} href={i.href} aria-current={on(path, i.href) ? "page" : undefined} className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 no-underline transition ${on(path, i.href) ? "bg-tint text-link" : "hover:bg-panel"}`}><Icon name={i.icon} size={19} />{i.label}</Link>))}</div>))}
+              {items.filter((i) => i.section === s).map((i) => (<Link key={i.href} href={i.href} aria-current={on(path, i.href, i.exact) ? "page" : undefined} className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 no-underline transition ${on(path, i.href, i.exact) ? "bg-tint text-link" : "hover:bg-panel"}`}><Icon name={i.icon} size={19} />{i.label}</Link>))}</div>))}
         </nav>
         <div className="flex items-center justify-between gap-2 border-t border-line p-4"><div className="flex min-w-0 items-center gap-3"><UserMenu me={me} /><div className="min-w-0 text-sm"><p className="truncate">{me.name}</p><p className="truncate text-xs text-muted">{me.roles}</p></div></div><ThemeToggle compact /></div>
       </aside>
       {/* Phone bottom tabs */}
       <nav aria-label="Admin" className="print:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-card/95 px-2 pt-1.5 backdrop-blur safe-b sm:hidden">
-        {phoneTabs.map((i) => (<Link key={i.href} href={i.href} aria-current={on(path, i.href) ? "page" : undefined} className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] no-underline ${on(path, i.href) ? "text-link" : "text-muted"}`}><Icon name={i.icon} size={22} />{i.label}</Link>))}
+        {phoneTabs.map((i) => (<Link key={i.href} href={i.href} aria-current={on(path, i.href, i.exact) ? "page" : undefined} className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] no-underline ${on(path, i.href, i.exact) ? "text-link" : "text-muted"}`}><Icon name={i.icon} size={22} />{i.label}</Link>))}
         <button type="button" onClick={() => setMore(true)} className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted"><Icon name="menu" size={22} />More</button>
       </nav>
       <Modal open={more} onClose={() => setMore(false)} title="More" size="sm">

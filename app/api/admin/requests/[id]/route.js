@@ -5,8 +5,9 @@ import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { notifyUser } from "@/lib/notify";
 import { esc } from "@/lib/format";
+import { idempotent } from "@/lib/idempotency";
 
-export async function POST(req, { params }) {
+async function handlePOST(req, { params }) {
   const { id } = await params;
   const r = await loadRequest(id);
   if (!r) return bad("Not found", 404);
@@ -49,3 +50,6 @@ export async function POST(req, { params }) {
   }
   return bad("Unknown action");
 }
+
+/** Safe to send twice (offline replays, double taps): the same Idempotency-Key gets the first answer. */
+export const POST = idempotent(handlePOST, "requests.update");

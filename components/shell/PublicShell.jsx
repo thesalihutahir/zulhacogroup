@@ -1,40 +1,56 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import site from "@/lib/site.json";
 import { getSettings } from "@/lib/settings";
 import PublicNav from "./PublicNav";
+import WorldLogo from "./WorldLogo";
 import RevealOnScroll from "@/components/site/RevealOnScroll";
 import AttributionCapture from "@/components/site/AttributionCapture";
-import InstallButton from "@/components/site/InstallButton";
+import { WorldSync } from "@/components/theme/WorldSync";
+import { Icon } from "@/components/ui/core";
 import { waLink } from "@/components/ui";
 
 async function Footer() {
   const s = await getSettings(), c = site.company;
   return (
-    <footer className="border-t border-line print:hidden">
-      <div className="wrap flex flex-col gap-6 py-10 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4"><img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-10 w-auto" /><p className="text-sm text-muted">{c.tagline}</p></div>
-        <nav aria-label="Divisions" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">{site.divisions.map((d) => <Link key={d.slug} href={`/divisions/${d.slug}`} className="no-underline hover:underline">{d.name.replace("Zulhaco ", "")}</Link>)}</nav>
+    <footer className="bg-band text-on-band print:hidden">
+      <div className="wrap grid gap-10 py-12 lg:grid-cols-[1.2fr_1fr_1fr] lg:py-16">
+        <div>
+          <WorldLogo className="h-12" />
+          <p className="mt-4 max-w-xs text-lg font-medium leading-snug">{c.tagline}</p>
+          <p className="mt-2 text-sm text-on-band/70">{(c.hours || []).join(" · ")}</p>
+        </div>
+        <nav aria-label="Divisions" className="grid content-start gap-2">
+          {site.divisions.map((d) => <Link key={d.slug} href={`/divisions/${d.slug}`} className="w-fit font-medium no-underline hover:underline">{d.name}</Link>)}
+        </nav>
+        <div className="grid content-start gap-2 text-sm text-on-band/80">
+          <a href={`tel:${(s.phones || [])[0]}`} className="flex items-center gap-2 no-underline hover:underline"><Icon name="phone" size={16} />{(s.phones || []).join(" · ")}</a>
+          <a href={`mailto:${s.email}`} className="flex items-center gap-2 no-underline hover:underline"><Icon name="mail" size={16} />{s.email}</a>
+          <p className="flex items-start gap-2"><Icon name="map" size={16} className="mt-1" />{s.address}</p>
+        </div>
       </div>
-      <div className="wrap flex flex-col gap-2 border-t border-line py-5 text-sm text-muted lg:flex-row lg:justify-between">
-        <p>{s.address} · {(s.phones || [])[0]} · {s.email}</p>
-        <p className="flex flex-wrap gap-x-4"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cookies">Cookies</Link><Link href="/faq">FAQ</Link><Link href="/careers">Careers</Link><InstallButton /><span>© {new Date().getFullYear()} {c.legal} · {c.rc}</span></p>
+      <div className="wrap flex flex-col gap-3 border-t border-on-band/15 py-5 text-sm text-on-band/70 lg:flex-row lg:justify-between">
+        <p className="flex flex-wrap gap-x-5 gap-y-1">{[["/about", "About"], ["/careers", "Careers"], ["/faq", "FAQ"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/cookies", "Cookies"]].map(([h, l]) => <Link key={h} href={h} className="no-underline hover:underline">{l}</Link>)}</p>
+        <p>© {new Date().getFullYear()} {c.legal} · {c.rc}</p>
       </div>
     </footer>
   );
 }
 
-/** Public shell: phone bottom bar, tablet rail, desktop top bar. */
+/** Public shell. The page colour world is kept on <html> by WorldSync, so header, footer and page all follow the division. */
 export default async function PublicShell({ children }) {
   const s = await getSettings();
   return (
-    <div className="min-h-screen sm:pl-[84px] lg:pl-0 print:pl-0">
+    <div className="min-h-screen">
+      <a href="#main" className="sr-only z-[60] rounded-xl bg-fg px-4 py-2 text-page focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+      <Suspense fallback={null}><WorldSync /></Suspense>
       <PublicNav />
       <RevealOnScroll />
       <AttributionCapture />
-      <main className="pb-[84px] sm:pb-0">{children}</main>
-      <div className="pb-[84px] sm:pb-0"><Footer /></div>
+      <main id="main" tabIndex={-1} className="outline-none">{children}</main>
+      <div className="with-tabbar"><Footer /></div>
       <a href={waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.")} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"
-        className="print:hidden fixed bottom-[96px] right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-primary text-on-primary shadow-lg transition active:scale-95 sm:bottom-6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20l1.3-4.2A8 8 0 1112 20a8 8 0 01-3.6-.9zM9 9c0 3 3 6 6 6l1.2-1.4-2.2-1.2-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1.2-2.2z" /></svg></a>
+        className="above-tabbar print:hidden fixed right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-primary text-on-primary shadow-lg transition hover:bg-primary-hover active:scale-95"><Icon name="whatsapp" size={24} /></a>
     </div>
   );
 }

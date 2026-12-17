@@ -14,7 +14,7 @@ module.exports = {
         // legacy names used by pages not redesigned yet (they now follow the theme)
         ink: v("fg"), slate: v("muted"), mist: v("page"), aqua: v("tint"), cta: v("primary"),
       },
-      fontFamily: { sans: ["Questrial", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
+      fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
       borderRadius: { xl2: "16px", "3xl": "24px" },
       maxWidth: { site: "1180px" },
       boxShadow: { sm: "var(--shadow-sm)", md: "var(--shadow-md)", lg: "var(--shadow-lg)" },

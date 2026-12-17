@@ -33,10 +33,14 @@ export async function POST(req) {
   const mayCreate = isSuper(me) || hasRole(me, "ceo") || can(me, "users:manage_staff", null, map);
   const mayManage = target ? canManageUser(me, target, map) : mayCreate ? { ok: true } : { ok: false, reason: "You cannot create staff accounts." };
   if (!mayManage.ok) return bad(mayManage.reason, 403);
-  for (const a of u.assignments) { const c = canAssignRole(me, a.roleId, a.divisions, target, map); if (!c.ok) return bad(c.reason, 403); }
+  // The technical Super Admin may set up the first CEO; after that, roles that handle money are the CEO's to give.
+  const allStaff = await db().collection("staff").get();
+  const ceoExists = allStaff.docs.some((d) => d.id !== user?.uid && d.data().active !== false && (d.data().assignments || []).some((a) => a.roleId === "ceo"));
+  const opts = { ceoExists };
+  for (const a of u.assignments) { const c = canAssignRole(me, a.roleId, a.divisions, target, map, opts); if (!c.ok) return bad(c.reason, 403); }
   if (target) { // you cannot strip a role you could not have granted
     const keep = new Set(u.assignments.map((a) => a.roleId));
-    for (const a of target.assignments) if (!keep.has(a.roleId)) { const c = canAssignRole(me, a.roleId, a.divisions, target, map); if (!c.ok) return bad("You cannot remove a role above your level: " + c.reason, 403); }
+    for (const a of target.assignments) if (!keep.has(a.roleId)) { const c = canAssignRole(me, a.roleId, a.divisions, target, map, opts); if (!c.ok) return bad("You cannot remove a role above your level: " + c.reason, 403); }
   }
   if (user && user.uid === me.uid && !u.active) return bad("You cannot deactivate yourself.");
   if (!user) user = await adminAuth().createUser({ email, displayName: u.name, password: crypto.randomBytes(18).toString("base64url"), emailVerified: false });

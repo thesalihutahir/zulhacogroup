@@ -24,7 +24,7 @@ export default function MultimediaHome({ d, services, work }) {
       <section className="section"><div className="wrap"><p className="reveal max-w-4xl !text-[clamp(1.6rem,4.2vw,3rem)] !leading-[1.2] text-fg">Stories told with care: for brands, events and the people behind them.</p></div></section>
 
       <section id="services" className="section !pt-4"><div className="wrap">
-        <div className="reveal mb-8 flex items-end justify-between gap-4"><div><p className="kicker">Services</p><h2>What we make.</h2></div></div>
+        <div className="reveal mb-8 flex items-end justify-between gap-4"><div><h2>What we make.</h2></div></div>
         <FilmStrip>
           {services.map((s, i) => (
             <Link key={s.id} href={`/services/${s.slug}`} className="group relative block w-[78vw] max-w-[360px] shrink-0 snap-start overflow-hidden r-card no-underline sm:w-[340px]">
@@ -37,7 +37,7 @@ export default function MultimediaHome({ d, services, work }) {
       </div></section>
 
       <section id="process" className="section"><div className="wrap grid gap-10 md:grid-cols-[1fr_1.4fr]">
-        <div className="reveal"><p className="kicker">Process</p><h2>Calm, planned, delivered.</h2></div>
+        <div className="reveal"><h2>Calm, planned, delivered.</h2></div>
         <ol className="divide-y divide-line">{STEPS.map((s, i) => (<li key={s} className={`reveal reveal-d${Math.min(i + 1, 4)} flex items-baseline gap-6 py-5`}><span className="w-12 text-3xl text-muted/60">{String(i + 1).padStart(2, "0")}</span><span className="text-xl">{s}</span></li>))}</ol>
       </div></section>
 

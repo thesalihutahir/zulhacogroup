@@ -4,6 +4,7 @@ import { getJob, divisions } from "@/lib/content";
 import ApplyForm from "@/components/site/ApplyForm";
 import { Block } from "@/components/site/parts";
 import { Badge, Icon } from "@/components/ui/core";
+import { WorldMark } from "@/components/theme/WorldSync";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }) { const j = (await params).slug === "general" ? { title: "General application" } : await getJob((await params).slug); return j ? { title: j.title } : {}; }
@@ -14,7 +15,7 @@ export default async function Job({ params }) {
   const dn = divisions.find((d) => d.slug === job.division)?.name || "Zulhaco Group";
   const paras = (t) => (t || "").split(/\n\n+/).filter(Boolean);
   return (
-    <div data-world={job.division === "group" ? undefined : job.division}><Block>
+    <div data-world={job.division === "group" ? undefined : job.division}><WorldMark world={job.division} /><Block>
       <Link href="/careers" className="mb-6 inline-flex items-center gap-1 text-sm text-link no-underline"><Icon name="left" size={16} />All positions</Link>
       <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
         <div className="animate-fade-up"><p className="kicker">{dn}</p><h1 className="mb-3 !text-[clamp(2rem,5vw,3.2rem)]">{job.title}</h1>

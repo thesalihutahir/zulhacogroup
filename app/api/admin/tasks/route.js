@@ -7,6 +7,7 @@ import { DIVISION_CODES } from "@/lib/constants";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { esc } from "@/lib/format";
+import { idempotent } from "@/lib/idempotency";
 
 const item = z.object({ id: z.string().max(40), text: z.string().min(1).max(200), done: z.boolean() });
 const fields = z.object({
@@ -23,7 +24,7 @@ async function assignee(uid) {
   return { uid, name: s.data().name || s.data().email, email: s.data().email };
 }
 
-export async function POST(req) {
+async function handlePOST(req) {
   const b = await readJson(req);
   const g = await staffGuard("tasks:view_own");
   if (g.error) return g.error;
@@ -76,3 +77,6 @@ export async function POST(req) {
   }
   return bad("Unknown action");
 }
+
+/** Safe to send twice (offline replays, double taps): the same Idempotency-Key gets the first answer. */
+export const POST = idempotent(handlePOST, "tasks");

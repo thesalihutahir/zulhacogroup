@@ -10,10 +10,11 @@ import { audit } from "@/lib/audit";
 import { postJournal } from "@/lib/ledger";
 import { expensePaid, toMinor } from "@/lib/core/ledger.js";
 import { esc, naira } from "@/lib/format";
+import { idempotent } from "@/lib/idempotency";
 
 const submit = z.object({ division: z.string().refine((d) => d in DIVISION_CODES), category: z.string().refine((c) => EXPENSE_CATEGORIES.includes(c)), description: z.string().min(3).max(400), amount: z.number().positive().max(1e12), vendor: z.string().max(120).optional().default(""), fund: z.enum(AID_FUNDS).optional().nullable(), neededBy: z.string().max(10).optional().nullable() });
 
-export async function POST(req) {
+async function handlePOST(req) {
   const b = await readJson(req);
   const g = await staffGuard("finance:expenses_submit");
   if (g.error) return g.error;
@@ -38,7 +39,7 @@ export async function POST(req) {
 
   if (b.action === "approve" || b.action === "reject") {
     if (!can(me, "finance:expenses_approve", x.division)) return bad("You cannot approve expenses for this division.", 403);
-    if (x.submittedBy === me.uid && !me.protected) return bad("You cannot approve your own expense request.", 403);
+    if (x.submittedBy === me.uid) return bad("You cannot approve your own expense request.", 403);
     if (x.status !== "pending") return bad("This expense has already been decided.");
     const to = b.action === "approve" ? "approved" : "rejected";
     await d.ref.update({ status: to, decidedBy: who, decidedAt: FieldValue.serverTimestamp(), decisionNote: String(b.note || "").slice(0, 300), history: FieldValue.arrayUnion({ at: now, by: who, to, note: String(b.note || "").slice(0, 300) }) });
@@ -62,3 +63,6 @@ export async function POST(req) {
   }
   return bad("Unknown action");
 }
+
+/** Safe to send twice (offline replays, double taps): the same Idempotency-Key gets the first answer. */
+export const POST = idempotent(handlePOST, "expenses");

@@ -15,6 +15,8 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: secure },
+      // service workers must be re-checked on every visit so fixes reach installed apps quickly
+      ...["/admin-sw.js", "/sw.js"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "no-cache" }] })),
       // pages and APIs that show personal or financial information must never be stored by browsers or proxies
       ...["/admin/:path*", "/api/:path*", "/account/:path*", "/track/:path*", "/invoice/:path*", "/quote/:path*", "/unsubscribe"].map((source) => ({ source, headers: noStore })),
     ];

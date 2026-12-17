@@ -9,10 +9,11 @@ import { balanceNet, depositNet, invoiceStatus, addMoney, outstandingMinor, comp
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { naira, esc } from "@/lib/format";
+import { idempotent } from "@/lib/idempotency";
 
 const create = z.object({ orderId: z.string().min(1), kind: z.enum(["deposit", "balance", "full", "custom"]), percent: z.number().min(1).max(100).optional(), items: z.array(z.object({ description: z.string().min(1).max(300), qty: z.number().positive().max(1e6), unitPrice: z.number().min(0).max(1e12) })).max(30).optional(), dueDate: z.string().max(10).optional().nullable(), notes: z.string().max(1000).optional().default("") });
 
-export async function POST(req) {
+async function handlePOST(req) {
   const b = await readJson(req);
 
   if (b?.action === "create") {
@@ -68,3 +69,6 @@ export async function POST(req) {
   }
   return bad("Unknown action");
 }
+
+/** Safe to send twice (offline replays, double taps): the same Idempotency-Key gets the first answer. */
+export const POST = idempotent(handlePOST, "invoices");

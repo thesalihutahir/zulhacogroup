@@ -5,7 +5,7 @@ import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
 import { canApproveRun, runTotals } from "@/lib/core/payroll.js";
 import { loadPayrollConfig, buildLine, postApproval, createPayslips, updateRunLine, sendTransfers, paystackReady } from "@/lib/payroll";
-import { normalizeStaff } from "@/lib/core/roles.js";
+import { normalizeStaff, isSystemAccount } from "@/lib/core/roles.js";
 import { protectedUid } from "@/lib/roles-store";
 import { monthLabel } from "@/lib/kpis";
 import { audit } from "@/lib/audit";
@@ -28,7 +28,7 @@ export async function POST(req) {
     const config = await cfgP, profs = (await db().collection("payrollProfiles").limit(500).get()).docs.map(snap).filter((p) => p.active !== false && p.basic > 0);
     if (!profs.length) return bad("No staff have payroll profiles yet. Add them under Profiles first.");
     const n = (await db().collection("payrollRuns").where("month", "==", b.month).get()).size + 1, id = `${b.month}-${n}`;
-    const lines = []; for (const p of profs) { const st = await staffOf(p.uid); if (st && st.active) lines.push(buildLine(p, st, config)); }
+    const lines = []; for (const p of profs) { const st = await staffOf(p.uid); if (st && st.active && !isSystemAccount(st)) lines.push(buildLine(p, st, config)); }
     if (!lines.length) return bad("No active staff with payroll profiles were found.");
     await db().collection("payrollRuns").doc(id).set({ month: b.month, label: `${monthLabel(b.month)}${n > 1 ? ` (run ${n})` : ""}`, status: "draft", lines, totals: runTotals(lines), createdBy: who, createdByUid: me.uid, approvals: [], createdAt: FieldValue.serverTimestamp() });
     await audit(me, "payroll.create", { id }, { staff: lines.length }); return json({ ok: true, id });

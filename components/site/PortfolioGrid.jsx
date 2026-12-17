@@ -4,8 +4,8 @@ import { Tabs } from "@/components/ui/nav";
 import { EmptyState } from "@/components/ui/core";
 import Lightbox from "./Lightbox";
 
-export default function PortfolioGrid({ items, divisions, hideTabs = false }) {
-  const [tab, setTab] = useState("all"), [lb, setLb] = useState(null);
+export default function PortfolioGrid({ items, divisions, hideTabs = false, initial = "all" }) {
+  const [tab, setTab] = useState(initial), [lb, setLb] = useState(null);
   const tabs = [{ id: "all", label: "All" }, ...divisions.filter((d) => items.some((i) => i.division === d.slug)).map((d) => ({ id: d.slug, label: d.name.replace("Zulhaco ", "") }))];
   const shown = items.filter((i) => tab === "all" || i.division === tab);
   const gallery = shown.filter((w) => w.images?.[0]).map((w) => ({ src: w.images[0], alt: w.title, caption: w.title }));

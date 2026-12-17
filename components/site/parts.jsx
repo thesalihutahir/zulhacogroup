@@ -6,8 +6,9 @@ export const HERO_IMAGE = { prints: "prints-hero", multimedia: "mm-hero", appare
 
 export const Container = ({ children, className = "" }) => <div className={`wrap ${className}`}>{children}</div>;
 export const Block = ({ children, className = "", id, world }) => (<section id={id} data-world={world} className={`section ${className}`}><div className="wrap">{children}</div></section>);
+/** Section title and optional lead. (`kicker` is accepted for older callers but no longer shown.) */
 export const SectionHeading = ({ kicker, title, lead, className = "" }) => (
-  <div className={`reveal mb-8 max-w-2xl sm:mb-12 ${className}`}>{kicker && <p className="kicker">{kicker}</p>}<h2>{title}</h2>{lead && <p className="mt-4 text-lg text-muted">{lead}</p>}</div>
+  <div className={`reveal mb-8 max-w-2xl sm:mb-12 ${className}`}><h2>{title}</h2>{lead && <p className="mt-4 text-lg text-muted">{lead}</p>}</div>
 );
 export const Pill = ({ children }) => <span className="inline-flex items-center rounded-full border border-line px-3 py-1 text-sm text-muted">{children}</span>;
 

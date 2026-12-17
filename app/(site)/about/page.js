@@ -29,8 +29,8 @@ export default function About() {
 
       <Block className="!pt-0">
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="reveal rounded-3xl bg-tint p-8"><p className="kicker">Mission</p><p className="text-lg">To build and nurture a business that delivers top-notch products and services while contributing to the growth of other businesses and positively impacting society through adherence to Islamic principles.</p></div>
-          <div className="reveal reveal-d1 rounded-3xl bg-band p-8 text-on-band"><p className="kicker !text-on-band/70">Vision</p><p className="text-lg">To become a leading conglomerate recognised for its ethical practices, quality services and positive societal impact.</p></div>
+          <div className="reveal rounded-3xl bg-tint p-8"><p className="text-lg">To build and nurture a business that delivers top-notch products and services while contributing to the growth of other businesses and positively impacting society through adherence to Islamic principles.</p></div>
+          <div className="reveal reveal-d1 rounded-3xl bg-band p-8 text-on-band"><p className="text-lg">To become a leading conglomerate recognised for its ethical practices, quality services and positive societal impact.</p></div>
         </div>
       </Block>
 
@@ -43,7 +43,7 @@ export default function About() {
 
       <Block className="!pt-0">
         <div className="reveal grid items-center gap-8 rounded-3xl bg-panel/60 p-8 sm:p-12 md:grid-cols-2">
-          <div><p className="kicker">Ethics at Heart</p><h2 className="mb-4">Islamic business principles, in practice.</h2></div>
+          <div><h2 className="mb-4">Islamic business principles, in practice.</h2></div>
           <p className="text-muted">We aim to be honest in what we represent, fair in our agreements, transparent in pricing and faithful to our commitments, with customers, employees, suppliers, partners and beneficiaries alike. We avoid deceptive or exploitative practices.</p>
         </div>
       </Block>

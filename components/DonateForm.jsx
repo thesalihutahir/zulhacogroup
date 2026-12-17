@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/feedback";
 
 export default function DonateForm() {
   const toast = useToast();
-  const [s, setS] = useState({ amount: 5000, name: "", email: "", anonymous: false, fund: "General" }), [busy, setBusy] = useState(false);
+  const [s, setS] = useState({ amount: 5000, name: "", email: "", anonymous: false, fund: "General", monthly: false }), [busy, setBusy] = useState(false);
   async function go(e) {
     e?.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(s.email)) return toast.error("Enter a valid email for your receipt.");
@@ -25,7 +25,8 @@ export default function DonateForm() {
       <Field label="Name (optional)">{(p) => <TextInput {...p} value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />}</Field>
       <Field label="Email (for your receipt)" required>{(p) => <TextInput {...p} type="email" value={s.email} onChange={(e) => setS({ ...s, email: e.target.value })} />}</Field>
       <Checkbox checked={s.anonymous} onChange={(v) => setS({ ...s, anonymous: v })} label="Keep my name private" />
-      <Button size="lg" loading={busy} icon="arrow" onClick={go} className="w-full !rounded-[var(--r-btn)]">Continue to secure payment</Button>
+      <Checkbox checked={s.monthly} onChange={(v) => setS({ ...s, monthly: v })} label="Give this every month (by card; stop any time from the link Paystack emails you)" />
+      <Button size="lg" loading={busy} icon="arrow" onClick={go} className="w-full !rounded-[var(--r-btn)]">Continue to payment</Button>
     </form>
   );
 }

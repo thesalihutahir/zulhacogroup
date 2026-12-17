@@ -1,0 +1,26 @@
+{
+  "id": "/admin",
+  "name": "Zulhaco Admin",
+  "short_name": "Zulhaco Admin",
+  "description": "Zulhaco Group internal operations: requests, orders, money, people and reports.",
+  "start_url": "/admin",
+  "scope": "/admin/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#0C1D32",
+  "theme_color": "#0C1D32",
+  "lang": "en-NG",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Requests", "url": "/admin/requests" },
+    { "name": "Orders", "url": "/admin/orders" },
+    { "name": "New walk-in request", "url": "/admin/requests/new" },
+    { "name": "Finance", "url": "/admin/finance" }
+  ]
+}

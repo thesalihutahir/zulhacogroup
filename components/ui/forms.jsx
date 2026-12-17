@@ -24,7 +24,7 @@ export function Checkbox({ checked, onChange, label, disabled, className = "" })
   return (
     <label className={`inline-flex min-h-[28px] cursor-pointer items-start gap-3 ${disabled ? "opacity-50" : ""} ${className}`}>
       <input type="checkbox" className="peer sr-only" checked={!!checked} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} />
-      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 border-line bg-card text-on-primary transition peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-link peer-checked:[&>svg]:opacity-100"><Icon name="check" size={14} strokeWidth={3} className="opacity-0 transition" /></span>
+      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 border-line bg-card text-on-primary transition peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-link peer-checked:[&>svg]:opacity-100"><Icon name="check" size={14} className="opacity-0 transition" /></span>
       {label && <span>{label}</span>}
     </label>
   );

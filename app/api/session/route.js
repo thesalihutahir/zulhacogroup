@@ -32,8 +32,12 @@ export async function POST(req) {
     } else {
       if (decoded.firebase?.sign_in_provider === "anonymous" || !decoded.email || !decoded.email_verified) return bad("Verified email required", 403);
       if (decoded.staff === true) return bad("Use the staff sign-in", 403);
-      const id = decoded.email.toLowerCase().replace(/\//g, "_");
-      await db().collection("customers").doc(id).set({ email: decoded.email.toLowerCase(), uid: decoded.uid, lastLoginAt: FieldValue.serverTimestamp() }, { merge: true });
+      const id = decoded.email.toLowerCase().replace(/\//g, "_"), ref = db().collection("customers").doc(id), cur = await ref.get();
+      // Details given at sign-up (or the name Google provides) fill an empty profile; they never overwrite saved details.
+      const pf = body.profile && typeof body.profile === "object" ? body.profile : {}, have = cur.exists ? cur.data() : {};
+      const name = String(pf.name || decoded.name || "").trim().slice(0, 120), phone = String(pf.phone || "").replace(/[^\d+ ]/g, "").slice(0, 30);
+      await ref.set({ email: decoded.email.toLowerCase(), uid: decoded.uid, provider: decoded.firebase?.sign_in_provider || null, lastLoginAt: FieldValue.serverTimestamp(),
+        ...(!have.name && name.length >= 2 ? { name } : {}), ...(!have.phone && phone.length >= 7 ? { phone } : {}), ...(!cur.exists ? { createdAt: FieldValue.serverTimestamp() } : {}) }, { merge: true });
     }
     const maxAge = SESSION_DAYS * 24 * 60 * 60;
     const cookie = await signSession({ uid: decoded.uid, email: decoded.email || null, staff: decoded.staff === true, ...(decoded.staff === true ? { mfa } : {}) }, maxAge);

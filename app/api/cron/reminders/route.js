@@ -29,6 +29,11 @@ export async function GET(req) {
   // tidy: read notifications older than 60 days
   const old = await db().collection("inbox").where("read", "==", true).limit(200).get(), cutoff = now - 60 * 86400000;
   const gone = old.docs.filter((d) => (d.data().createdMs || 0) < cutoff); await Promise.all(gone.map((d) => d.ref.delete()));
-  await db().collection("system").doc("health").set({ reminders: { at: now, sent, tidied: gone.length } }, { merge: true }).catch(() => {});
+  // tidy: remembered answers for repeated requests (kept 7 days), and donations started but never paid (kept 14 days)
+  const idem = await db().collection("idempotency").limit(300).get();
+  const idemOld = idem.docs.filter((d) => (d.data().at || 0) < now - 7 * 86400000); await Promise.all(idemOld.map((d) => d.ref.delete()));
+  const pend = await db().collection("donations").where("status", "==", "pending").limit(300).get();
+  const pendOld = pend.docs.filter((d) => /^DON-/.test(d.id) && (d.data().createdAt?.toMillis?.() || d.data().createdAt?._seconds * 1000 || now) < now - 14 * 86400000); await Promise.all(pendOld.map((d) => d.ref.delete()));
+  await db().collection("system").doc("health").set({ reminders: { at: now, sent, tidied: gone.length + idemOld.length + pendOld.length } }, { merge: true }).catch(() => {});
   return json({ sent, tidied: gone.length });
 }

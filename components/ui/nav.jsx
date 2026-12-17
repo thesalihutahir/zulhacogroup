@@ -34,7 +34,7 @@ export function Stepper({ steps, current, className = "" }) {
     <ol className={`flex items-center gap-2 ${className}`} aria-label="Progress">
       {steps.map((s, i) => (
         <li key={s} className="flex flex-1 items-center gap-2 last:flex-none" aria-current={i === current ? "step" : undefined}>
-          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm transition ${i < current ? "bg-primary text-on-primary" : i === current ? "bg-fg text-page" : "bg-panel text-muted"}`}>{i < current ? <Icon name="check" size={16} strokeWidth={2.5} /> : i + 1}</span>
+          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm transition ${i < current ? "bg-primary text-on-primary" : i === current ? "bg-fg text-page" : "bg-panel text-muted"}`}>{i < current ? <Icon name="check" size={16} /> : i + 1}</span>
           <span className={`hidden text-sm sm:inline ${i === current ? "" : "text-muted"}`}>{s}</span>
           {i < steps.length - 1 && <span className={`h-0.5 flex-1 rounded-full ${i < current ? "bg-primary" : "bg-line"}`} />}
         </li>))}

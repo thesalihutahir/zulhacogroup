@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BUILTIN_ROLES, can, normalizeStaff, canAssignRole, canManageUser, canDefineRole, visibleDivisions, rolesMapWith, PROTECTED_UID_DEFAULT } from "../lib/core/roles.js";
+import { BUILTIN_ROLES, can, normalizeStaff, canAssignRole, canManageUser, canDefineRole, visibleDivisions, rolesMapWith, PROTECTED_UID_DEFAULT, isSystemAccount, isMoneyRole } from "../lib/core/roles.js";
 import { approvalRequirement, evaluateApproval } from "../lib/core/approvals.js";
 
 const P = PROTECTED_UID_DEFAULT;
@@ -11,10 +11,21 @@ const cfo = staff("cfo1", [{ roleId: "cfo", divisions: [] }]);
 const headPrints = staff("h1", [{ roleId: "division_head", divisions: ["prints"] }]);
 const salesApparel = staff("s1", [{ roleId: "sales_support", divisions: ["apparel"] }]);
 
-test("protected super admin can do anything and is always active", () => {
+test("protected super admin is technical only and always active", () => {
   const broken = normalizeStaff(P, { active: false, roles: [] });
   assert.equal(broken.active, true);
-  for (const cap of ["system:manage", "quotes:approve_executive", "payroll:disburse"]) assert.ok(can(broken, cap, "aid"));
+  for (const cap of ["system:manage", "system:view", "users:manage_staff", "roles:manage", "settings:edit", "activity:view"]) assert.ok(can(broken, cap), cap);
+  for (const cap of ["quotes:approve_executive", "quotes:approve", "payroll:disburse", "payroll:view_all", "requests:view", "orders:view", "invoices:view", "finance:ledger_view", "customers:view", "donations:view", "settings:business", "hr:leave_approve", "tasks:view_own"]) assert.ok(!can(broken, cap, "aid"), cap);
+  assert.deepEqual(visibleDivisions(broken, "requests:view"), []);
+  assert.ok(isSystemAccount(broken));
+  assert.ok(!isSystemAccount(ceo) && !isSystemAccount(staff("tl", [{ roleId: "technical_lead", divisions: [] }])));
+});
+test("technical roles exist for the technical team and hold no business permissions", () => {
+  const tl = staff("tl", [{ roleId: "technical_lead", divisions: [] }]), ts = staff("ts", [{ roleId: "technical_support", divisions: [] }]);
+  assert.ok(can(tl, "system:manage") && can(tl, "settings:edit") && can(tl, "users:manage_staff"));
+  assert.ok(can(ts, "system:view") && !can(ts, "system:manage") && !can(ts, "settings:edit"));
+  for (const x of [tl, ts]) for (const cap of ["requests:view", "payments:view", "payroll:view_all", "roles:manage"]) assert.ok(!can(x, cap), cap);
+  assert.ok(!isMoneyRole(BUILTIN_ROLES.technical_lead) && !isMoneyRole(BUILTIN_ROLES.super_admin) && isMoneyRole(BUILTIN_ROLES.cfo));
 });
 test("division scoped roles only work in their divisions", () => {
   assert.ok(can(headPrints, "quotes:approve", "prints"));
@@ -45,8 +56,18 @@ test("CEO can assign everything except CEO and Super Admin roles, and cannot tou
   function ceo2() { return staff("ceo2", [{ roleId: "ceo", divisions: [] }]); }
   assert.ok(canManageUser(ceo, target).ok);
 });
-test("super admin can assign any role, including CEO", () => {
-  assert.ok(canAssignRole(sup, "ceo", [], staff("x", [])).ok);
+test("super admin sets up the first CEO; after that, money roles are the CEO's to give", () => {
+  const x = staff("x", []);
+  assert.ok(canAssignRole(sup, "ceo", [], x, BUILTIN_ROLES, { ceoExists: false }).ok);
+  assert.ok(!canAssignRole(sup, "ceo", [], x, BUILTIN_ROLES, { ceoExists: true }).ok);
+  assert.ok(!canAssignRole(sup, "ceo", [], x).ok);                                   // unknown: fail safe
+  assert.ok(!canAssignRole(sup, "cfo", [], x, BUILTIN_ROLES, { ceoExists: true }).ok);
+  assert.ok(!canAssignRole(sup, "division_head", ["prints"], x, BUILTIN_ROLES, { ceoExists: true }).ok); // approves quotes
+  assert.ok(canAssignRole(sup, "sales_support", ["prints"], x, BUILTIN_ROLES, { ceoExists: true }).ok);
+  assert.ok(canAssignRole(sup, "technical_lead", [], x, BUILTIN_ROLES, { ceoExists: true }).ok);
+  assert.ok(!canManageUser(sup, cfo).ok && !canManageUser(sup, ceo).ok);               // cannot change people in money roles
+  assert.ok(canManageUser(sup, salesApparel).ok);
+  assert.ok(canAssignRole(ceo, "cfo", [], x, BUILTIN_ROLES, { ceoExists: true }).ok);  // the CEO can
 });
 test("delegation ceiling: no one can hand out more than they hold", () => {
   const delegator = staff("d1", [{ roleId: "division_head", divisions: ["prints"] }, { roleId: "creative", divisions: ["prints"] }]);
@@ -77,7 +98,8 @@ test("approval tiers: up to ₦50m one approver, above that two executives", () 
   assert.ok(first.ok && first.completes === false);
   const afterFirst = { ...big, approvals: [{ uid: "ceo1" }] };
   assert.ok(!evaluateApproval({ quote: afterFirst, division: "prints", actor: ceo }).ok);            // same person twice
-  const second = evaluateApproval({ quote: afterFirst, division: "prints", actor: sup });             // super admin counts
+  assert.ok(!evaluateApproval({ quote: afterFirst, division: "prints", actor: sup }).ok);            // the technical Super Admin does not approve
+  const second = evaluateApproval({ quote: afterFirst, division: "prints", actor: cfo });             // the CFO completes it
   assert.ok(second.ok && second.completes);
 });
 test("creator cannot be an approver above the limit unless allowed", () => {

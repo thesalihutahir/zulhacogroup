@@ -5,7 +5,7 @@ export default function Page() {
   return (
     <Block>
       <article className="mx-auto max-w-2xl space-y-8">
-        <header><p className="kicker">Legal</p><h1 className="mb-4 !text-[clamp(2rem,5vw,3rem)]">Privacy Policy</h1>
+        <header><h1 className="mb-4 !text-[clamp(2rem,5vw,3rem)]">Privacy Policy</h1>
           <p className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg">Draft text. To be reviewed by legal counsel before launch.</p></header>
           <section className="reveal"><h2 className="mb-2 !text-2xl">What we collect</h2><p className="text-muted">The details you give us: your name, phone number, email, organisation, the content of your request and any files you upload. If you create an account, we also keep your email address and your request history.</p></section>
           <section className="reveal"><h2 className="mb-2 !text-2xl">Why we collect it</h2><p className="text-muted">To respond to your requests, prepare quotations and invoices, deliver work, keep records, and improve our service.</p></section>

@@ -3,14 +3,15 @@
 Corporate website and internal operations platform for Zulhaco Group (Zulhaco Horizon Ltd, RC 7960361).
 Stack: Next.js (App Router, JavaScript) · Tailwind CSS · Firebase (Auth, Firestore, Storage) · hosted on Vercel or Cloudflare Workers.
 
-**Status:** all nine build stages are complete. It has been checked with automated tests (`npm test`) and code audits, but it has **not yet been run end to end** against live Firebase, Paystack, email or virus-scanning services. Expect a few small fixes on first real use. Sections 5 and 6 below are the plan for that.
+**Status:** all nine build stages plus the Stage 10 redesign and payments pass are complete. It has been checked with automated tests (`npm test`) and code audits, but it has **not yet been run end to end** against live Firebase, Paystack, email or virus-scanning services. Expect a few small fixes on first real use. Sections 5 and 6 below are the plan for that.
 
 ## 1. What is in it
 
-- **Public site:** home, about, four division "worlds" (Prints, Multimedia, Apparel, Aid), services, portfolio, insights, FAQ, contact, careers, legal pages, donations (off until switched on), installable as an app.
-- **Customers:** quote requests with file upload, tracking links, email-link accounts, saved details, quote approval, invoices with online payment, feedback.
+- **Public site:** home, about, four division "worlds" (Prints, Multimedia, Apparel, Aid), services, portfolio, insights, FAQ, contact, careers, legal pages, donations (one-off or monthly; off until switched on), our own payment page (bank transfer, USSD, card). Each division page takes on that division's colours everywhere (header, footer, buttons, browser bar) and has its own bottom bar on phones.
+- **Customers:** an account is required to request a quote (email and password, or Google; email accounts confirm their address first). A dashboard shows what needs them (quotes to accept, proofs to approve, invoices to pay) plus all requests, quotes, orders and invoices. Walk-in, phone and WhatsApp customers are recorded by staff instead and need no account. Quote requests with file upload, tracking links, saved details, quote approval, invoices with online payment, feedback.
 - **Admin (`/admin`):** dashboards per role, requests and orders (list, board, calendar), quotes with approval limits, invoicing and credit notes, double-entry ledger and financial reports, expenses and budgets, stock and suppliers, tasks, targets and monthly reports, marketing hub, HR (directory, leave, recruitment), payroll with payslips, governance (deadlines, resolutions, documents), Aid funds, privacy tools, notifications, quick search (Ctrl/⌘ K), two-factor sign-in.
-- **Roles:** Super Admin (protected), CEO, CFO, CMO, Division Head, Division Finance, Division Marketing, Operations, Sales and Support, Creative, Content Editor, Staff, plus custom roles.
+- **Admin app:** `/admin` installs as an app on phones and computers (the public site does not). It keeps working through network failures (see 8.1).
+- **Roles:** Super Admin (protected, technical only), Technical Lead, Technical Support, CEO, CFO, CMO, Division Head, Division Finance, Division Marketing, Operations, Sales and Support, Creative, Content Editor, Staff, plus custom roles.
 
 ## 2. Hosting: Vercel or Cloudflare
 
@@ -54,7 +55,11 @@ If you ever switch the primary host, change all three, then redeploy.
 | `MFA_ENCRYPTION_KEY` | Yes | Long random text that encrypts two-factor secrets. **Never change it afterwards**, or everyone must set up two-factor again. Secret. |
 | `PROTECTED_SUPER_ADMIN_UID` | Optional | Overrides the built-in protected Super Admin account id. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | For email | Email sending. Without them emails are only logged. |
-| `PAYSTACK_SECRET_KEY` | For payments | Paystack secret key (`sk_test_…` while testing, `sk_live_…` for real money). Secret. |
+| `PAYSTACK_SECRET_KEY` | For payments | Key for customer payments. Best: a **restricted key** (`rk_…`) with only transactions, charges, customers, plans, subscriptions, refunds, disputes and settlements. Otherwise the secret key (`sk_test_…` / `sk_live_…`). Secret. |
+| `PAYSTACK_WEBHOOK_SECRET` | For payments | The webhook signing secret (`whsec_…`) from Paystack, used for the new `Paystack-Signature` header. Until it is set, the older `x-paystack-signature` check is used. Secret. |
+| `PAYSTACK_TRANSFER_KEY` | For payroll | A separate restricted key with only transfer, recipient, bank and balance scopes. Payroll uses it, so the website's payment key cannot send money out. Falls back to `PAYSTACK_SECRET_KEY`. Secret. |
+| `PAYSTACK_APPROVAL_TOKEN` | For payroll | Long random text in the transfer approval address (8.2). Secret. |
+| `PAYSTACK_ENFORCE_IPS` | Optional | `1` to accept webhook and approval calls only from Paystack's published addresses (52.31.139.75, 52.49.173.169, 52.214.14.220). Turn on once you have seen events arrive. |
 | `SCAN_PROVIDER`, `CLOUDMERSIVE_API_KEY` | For uploads | Virus scanning. With provider `none`, uploads stay "pending" and cannot be opened (this is deliberate). |
 
 Use the **same** `SESSION_SECRET`, `LINK_SECRET`, `CRON_SECRET` and `MFA_ENCRYPTION_KEY` on every host that shares the database. Use long random values (at least 32 characters). Never commit them.
@@ -65,6 +70,9 @@ npm install
 npm run bootstrap-admin -- you@example.com "Your Name"   # prints a password-setup link
 npm run seed                                              # optional: default settings
 ```
+
+### 3.3a Updating from a zip
+Unzip the new version over the repository and push. Files that a version removes are deleted automatically before every build (`scripts/remove-stale.mjs`, run as `prebuild`), so a leftover file cannot break the site. To also remove them from GitHub, run once: `npm run prebuild`, then commit.
 
 ### 3.4 Scheduled jobs
 GitHub Actions (`.github/workflows/cron.yml`) calls the site every 5 minutes (response-time reminders and virus-scan retries) and once a day (deadline and expiry reminders). In GitHub → Settings → Secrets and variables → Actions, add `SITE_URL` (the primary host's address) and `CRON_SECRET` (same value as in the host). Run the workflow once by hand to check it works.
@@ -99,10 +107,20 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 8. **Roles:** create a test staff member in a lower role and check they cannot see or do what they should not.
 9. **Privacy and security:** sign out everywhere, try a wrong two-factor code, download your data from an account, check `/admin` is not reachable when signed out.
 
+### 5.1 Testing payments (test keys)
+- In Paystack (test mode), set the webhook URL to `https://zulhacogroup.vercel.app/api/paystack/webhook` and copy the webhook signing secret into `PAYSTACK_WEBHOOK_SECRET`.
+- **Pay with Transfer** must be enabled on your Paystack account; ask Paystack support. Until then the bank-transfer option shows "not switched on"; switch it off in Settings → Online payments.
+- From an invoice, choose **Pay now**. Try each option: bank transfer (Paystack's test account details), USSD, and card (Paystack's test cards). The page should turn to "Payment received" by itself, and the invoice, ledger (with the Paystack fee as an expense) and Finance page should update.
+- Close the card window halfway, and let a transfer account expire: nothing should be recorded.
+- In Admin → Online payments: check a pending payment, fetch settlements, refund a test payment (a credit note appears once Paystack completes it).
+- Donate once and monthly (card). Monthly gifts appear as new donations each month.
+
 ## 6. Before real money moves
 
 - Repeat steps 4 and 5 with **live** keys, using very small amounts (₦100 to ₦200), then refund yourself from the Paystack dashboard. Set the **live** webhook URL to the primary host only.
-- Payroll: send one real ₦100 transfer to yourself first. Bank transfers by API may need transfer OTP switched off in Paystack.
+- Payroll: send one real ₦100 transfer to yourself first. Bulk transfers need transfer OTP switched off; set the transfer approval URL instead (8.2).
+- **Money settles straight to your bank** (no Manual Payouts). So paying salaries through Paystack needs the Paystack balance funded first. To avoid top-ups, prepare and approve the run in the system and use **Download bank file** to pay through your bank's bulk payment; then mark the run paid. When Jaiz (or another bank) provides an API, payroll can call it directly instead.
+- Firestore: add a TTL policy on the `idempotency` collection, field `expiresAt` (the daily job also tidies it).
 - Have your accountant review: the chart of accounts, when revenue is recognised, VAT, and the payroll deduction and tax settings. Run one test month and compare every figure.
 - Replace the draft legal pages (privacy, terms, cookies) with your lawyer's text.
 - Check email: add your sending domain to Resend, then check delivery to a Gmail and a company address.
@@ -126,7 +144,33 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 - **Two-factor:** staff turn it on under **Security** (authenticator app plus recovery codes). The Super Admin can require it for the CEO, CFO and Super Admin, or for everyone, in Settings. If someone loses both their phone and recovery codes, delete their document in the `staffSecurity` collection (Firebase console); they can then set it up again.
 - **Sign out everywhere** ends all of a person's sessions.
 - **Backups:** switch on Firebase scheduled backups, and run `npm run backup` from time to time. It writes a copy of all data to `backups/<date>/` on your computer. These files hold personal and financial data: encrypt them, keep them safe, never commit them (the folder is git-ignored).
-- **Private pages** (admin, accounts, tracking, invoices) are never cached by browsers or by the installable app.
+- **Private pages** (accounts, tracking, invoices) are never cached. Admin pages are kept on the device only by the installed admin app, and wiped on sign-out.
+
+### 8.1 The admin app and network failures
+- Install: open `/admin` in Chrome (Android/computer) → Install, or Safari (iPhone) → Share → Add to Home Screen. The public site is no longer installable; old installs remove themselves.
+- Offline: pages you opened recently open from the device with their last saved figures; a banner shows you are offline.
+- Actions that can be taken offline and sent later: new walk-in requests, request and order status updates, order notes, task progress, expenses, and cash, transfer or "other" payments received. They are sent automatically, in order, when the connection returns, and each carries a one-time key so nothing is recorded twice. Anything the server refuses shows under the banner for a person to decide.
+- Everything else (approvals, payroll, settings, roles, refunds, online payments) needs a connection, on purpose.
+- This is the web app's limit. Full offline work (local database, background sync while closed) comes with the Flutter apps.
+
+### 8.2 Paystack safety switches
+- Webhook: both signature styles are verified; turn on `PAYSTACK_ENFORCE_IPS` once events arrive.
+- Transfer approval URL (Paystack → Settings → Preferences → Transfer Approval): `https://YOURDOMAIN/api/paystack/transfer-approval?token=<PAYSTACK_APPROVAL_TOKEN>`. It approves only payroll transfers created by an approved and released pay run, for the exact amount.
+- Paystack IP whitelisting for your keys (Settings → API Keys) adds another lock; Vercel's addresses change, so use it only with a fixed outbound IP.
+
+### 8.3 Customer accounts and walk-in customers
+- Online, a customer must sign in or create an account before requesting a quote: **email and password** or **Continue with Google**. Email accounts must open the confirmation link first, because records are matched to the email. The request is tied to the account's verified email.
+- **Firebase console, once:** Authentication → Sign-in method → enable **Email/Password** and **Google** (set the support email). Under Settings → Authorized domains, add every domain the site runs on (e.g. `zulhacogroup.vercel.app`, your own domain). Optionally edit the email templates (Templates tab) so confirmation and password emails carry the Zulhaco name.
+- The customer dashboard (`/account`): Needs you · Requests · Quotes · Orders · Invoices. Customers accept or decline quotes (which places the order), open proofs, and pay invoices from there. Password changes are on the Profile page.
+- Accepting or declining a quote (placing an order) and approving a proof also need the customer's own account. The emailed tracking link still shows progress and lets them message you.
+- **Walk-in, phone and WhatsApp customers:** staff record them in Admin → Requests → New request. They need no account; staff send quotes, record acceptance and payments for them, and the tracking link works for them. Filter the request list by **Source** to see them.
+- If a walk-in customer later creates an account with the same email, their earlier records appear in it automatically.
+- Requests made before this change (without accounts) appear in the customer's account once they sign in with that email.
+
+### 8.4 Who can do what (Stage 10)
+- **Super Admin** (the protected account) is technical only: accounts, roles, settings (technical part), security, activity log, system health. It sees no requests, orders, customers, money or payroll, is never listed as staff, cannot be put on payroll, and gets no business alerts. It can set up the first CEO; after that, roles that handle money or approvals are given (and changed) by the CEO.
+- **Technical Lead** and **Technical Support** are built-in roles for the 2–3 technical staff (they are employees, so they appear in the directory and payroll).
+- Settings are split: technical (modules, two-factor rule) and business (bank details, VAT, deposits, quote approval limit, donations switch, leave types, online payments). Business settings need the CEO or CFO.
 
 ## 9. Known limits
 
@@ -134,3 +178,5 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 - Invoices, quotes and payslips are print-ready pages; "save as PDF" uses the browser's print dialog.
 - Firestore queries avoid composite indexes by filtering in memory. That is fine for thousands of records; revisit at larger scale.
 - There is no "view as another role" preview.
+- Paystack settlements reach the books only when finance staff confirm each one against the bank statement (Admin → Online payments → Settlements).
+- USSD supports GTBank *737# only, as Paystack documents it.

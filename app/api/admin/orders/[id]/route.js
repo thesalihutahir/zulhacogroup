@@ -7,10 +7,11 @@ import { audit } from "@/lib/audit";
 import { wantsUpdates } from "@/lib/customers";
 import { recordPayment } from "@/lib/finance";
 import { esc, naira } from "@/lib/format";
+import { idempotent } from "@/lib/idempotency";
 
 const pay = z.object({ amount: z.number().positive().max(1e10), method: z.enum(["transfer", "cash", "paystack", "other"]), reference: z.string().max(100).optional(), note: z.string().max(300).optional(), invoiceId: z.string().max(80).optional().nullable() });
 
-export async function POST(req, { params }) {
+async function handlePOST(req, { params }) {
   const { id } = await params;
   const od = await db().collection("orders").doc(id).get();
   if (!od.exists) return bad("Not found", 404);
@@ -47,3 +48,6 @@ export async function POST(req, { params }) {
   }
   return bad("Unknown action");
 }
+
+/** Safe to send twice (offline replays, double taps): the same Idempotency-Key gets the first answer. */
+export const POST = idempotent(handlePOST, "orders.update");

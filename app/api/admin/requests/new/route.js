@@ -7,6 +7,7 @@ import { DIVISION_CODES } from "@/lib/constants";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { esc } from "@/lib/format";
+import { idempotent } from "@/lib/idempotency";
 
 const schema = z.object({
   division: z.string().refine((d) => d in DIVISION_CODES), serviceSlug: z.string().max(100).optional().nullable(), serviceTitle: z.string().max(200).optional().nullable(),
@@ -16,7 +17,7 @@ const schema = z.object({
 });
 
 // Staff record a request on behalf of a customer who came in, phoned or messaged.
-export async function POST(req) {
+async function handlePOST(req) {
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Check the customer and request details.");
   const b = p.data;
@@ -30,7 +31,7 @@ export async function POST(req) {
   const who = staff.name || staff.email;
   await doc.set({
     ref, division: b.division, divisionLabel: label, serviceSlug: b.serviceSlug || null, serviceTitle: b.serviceTitle || null, answers: { notes: b.notes }, artworkStatus: null, deadline: b.deadline || null, delivery: null, city: b.city || null,
-    contact: { name: b.contact.name, organisation: b.contact.organisation || null, phone: b.contact.phone, email }, customerEmail: email, salt, source: b.source, createdByStaff: staff.uid,
+    contact: { name: b.contact.name, organisation: b.contact.organisation || null, phone: b.contact.phone, email }, customerEmail: email, salt, source: b.source, assisted: true, createdByStaff: staff.uid,
     status: "contacted", assignedTo: staff.uid, assignedName: who, assignedEmail: staff.email || null, createdAt: FieldValue.serverTimestamp(), createdMs: now, firstResponseAt: FieldValue.serverTimestamp(), firstResponseMs: now, sla: { warned: false, overdue: false },
     history: [{ at: now, by: who, to: "contacted", note: `Created by staff (${b.source})` }],
   });
@@ -40,3 +41,6 @@ export async function POST(req) {
   await audit(staff, "request.created_by_staff", { id: doc.id, ref }, { division: b.division, source: b.source });
   return json({ ok: true, id: doc.id, ref });
 }
+
+/** Safe to send twice (offline replays, double taps): the same Idempotency-Key gets the first answer. */
+export const POST = idempotent(handlePOST, "requests.new");

@@ -13,16 +13,18 @@ import { Button } from "@/components/ui/core";
 import { useAct } from "./useAct";
 import Board from "./Board";
 
+const SOURCE = { "walk-in": "Walk-in", phone: "Phone", whatsapp: "WhatsApp", referral: "Referral", other: "Other" };
+
 export default function RequestsView({ rows, divisions, initial = {} }) {
   const { busy, run } = useAct();
-  const [q, setQ] = useState(""), [status, setStatus] = useState(initial.status || ""), [division, setDivision] = useState(initial.division || ""), [view, setView] = useState("list");
+  const [q, setQ] = useState(""), [source, setSource] = useState(initial.source || ""), [status, setStatus] = useState(initial.status || ""), [division, setDivision] = useState(initial.division || ""), [view, setView] = useState("list");
   const [mv, setMv] = useState(null), [note, setNote] = useState("");
-  const shown = useMemo(() => rows.filter((r) => (!status || r.status === status) && (!division || r.division === division) && (!q || `${r.ref} ${r.name} ${r.phone} ${r.serviceTitle}`.toLowerCase().includes(q.toLowerCase()))), [rows, q, status, division]);
+  const shown = useMemo(() => rows.filter((r) => (!source || (source === "assisted" ? r.source !== "online" : r.source === source)) && (!status || r.status === status) && (!division || r.division === division) && (!q || `${r.ref} ${r.name} ${r.phone} ${r.serviceTitle}`.toLowerCase().includes(q.toLowerCase()))), [rows, q, status, division, source]);
   const cols = Object.entries(REQUEST_STATUS).map(([id, label]) => ({ id, label }));
   const wait = (r) => (r.waiting === null ? "–" : <Badge tone={r.waiting >= r.target ? "danger" : r.waiting >= r.warn ? "warning" : "success"}>{r.waiting} min</Badge>);
   const columns = [
     { key: "ref", label: "Request", render: (r) => <Link href={`/admin/requests/${r.id}`} className="underline">{r.ref}</Link> },
-    { key: "name", label: "Customer", render: (r) => <span>{r.name}<span className="block text-xs text-muted">{r.phone}</span></span> },
+    { key: "name", label: "Customer", render: (r) => <span>{r.name}{r.source && r.source !== "online" && <Badge tone="info" className="ml-2 capitalize">{SOURCE[r.source] || r.source}</Badge>}<span className="block text-xs text-muted">{r.phone}</span></span> },
     { key: "divisionLabel", label: "Division", render: (r) => <span>{r.divisionLabel}<span className="block text-xs text-muted">{r.serviceTitle}</span></span> },
     { key: "status", label: "Status", render: (r) => <Badge tone={statusTone("request", r.status)} dot>{REQUEST_STATUS[r.status]}</Badge> },
     { key: "assignedName", label: "Assigned", render: (r) => r.assignedName || "–" },
@@ -34,8 +36,9 @@ export default function RequestsView({ rows, divisions, initial = {} }) {
   }
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 md:grid-cols-[1fr_200px_220px]">
+      <div className="grid gap-3 md:grid-cols-[1fr_180px_200px_200px]">
         <SearchInput value={q} onChange={setQ} placeholder="Search reference, name, phone…" />
+        <Select value={source} onChange={setSource} ariaLabel="Source" placeholder="All sources" options={[{ value: "", label: "All sources" }, { value: "online", label: "Online (customer account)" }, { value: "assisted", label: "Recorded by staff" }, ...Object.entries(SOURCE).map(([value, label]) => ({ value, label }))]} />
         <Select value={status} onChange={setStatus} ariaLabel="Status" placeholder="All statuses" options={[{ value: "", label: "All statuses" }, ...cols.map((c) => ({ value: c.id, label: c.label }))]} />
         <Select value={division} onChange={setDivision} ariaLabel="Division" placeholder="All divisions" options={[{ value: "", label: "All divisions" }, ...divisions.map((d) => ({ value: d.slug, label: d.name })), { value: "group", label: "General" }]} />
       </div>

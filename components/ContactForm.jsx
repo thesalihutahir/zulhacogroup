@@ -34,7 +34,7 @@ export default function ContactForm() {
     setBusy(false);
   }
   if (done) return (
-    <div className="grid place-items-center rounded-3xl bg-card p-10 text-center shadow-sm ring-1 ring-line animate-scale-in"><span className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-success-bg text-success-fg"><Icon name="check" size={30} strokeWidth={2.2} /></span>
+    <div className="grid place-items-center rounded-3xl bg-card p-10 text-center shadow-sm ring-1 ring-line animate-scale-in"><span className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-success-bg text-success-fg"><Icon name="check" size={30} /></span>
       <h3 className="mb-2 text-2xl">Message received</h3><p className="text-muted">Your reference is <strong className="text-fg">{done.ref}</strong>. We have emailed you a confirmation.</p></div>);
   return (
     <form onSubmit={submit} noValidate className="space-y-5 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line sm:p-8">

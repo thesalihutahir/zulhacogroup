@@ -1,7 +1,7 @@
 import AdminLogin from "@/components/admin/AdminLogin";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 
-export const metadata = { title: "Staff sign in", robots: { index: false, follow: false } };
+export const metadata = { title: "Staff sign in", robots: { index: false, follow: false }, manifest: "/admin.webmanifest" };
 export default function Login() {
   return (
     <main data-world="group" className="relative grid min-h-screen place-items-center px-5 py-10">

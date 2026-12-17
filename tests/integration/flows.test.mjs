@@ -117,14 +117,18 @@ test("two-factor: setup, one-time codes, recovery codes and lock-out", async () 
   assert.equal((await M.verifyChallenge("nobody", { code: "1" })).ok, true);                          // no 2FA set up: nothing to check
 });
 
-test("notifications reach people who hold the capability, including the protected Super Admin", async () => {
+test("notifications reach people who hold the capability; the technical Super Admin gets no business alerts", async () => {
   await db().collection("staff").doc("s-sales").set({ email: "s@x.com", name: "Sales", active: true, assignments: [{ roleId: "sales_support", divisions: ["prints"] }] });
   await db().collection("staff").doc("s-off").set({ email: "o@x.com", name: "Off", active: false, assignments: [{ roleId: "sales_support", divisions: ["prints"] }] });
   await db().collection("staff").doc("s-mm").set({ email: "m@x.com", name: "MM", active: true, assignments: [{ roleId: "sales_support", divisions: ["multimedia"] }] });
   await N.notifyCapability("requests:edit", "prints", { title: "New request", href: "/admin" });
   const got = (await db().collection("inbox").get()).docs.map((d) => d.data().uid);
   assert.ok(got.includes("s-sales")); assert.ok(!got.includes("s-off")); assert.ok(!got.includes("s-mm"));
-  assert.ok(got.length >= 2);                                                                          // plus the protected Super Admin
+  const pUid = process.env.PROTECTED_SUPER_ADMIN_UID || "dRZsmvwKwPZLovISnxguOox4ziv2";
+  assert.ok(!got.includes(pUid));                                                                      // not a business role
+  await N.notifyCapability("system:view", null, { title: "Background job late", href: "/admin/system" });
+  const got2 = (await db().collection("inbox").get()).docs.map((d) => d.data().uid);
+  assert.ok(got2.includes(pUid));                                                                      // technical alerts do reach it
 });
 
 test("privacy: export gathers everything; erasure anonymises but keeps invoices", async () => {
@@ -146,4 +150,52 @@ test("privacy: export gathers everything; erasure anonymises but keeps invoices"
   assert.ok(msgs.find((m) => m.from === "customer").body.startsWith("[removed")); assert.equal(msgs.find((m) => m.from === "staff").body, "internal");
   assert.equal(snap(await db().collection("invoices").doc("pi1").get()).customer.name, "Pat");         // accounting record kept
   assert.equal(snap(await db().collection("donations").doc("pd1").get()).email, null);
+});
+
+test("new online payments: settle exactly once, fee booked, mismatch held, donation recorded, refund posts a credit note", async () => {
+  const Pay = await import("../../lib/payments.js");
+  await db().collection("orders").doc("o9").set({ ref: "ZG-PR-2026-0009", requestId: "r9", division: "prints", divisionLabel: "Zulhaco Prints", total: 10000, paid: 0, customer: { name: "Ada" }, customerEmail: "a@x.com" });
+  const order = snap(await db().collection("orders").doc("o9").get());
+  const inv = await issueInvoice({ staff, order, kind: "custom", items: [{ description: "Flyers", qty: 1, unitPrice: 10000 }] });
+  const ref = await Pay.createAttempt({ kind: "invoice", targetId: inv.id, number: inv.number, division: "prints", amountKobo: 1000000, email: "a@x.com", method: "transfer" });
+  assert.match(ref, /^ZGI-/);
+  const before5290 = await bal("5290"), before1020 = await bal("1020", "prints");
+  assert.equal(await Pay.settle(ref, { status: "success", amount: 1000000, currency: "NGN", channel: "bank_transfer", fees: 10000 }), "ok");
+  assert.equal(await Pay.settle(ref, { status: "success", amount: 1000000, currency: "NGN", channel: "bank_transfer", fees: 10000 }, "verify"), "duplicate");
+  assert.equal(snap(await db().collection("invoices").doc(inv.id).get()).status, "paid");
+  assert.equal(await bal("5290") - before5290, 10000);                                            // Paystack fee is an expense
+  assert.equal(await bal("1020", "prints") - before1020, 1000000 - 10000);                       // clearing holds the net
+  const t = await tb(); assert.equal(t.debit, t.credit);
+  // a second attempt for the same, now paid, invoice: money arrives but a person must decide
+  const ref2 = await Pay.createAttempt({ kind: "invoice", targetId: inv.id, number: inv.number, division: "prints", amountKobo: 1000000, email: "a@x.com", method: "card" });
+  assert.equal(await Pay.settle(ref2, { status: "success", amount: 1000000 }), "review");
+  assert.equal((await Pay.getAttempt(ref2)).status, "needs_review");
+  const ref3 = await Pay.createAttempt({ kind: "invoice", targetId: inv.id, number: inv.number, division: "prints", amountKobo: 500000, email: "a@x.com", method: "card" });
+  assert.equal(await Pay.settle(ref3, { status: "success", amount: 400000 }), "mismatch");
+  assert.equal(await Pay.settle("ZGI-nope-00000000", { status: "success", amount: 1 }), "unknown");
+  // donation
+  await db().collection("donations").doc("DON-1").set({ amount: 2500, email: "d@x.com", status: "pending", key: "k" });
+  const dref = await Pay.createAttempt({ kind: "donation", targetId: "DON-1", division: "aid", amountKobo: 250000, email: "d@x.com", method: "ussd" });
+  assert.equal(await Pay.settle(dref, { status: "success", amount: 250000, channel: "ussd", fees: 0 }), "ok");
+  assert.equal(snap(await db().collection("donations").doc("DON-1").get()).status, "success");
+  // refund completes: revenue and cash reversed, credit note numbered
+  const pay = (await db().collection("payments").where("reference", "==", ref).get()).docs[0];
+  await db().collection("refunds").doc("rf1").set({ paymentId: pay.id, reference: ref, invoiceId: inv.id, amountKobo: 300000, reason: "Short delivery", status: "pending", requestedBy: "CFO" });
+  const r4000 = await bal("4000", "prints");
+  assert.equal(await Pay.refundProcessed({ transaction_reference: ref, amount: 300000 }), "ok");
+  assert.equal(await Pay.refundProcessed({ transaction_reference: ref, amount: 300000 }), "unknown");   // once only
+  assert.equal(await bal("4000", "prints") - r4000, 300000);
+  const rf = snap(await db().collection("refunds").doc("rf1").get()); assert.equal(rf.status, "processed"); assert.match(rf.creditNote, /^CN-/);
+  const t2 = await tb(); assert.equal(t2.debit, t2.credit);
+});
+
+test("idempotency: the same key gets the first answer and the action runs once", async () => {
+  const { idempotent } = await import("../../lib/idempotency.js");
+  let runs = 0;
+  const h = idempotent(async () => { runs++; return new Response(JSON.stringify({ ok: true, n: runs }), { status: 200, headers: { "content-type": "application/json" } }); }, "test");
+  const req = () => new Request("http://x/api/admin/requests/new", { method: "POST", headers: { "Idempotency-Key": "abcdef123456" }, body: "{}" });
+  const a = await (await h(req())).json(), b = await (await h(req())).json();
+  assert.equal(runs, 1); assert.deepEqual(a, b);
+  await h(new Request("http://x/api/admin/requests/new", { method: "POST", headers: { "Idempotency-Key": "zzzzzz999999" }, body: "{}" }));
+  assert.equal(runs, 2);
 });

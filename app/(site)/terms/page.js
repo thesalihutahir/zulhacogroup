@@ -5,7 +5,7 @@ export default function Page() {
   return (
     <Block>
       <article className="mx-auto max-w-2xl space-y-8">
-        <header><p className="kicker">Legal</p><h1 className="mb-4 !text-[clamp(2rem,5vw,3rem)]">Terms of Service</h1>
+        <header><h1 className="mb-4 !text-[clamp(2rem,5vw,3rem)]">Terms of Service</h1>
           <p className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg">Draft text. To be reviewed by legal counsel before launch.</p></header>
           <section className="reveal"><h2 className="mb-2 !text-2xl">Quotations</h2><p className="text-muted">A quotation is an offer valid for the period stated on it. Prices and specifications are confirmed in writing.</p></section>
           <section className="reveal"><h2 className="mb-2 !text-2xl">Orders and payment</h2><p className="text-muted">Work begins when a quote is accepted and any agreed deposit is received. Invoices state amounts, due dates and payment methods.</p></section>

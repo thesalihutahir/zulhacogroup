@@ -2,28 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face { font-family: "Questrial"; src: url("/fonts/Questrial-Regular.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+/* Inter (OFL), self-hosted variable font: every weight 100-900 and optical sizes in one file. Subset to Latin + Latin Extended, so ₦ and Hausa letters (ɓ ɗ ƙ ƴ) are covered. */
+@font-face { font-family: "Inter"; src: url("/fonts/Inter-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/Inter-Variable-Italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-  body { @apply bg-page text-fg font-sans antialiased; font-size: 16px; line-height: 1.6; transition: background-color .25s ease, color .25s ease; }
-  h1, h2, h3, h4 { @apply font-normal tracking-tight; line-height: 1.12; }
-  h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); }
-  h2 { font-size: clamp(1.5rem, 3.6vw, 2.3rem); }
-  h3 { font-size: 1.25rem; }
+  body { @apply bg-page text-fg font-sans antialiased; font-size: 16px; line-height: 1.6; font-optical-sizing: auto; font-feature-settings: "cv11", "ss03"; transition: background-color .25s ease, color .25s ease; }
+  h1, h2, h3, h4 { font-weight: 650; letter-spacing: -0.022em; line-height: 1.1; text-wrap: balance; }
+  h1 { font-size: clamp(2.2rem, 6.4vw, 4rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.02; }
+  h2 { font-size: clamp(1.6rem, 3.8vw, 2.5rem); letter-spacing: -0.03em; }
+  h3 { font-size: 1.2rem; letter-spacing: -0.015em; }
+  p { text-wrap: pretty; }
+  strong, b { font-weight: 650; }
+  .tabular, td, .num { font-variant-numeric: tabular-nums; }
+  ::placeholder { color: rgb(var(--c-muted) / .75); }
+  html { scrollbar-color: rgb(var(--c-line)) transparent; accent-color: rgb(var(--c-primary)); caret-color: rgb(var(--c-primary)); }
   a { color: inherit; }
   :focus-visible { outline: 3px solid rgb(var(--c-link)); outline-offset: 3px; border-radius: 6px; }
-  ::selection { background: rgb(var(--c-primary) / .25); }
+  ::selection { background: rgb(var(--c-primary) / .22); color: inherit; }
+  a { text-underline-offset: .2em; text-decoration-thickness: .06em; }
   img { @apply max-w-full; }
   * { -webkit-tap-highlight-color: transparent; }
+  a, button, input, select, textarea, label, summary { touch-action: manipulation; }
+  [id] { scroll-margin-top: 5rem; }
   @media (min-width: 1024px) { body { font-size: 17px; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
 }
 @layer components {
   .wrap { @apply mx-auto w-full max-w-site px-5 sm:px-8; }
   .section { @apply py-12 sm:py-16; }
-  .kicker { @apply mb-3 text-[13px] uppercase tracking-[0.14em] text-muted; }
-  .btn { @apply inline-flex min-h-[48px] select-none items-center justify-center gap-2 rounded-xl2 border-2 border-fg bg-transparent px-6 text-fg no-underline transition duration-200 ease-out hover:bg-fg hover:text-page active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50; }
+  .kicker { @apply mb-2 text-sm font-medium text-muted; }
+  .btn { @apply inline-flex min-h-[48px] select-none items-center justify-center gap-2 rounded-xl2 border-2 border-fg bg-transparent px-6 font-semibold text-fg no-underline transition duration-200 ease-out hover:bg-fg hover:text-page active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50; }
   .btn-cta { @apply border-primary bg-primary text-on-primary hover:border-primary-hover hover:bg-primary-hover hover:text-on-primary; }
   .btn-sm { @apply min-h-[40px] px-4 text-sm; }
   .btn-block { @apply flex w-full min-h-[56px] text-lg; }
@@ -42,7 +52,7 @@
   .badge-ok { @apply bg-success-bg text-success-fg; }
   .badge-info { @apply bg-info-bg text-info-fg; }
   .table { @apply w-full text-left text-sm; }
-  .table th { @apply border-b border-line px-3 py-2 font-normal text-muted; }
+  .table th { @apply border-b border-line px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted; }
   .table td { @apply border-b border-line/60 px-3 py-2 align-top; }
   .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
   .safe-t { padding-top: max(env(safe-area-inset-top), 0px); }
@@ -70,3 +80,12 @@
 .r-card { border-radius: var(--r-card); } .r-btn { border-radius: var(--r-btn); }
 .crop-marks { position: relative; } .crop-marks::before, .crop-marks::after { content: ""; position: absolute; width: 22px; height: 22px; border: 2px solid rgb(var(--c-link)); pointer-events: none; }
 .crop-marks::before { top: -10px; left: -10px; border-right: 0; border-bottom: 0; } .crop-marks::after { bottom: -10px; right: -10px; border-left: 0; border-top: 0; }
+
+/* Bottom bar space: only inside a division, below desktop width */
+.above-tabbar { bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+@media (max-width: 1023.98px) {
+  :root[data-world="prints"] .with-tabbar, :root[data-world="multimedia"] .with-tabbar,
+  :root[data-world="apparel"] .with-tabbar, :root[data-world="aid"] .with-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  :root[data-world="prints"] .above-tabbar, :root[data-world="multimedia"] .above-tabbar,
+  :root[data-world="apparel"] .above-tabbar, :root[data-world="aid"] .above-tabbar { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}

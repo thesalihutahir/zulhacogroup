@@ -9,6 +9,7 @@ import { Button, Icon, Progress } from "@/components/ui/core";
 import { Stepper } from "@/components/ui/nav";
 import { Field, TextInput, Textarea, Select, DatePicker, Checkbox, FileDropzone, fmtISO } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
+import { WorldMark } from "@/components/theme/WorldSync";
 
 const STEPS = ["Service", "Details", "Files", "Contact", "Review"];
 const blank = { division: "", serviceSlug: "", answers: {}, artworkStatus: "", deadline: "", delivery: "delivery", city: "", name: "", organisation: "", phone: "", email: "", consent: false, optin: false, hp: "" };
@@ -25,7 +26,7 @@ function Dyn({ f, value, onChange, error }) {
   );
 }
 
-export default function QuoteWizard({ divisions, services, initial = {}, responseMinutes = 30 }) {
+export default function QuoteWizard({ divisions, services, initial = {}, responseMinutes = 30, account = "" }) {
   const toast = useToast();
   const [s, setS] = useState({ ...blank, division: initial.division || "", serviceSlug: initial.service || "", answers: initial.answers || {}, ...(initial.contact || {}) });
   const [step, setStep] = useState(initial.division ? 1 : 0);
@@ -56,7 +57,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
     if (step === 3) {
       if (s.name.trim().length < 2) e.name = "Enter your name.";
       if (s.phone.replace(/\D/g, "").length < 7) e.phone = "Enter a phone or WhatsApp number.";
-      if (!/^\S+@\S+\.\S+$/.test(s.email)) e.email = "Enter a valid email address.";
+      if (!account && !/^\S+@\S+\.\S+$/.test(s.email)) e.email = "Enter a valid email address.";
     }
     setErrs(e); return !Object.keys(e).length;
   }
@@ -88,7 +89,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
       const r = await post("/api/requests", {
         division: s.division, serviceSlug: s.serviceSlug || null, serviceTitle: svc?.title || null, answers: s.answers,
         artworkStatus: s.artworkStatus || null, deadline: s.deadline || null, delivery: ARTWORK_DIVISIONS.includes(s.division) ? s.delivery : null, city: s.city || null,
-        contact: { name: s.name, organisation: s.organisation || null, phone: s.phone, email: s.email }, files: uploaded, consent: true, marketingOptIn: s.optin, hp: s.hp, openedAt: opened.current, attribution: getAttribution(),
+        contact: { name: s.name, organisation: s.organisation || null, phone: s.phone, email: account || s.email }, files: uploaded, consent: true, marketingOptIn: s.optin, hp: s.hp, openedAt: opened.current, attribution: getAttribution(),
       }, token);
       try { sessionStorage.removeItem("zg_quote"); } catch {}
       setDone(r);
@@ -98,12 +99,12 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
 
   if (done) return (
     <div className="mx-auto max-w-xl animate-scale-in rounded-3xl bg-card p-8 text-center shadow-md ring-1 ring-line sm:p-12">
-      <span className="mx-auto mb-5 grid h-20 w-20 place-items-center rounded-full bg-success-bg text-success-fg"><Icon name="check" size={38} strokeWidth={2.2} /></span>
+      <span className="mx-auto mb-5 grid h-20 w-20 place-items-center rounded-full bg-success-bg text-success-fg"><Icon name="check" size={38} /></span>
       <h2 className="mb-2">Request received</h2>
       <p className="mb-6 text-muted">Your reference number is</p>
       <button type="button" onClick={() => { navigator.clipboard?.writeText(done.ref); toast.success("Reference copied."); }} className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-panel px-5 py-3 text-xl tracking-wide transition hover:bg-line" aria-label="Copy reference">{done.ref}<Icon name="file" size={18} /></button>
       <ul className="mx-auto mb-8 max-w-sm space-y-3 text-left text-muted">
-        <li className="flex gap-3"><Icon name="mail" size={20} className="mt-0.5 text-link" />We emailed you a confirmation with a link to track this request.</li>
+        <li className="flex gap-3"><Icon name="mail" size={20} className="mt-0.5 text-link" />It is in your account now, and we emailed you a confirmation.</li>
         <li className="flex gap-3"><Icon name="clock" size={20} className="mt-0.5 text-link" />We aim to respond within {responseMinutes} minutes during working hours.</li>
         <li className="flex gap-3"><Icon name="quote" size={20} className="mt-0.5 text-link" />You will receive a written quotation to approve before any work begins.</li>
       </ul>
@@ -118,7 +119,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
   ].filter(([, v]) => v);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:gap-12" data-world={s.division || undefined}>
+    <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:gap-12" data-world={s.division || undefined}><WorldMark world={s.division} />
       <div>
         <Stepper steps={STEPS} current={step} className="mb-6" />
         <Progress value={((step + 1) / STEPS.length) * 100} className="mb-6 sm:hidden" />
@@ -162,7 +163,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
               <Field label="Full name" required error={errs.name}>{(p) => <TextInput {...p} value={s.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" />}</Field>
               <Field label="Organisation">{(p) => <TextInput {...p} value={s.organisation} onChange={(e) => set("organisation", e.target.value)} autoComplete="organization" />}</Field>
               <Field label="Phone / WhatsApp" required error={errs.phone}>{(p) => <TextInput {...p} type="tel" value={s.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" />}</Field>
-              <Field label="Email" required error={errs.email}>{(p) => <TextInput {...p} type="email" value={s.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />}</Field>
+              {account ? <div><p className="field-label">Email</p><p className="flex min-h-[48px] items-center gap-2 rounded-lg bg-panel px-3 text-fg"><Icon name="lock" size={16} className="text-muted" />{account}</p><p className="mt-1 text-xs text-muted">Your account email. Quotes and updates go here.</p></div> : <Field label="Email" required error={errs.email}>{(p) => <TextInput {...p} type="email" value={s.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />}</Field>}
             </div>
             <Field label="City / delivery location">{(p) => <TextInput {...p} value={s.city} onChange={(e) => set("city", e.target.value)} />}</Field>
             {ARTWORK_DIVISIONS.includes(s.division) && <Field label="Delivery or collection">{(p) => <Select {...p} value={s.delivery} onChange={(v) => set("delivery", v)} ariaLabel="Delivery" options={Object.entries(DELIVERY).map(([value, label]) => ({ value, label }))} />}</Field>}
@@ -171,7 +172,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
           {step === 4 && (<>
             <h2 className="!text-2xl">Review and send</h2>
             <dl className="divide-y divide-line rounded-2xl bg-panel/50 px-4">{summary.map(([k, v]) => (<div key={k} className="grid gap-1 py-3 sm:grid-cols-[160px_1fr]"><dt className="text-sm text-muted">{k}</dt><dd className="whitespace-pre-wrap">{v}</dd></div>))}
-              <div className="grid gap-1 py-3 sm:grid-cols-[160px_1fr]"><dt className="text-sm text-muted">Contact</dt><dd>{s.name}<br />{s.phone} · {s.email}</dd></div></dl>
+              <div className="grid gap-1 py-3 sm:grid-cols-[160px_1fr]"><dt className="text-sm text-muted">Contact</dt><dd>{s.name}<br />{s.phone} · {account || s.email}</dd></div></dl>
             <div><Checkbox checked={s.consent} onChange={(v) => set("consent", v)} label={<span className="text-sm">I agree that Zulhaco may use these details to respond to my request, as described in the <a className="underline" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>} />{errs.consent && <p className="mt-1 text-sm text-danger-fg">{errs.consent}</p>}</div>
             <Checkbox checked={s.optin} onChange={(v) => set("optin", v)} label={<span className="text-sm text-muted">Optional: send me news and offers from Zulhaco. You can unsubscribe at any time.</span>} />
           </>)}
@@ -182,7 +183,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
         </div>
       </div>
       <aside className="hidden lg:block"><div className="sticky top-28 rounded-3xl bg-panel/60 p-6">
-        <p className="kicker">Your request</p>
+        
         {summary.length ? <dl className="space-y-3 text-sm">{summary.map(([k, v]) => (<div key={k}><dt className="text-muted">{k}</dt><dd className="truncate">{v}</dd></div>))}</dl> : <p className="text-sm text-muted">Your choices will appear here as you go.</p>}
         <p className="mt-6 flex items-start gap-2 text-sm text-muted"><Icon name="clock" size={16} className="mt-0.5" />We aim to respond within {responseMinutes} minutes during working hours.</p>
       </div></aside>

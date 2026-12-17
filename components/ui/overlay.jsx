@@ -38,7 +38,7 @@ export function Drawer({ open, onClose, title, children, footer, width = "sm:max
       <div className="absolute inset-0 animate-fade-in bg-deep/60" onClick={onClose} aria-hidden="true" />
       <aside ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} tabIndex={-1} className={`relative flex h-full w-full animate-slide-in flex-col bg-card shadow-lg outline-none ${width}`}>
         <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4 safe-t"><h2 id={tid} className="!text-xl">{title}</h2><IconButton icon="close" label="Close" onClick={onClose} /></div>
-        <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-4">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-3 border-t border-line px-6 py-4 safe-b">{footer}</div>}
       </aside>
     </div>, document.body);

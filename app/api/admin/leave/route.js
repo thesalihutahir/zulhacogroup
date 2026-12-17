@@ -45,7 +45,7 @@ export async function POST(req) {
     return json({ ok: true });
   }
   if (b.action === "approve" || b.action === "reject") {
-    if (l.uid === me.uid && !me.protected) return bad("You cannot decide your own leave request.", 403);
+    if (l.uid === me.uid) return bad("You cannot decide your own leave request.", 403);
     if (l.status !== "pending") return bad("This request has already been decided.");
     const divs = l.divisions || [];
     const ok = divs.length ? divs.some((x) => can(me, "hr:leave_approve", x)) : can(me, "hr:leave_approve") && visibleDivisions(me, "hr:leave_approve") === null;

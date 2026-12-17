@@ -34,7 +34,7 @@ export default function ApplyForm({ job }) {
     } catch (x) { toast.error(x.message); }
     setBusy(false);
   }
-  if (done) return (<div className="animate-scale-in rounded-3xl bg-card p-8 text-center shadow-sm ring-1 ring-line"><span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-success-bg text-success-fg"><Icon name="check" size={30} strokeWidth={2.2} /></span><h3 className="mb-2 text-2xl">Application sent</h3><p className="text-muted">Thank you. We will contact you if we would like to take it further.</p></div>);
+  if (done) return (<div className="animate-scale-in rounded-3xl bg-card p-8 text-center shadow-sm ring-1 ring-line"><span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-success-bg text-success-fg"><Icon name="check" size={30} /></span><h3 className="mb-2 text-2xl">Application sent</h3><p className="text-muted">Thank you. We will contact you if we would like to take it further.</p></div>);
   return (
     <form onSubmit={submit} noValidate className="space-y-5 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line sm:p-8">
       <h2 className="!text-2xl">Apply for this role</h2>

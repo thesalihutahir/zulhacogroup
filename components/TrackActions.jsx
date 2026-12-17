@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/core";
 import { Field, Textarea } from "@/components/ui/forms";
 import { useToast, useDialogs } from "@/components/ui/feedback";
 
-export default function TrackActions({ refCode, k, quoteId, proofWaiting }) {
+export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn = null }) {
   const router = useRouter(), toast = useToast(), dialogs = useDialogs();
   const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
   async function act(action, extra = {}, ok = "Done.") {
@@ -17,12 +17,14 @@ export default function TrackActions({ refCode, k, quoteId, proofWaiting }) {
   }
   return (
     <div className="space-y-4">
-      {quoteId && (
+      {signIn && (quoteId || proofWaiting) && (
+        <div className="flex flex-col gap-3 rounded-2xl bg-panel/70 p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm">Sign in to your account to {quoteId ? "accept or decline this quote" : "approve the proof or ask for changes"}. It keeps a record of what you agreed.</p><Button href={signIn} size="sm" icon="arrow">Sign in</Button></div>)}
+      {quoteId && !signIn && (
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button loading={busy} icon="check" onClick={() => act("accept_quote", { quoteId }, "Quote accepted. We will be in touch.")}>Accept this quote</Button>
           <Button variant="outline" disabled={busy} onClick={async () => (await dialogs.confirm({ title: "Decline this quote?", message: "You can still message us or ask for an updated quote.", confirmLabel: "Decline", danger: true })) && act("reject_quote", { quoteId }, "Quote declined.")}>Decline</Button>
         </div>)}
-      {proofWaiting && (
+      {proofWaiting && !signIn && (
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button loading={busy} icon="check" onClick={() => act("approve_proof", {}, "Proof approved.")}>Approve proof</Button>
           <Button variant="outline" disabled={busy || !msg.trim()} onClick={() => act("request_changes", { message: msg }, "Changes requested.")}>Request changes</Button>

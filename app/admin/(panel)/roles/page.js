@@ -7,7 +7,7 @@ import RoleBuilder from "@/components/admin/RoleBuilder";
 export const metadata = { title: "Roles" };
 export default async function Roles() {
   const me = await requireStaff("roles:manage");
-  const staff = await listStaff();
+  const staff = await listStaff({ includeSystem: true });
   const inUse = {};
   staff.forEach((u) => (u.assignments || (u.roles || []).map((r) => ({ roleId: r }))).forEach((a) => { inUse[a.roleId] = (inUse[a.roleId] || 0) + 1; }));
   const roles = Object.values(me.map).map((r) => ({ id: r.id, name: r.name, scope: r.scope, description: r.description || "", capabilities: r.capabilities, builtin: !!r.builtin }));
