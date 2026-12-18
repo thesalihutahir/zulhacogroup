@@ -50,7 +50,11 @@ export async function POST(req) {
   let uid = null;
   if (b.files.length) {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
-    try { uid = (await adminAuth().verifyIdToken(tok)).uid; } catch { return bad("Upload session expired. Please re-attach your files.", 401); }
+    try {
+      const t = await adminAuth().verifyIdToken(tok);
+      if (String(t.email || "").toLowerCase() !== String(sess.email).toLowerCase()) return bad("Please sign in again to attach files.", 401);
+      uid = t.uid;
+    } catch { return bad("Upload session expired. Please re-attach your files.", 401); }
     for (const f of b.files) {
       const ext = f.name.split(".").pop().toLowerCase();
       if (!f.path.startsWith(`quarantine/${uid}/`) || !ALLOWED_EXT.includes(ext)) return bad("Invalid file reference");

@@ -16,7 +16,7 @@ export default function ContentForm({ type, id, initial, canPublish, divisions }
   const set = (k, x) => setV((p) => ({ ...p, [k]: x }));
   async function addImages(f, files) {
     for (const file of files) {
-      if (!/^image\/(png|jpeg|webp|svg\+xml|avif)$/.test(file.type) || file.size > 10 * 1024 * 1024) { toast.error(`${file.name}: use PNG, JPG, WebP or SVG under 10 MB.`); continue; }
+      if (!/^image\/(png|jpeg|webp|avif)$/.test(file.type) || file.size > 10 * 1024 * 1024) { toast.error(`${file.name}: use PNG, JPG or WebP under 10 MB.`); continue; }
       try { const r = await uploadTo(`public/${type}`, file, setUp); setV((p) => ({ ...p, [f.key]: [...(p[f.key] || []), r.url].slice(0, f.max || 12) })); setUp(0); }
       catch { toast.error("Upload failed. Make sure you are signed in, then try again."); }
     }
@@ -38,7 +38,7 @@ export default function ContentForm({ type, id, initial, canPublish, divisions }
       ) : f.type === "images" ? (
         <div key={f.key} className="space-y-3"><p className="field-label !mb-0">{f.label}</p>
           {(v[f.key] || []).length > 0 && <div className="flex flex-wrap gap-3">{v[f.key].map((u) => (<div key={u} className="relative"><img src={u} alt="" className="h-24 w-24 rounded-2xl object-cover ring-1 ring-line" /><button type="button" aria-label="Remove image" onClick={() => set(f.key, v[f.key].filter((x) => x !== u))} className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-fg text-page"><Icon name="close" size={14} /></button></div>))}</div>}
-          {(v[f.key] || []).length < (f.max || 12) && <FileDropzone accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple={(f.max || 12) > 1} onFiles={(files) => addImages(f, files)} label="Drop images or tap to choose" hint="PNG, JPG, WebP or SVG, up to 10 MB" />}
+          {(v[f.key] || []).length < (f.max || 12) && <FileDropzone accept="image/png,image/jpeg,image/webp" multiple={(f.max || 12) > 1} onFiles={(files) => addImages(f, files)} label="Drop images or tap to choose" hint="PNG, JPG, WebP or SVG, up to 10 MB" />}
           {up > 0 && <p className="text-sm text-muted">Uploading {up}%</p>}</div>
       ) : (
         <Field key={f.key} label={f.label} required={f.required}>{(p) => f.type === "textarea" ? <Textarea {...p} rows={f.rows || 3} value={v[f.key] || ""} onChange={(e) => set(f.key, e.target.value)} />

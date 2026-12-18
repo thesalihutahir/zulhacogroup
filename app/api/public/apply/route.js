@@ -28,7 +28,7 @@ export async function POST(req) {
     try { uid = (await adminAuth().verifyIdToken(tok)).uid; } catch { return bad("Upload session expired. Please attach your CV again.", 401); }
     for (const f of b.files) {
       const ext = f.name.split(".").pop().toLowerCase();
-      if (!f.path.startsWith(`quarantine/${uid}/`) || !["pdf", "docx"].includes(ext)) return bad("Please attach your CV as a PDF or Word (.docx) file.");
+      if (!f.path.startsWith(`applications/${uid}/`) || !["pdf", "docx"].includes(ext)) return bad("Please attach your CV as a PDF or Word (.docx) file.");
       const [exists] = await bucket().file(f.path).exists(); if (!exists) return bad(`File not found: ${f.name}`);
       const [meta] = await bucket().file(f.path).getMetadata(); if (Number(meta.size) > MAX_FILE_BYTES) return bad(`File too large: ${f.name}`);
     }

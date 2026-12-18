@@ -75,9 +75,9 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
       if (file.size > MAX_FILE_BYTES) { setFiles((p) => [...p, { ...item, status: "error", msg: "Larger than 25 MB" }]); continue; }
       setFiles((p) => [...p, item]);
       try {
-        const r = await uploadTo("quarantine/{uid}", file, (pct) => setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, pct } : x))), { anonymous: true });
+        const r = await uploadTo("quarantine/{uid}", file, (pct) => setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, pct } : x))));
         setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "done", path: r.path, pct: 100 } : x)));
-      } catch { setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "error", msg: "Upload failed. Try again." } : x))); }
+      } catch (e) { setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "error", msg: /signed in/i.test(e?.message || "") ? "Please sign in again to attach files." : "Upload failed. Try again." } : x))); }
     }
   }
 

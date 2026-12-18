@@ -14,9 +14,9 @@ export default function ApplyForm({ job }) {
     for (const file of list.slice(0, 2 - files.length)) {
       const ext = file.name.split(".").pop().toLowerCase(), item = { id: Math.random().toString(36).slice(2), name: file.name, status: "uploading", pct: 0 };
       if (!["pdf", "docx"].includes(ext)) { setFiles((p) => [...p, { ...item, status: "error", msg: "Use a PDF or Word (.docx) file" }]); continue; }
-      if (file.size > 10 * 1024 * 1024) { setFiles((p) => [...p, { ...item, status: "error", msg: "Larger than 10 MB" }]); continue; }
+      if (file.size > 5 * 1024 * 1024) { setFiles((p) => [...p, { ...item, status: "error", msg: "Larger than 5 MB" }]); continue; }
       setFiles((p) => [...p, item]);
-      try { const r = await uploadTo("quarantine/{uid}", file, (pct) => setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, pct } : x))), { anonymous: true }); setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "done", path: r.path, pct: 100 } : x))); }
+      try { const r = await uploadTo("applications/{uid}", file, (pct) => setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, pct } : x))), { anonymous: true }); setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "done", path: r.path, pct: 100 } : x))); }
       catch { setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, status: "error", msg: "Upload failed. Try again." } : x))); }
     }
   }
