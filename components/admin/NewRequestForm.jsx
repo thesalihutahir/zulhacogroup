@@ -5,15 +5,16 @@ import { Button } from "@/components/ui/core";
 import { Field, TextInput, Textarea, Select, DatePicker } from "@/components/ui/forms";
 import { useAct } from "./useAct";
 
-const SOURCES = [["walk-in", "Walk-in"], ["phone", "Phone call"], ["whatsapp", "WhatsApp"], ["referral", "Referral"], ["other", "Other"]].map(([value, label]) => ({ value, label }));
+const SOURCES = [["walk-in", "Walk-in"], ["phone", "Phone call"], ["whatsapp", "WhatsApp"], ["website", "Website call-back"], ["referral", "Referral"], ["other", "Other"]].map(([value, label]) => ({ value, label }));
 
-export default function NewRequestForm({ divisions, services }) {
+/** `lead` pre-fills the form from a website call-back request; creating the request closes it. */
+export default function NewRequestForm({ divisions, services, lead = null }) {
   const { busy, run, router } = useAct();
-  const [s, setS] = useState({ division: divisions[0]?.slug || "", serviceSlug: "", source: "walk-in", name: "", phone: "", email: "", organisation: "", city: "", deadline: "", notes: "" });
+  const [s, setS] = useState({ division: (lead && divisions.some((d) => d.slug === lead.division) ? lead.division : divisions[0]?.slug) || "", serviceSlug: "", source: lead ? "website" : "walk-in", name: lead?.name || "", phone: lead?.phone || "", email: "", organisation: "", city: "", deadline: "", notes: lead?.need || "" });
   const set = (k, v) => setS((p) => ({ ...p, [k]: v }));
   const svc = services.find((x) => x.slug === s.serviceSlug);
   async function save() {
-    const r = await run(() => post("/api/admin/requests/new", { division: s.division, serviceSlug: s.serviceSlug || null, serviceTitle: svc?.title || null, source: s.source, contact: { name: s.name, phone: s.phone, email: s.email, organisation: s.organisation || null }, city: s.city || null, deadline: s.deadline || null, notes: s.notes }), "Request created.");
+    const r = await run(() => post("/api/admin/requests/new", { division: s.division, serviceSlug: s.serviceSlug || null, serviceTitle: svc?.title || null, source: s.source, contact: { name: s.name, phone: s.phone, email: s.email, organisation: s.organisation || null }, city: s.city || null, deadline: s.deadline || null, notes: s.notes, leadId: lead?.id || null }), "Request created.");
     if (r?.id) router.push(`/admin/requests/${r.id}`);
   }
   return (

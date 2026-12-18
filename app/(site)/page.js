@@ -7,6 +7,8 @@ import WorldImage from "@/components/ui/WorldImage";
 import { Button, Icon } from "@/components/ui/core";
 import { HERO_IMAGE } from "@/components/site/parts";
 import { waLink } from "@/lib/format";
+import { FORM_FIELDS } from "@/lib/forms";
+import CallbackForm from "@/components/site/CallbackForm";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -16,6 +18,7 @@ const PRINCIPLES = [
   ["shield", "Confirmed specifications", "Proofs, sizes and details are approved before production begins."],
   ["truck", "Honest delivery", "Realistic timelines, nationwide delivery or collection from Kaduna."],
 ];
+const PRINT_PRODUCTS = FORM_FIELDS.prints[0].options.filter((o) => o !== "Other");
 const SHORT = { prints: "Prints", multimedia: "Multimedia", apparel: "Apparel", aid: "Aid" };
 
 export default async function Home() {
@@ -53,6 +56,18 @@ export default async function Home() {
             </div>
           </Link>))}
       </nav>
+
+      {/* Prints quick start: the division most visitors come for, one tap from a quote or a call back */}
+      <section data-world="prints" className="section bg-tint">
+        <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+          <div className="reveal">
+            <h2 className="mb-4">Need something printed?</h2>
+            <p className="mb-6 max-w-md text-lg text-muted">Pick what you need to start a quote, or leave your number and we&rsquo;ll get back to you.</p>
+            <div className="flex flex-wrap gap-2">{PRINT_PRODUCTS.map((p) => (<Link key={p} href={`/request-quote?division=prints&product=${encodeURIComponent(p)}`} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-card px-4 text-fg no-underline transition hover:border-primary">{p}<Icon name="arrow" size={14} className="text-link" /></Link>))}</div>
+          </div>
+          <div className="reveal reveal-d2"><CallbackForm division="prints" /></div>
+        </div>
+      </section>
 
       {/* The standard */}
       <section className="section">

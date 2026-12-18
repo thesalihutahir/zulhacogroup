@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/core";
 import WorldImage from "@/components/ui/WorldImage";
 
-export const HERO_IMAGE = { prints: "prints-hero", multimedia: "mm-hero", apparel: "ap-hero", aid: "aid-hero" };
+export const HERO_IMAGE = { prints: "prints-design", multimedia: "mm-hero", apparel: "ap-hero", aid: "aid-hero" };
 
 export const Container = ({ children, className = "" }) => <div className={`wrap ${className}`}>{children}</div>;
 export const Block = ({ children, className = "", id, world }) => (<section id={id} data-world={world} className={`section ${className}`}><div className="wrap">{children}</div></section>);

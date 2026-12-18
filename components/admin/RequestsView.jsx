@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/core";
 import { useAct } from "./useAct";
 import Board from "./Board";
 
-const SOURCE = { "walk-in": "Walk-in", phone: "Phone", whatsapp: "WhatsApp", referral: "Referral", other: "Other" };
+const SOURCE = { "walk-in": "Walk-in", phone: "Phone", whatsapp: "WhatsApp", website: "Website call-back", referral: "Referral", other: "Other" };
 
 export default function RequestsView({ rows, divisions, initial = {} }) {
   const { busy, run } = useAct();

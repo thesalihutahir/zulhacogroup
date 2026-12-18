@@ -54,6 +54,7 @@ export default function PublicNav({ hide = [] }) {
   const path = usePathname() || "/";
   const world = useWorld(worldFromUrl(path)) || null;
   const div = world && DIVISION_TABS[world] ? world : null;
+  const tabs = div ? DIVISION_TABS[div].filter((t) => shown(hide)([t[2]])) : [];
   const [menu, setMenu] = useState(false);
   useEffect(() => setMenu(false), [path]);
   const home = div ? `/divisions/${div}` : "/";
@@ -97,8 +98,8 @@ export default function PublicNav({ hide = [] }) {
       {/* Bottom bar: only inside a division, phones and tablets */}
       {div && (
         <nav aria-label={`Zulhaco ${DIVISION_SHORT[div]}`} className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur-md safe-b lg:hidden">
-          <div className="mx-auto grid max-w-xl grid-cols-5 items-end px-2 pt-1.5">
-            {DIVISION_TABS[div].filter((t) => shown(hide)([t[2]])).map(([icon, label, h, main]) => {
+          <div className="mx-auto grid max-w-xl items-end px-2 pt-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+            {tabs.map(([icon, label, h, main]) => {
               const href = tabHref(div, h);
               const active = h === "" ? path === `/divisions/${div}` : !h.startsWith("#") && on(path, href.split("?")[0]);
               return main ? (

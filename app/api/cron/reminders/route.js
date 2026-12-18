@@ -7,7 +7,7 @@ import { notifyCapability } from "@/lib/notify";
 import { daysUntil, dueStep, FILING_STEPS, DOC_STEPS } from "@/lib/core/reminders.js";
 import { todayISO } from "@/lib/core/metrics.js";
 import { esc } from "@/lib/format";
-
+import { LEAD_KEEP_DAYS } from "@/lib/core/lead.js";
 export const maxDuration = 60;
 // Called once a day: reminds about filing deadlines and expiring documents, and tidies old read notifications.
 export async function GET(req) {
@@ -35,6 +35,9 @@ export async function GET(req) {
   const idemOld = idem.docs.filter((d) => (d.data().at || 0) < now - 7 * 86400000); await Promise.all(idemOld.map((d) => d.ref.delete()));
   const pend = await db().collection("donations").where("status", "==", "pending").limit(300).get();
   const pendOld = pend.docs.filter((d) => /^DON-/.test(d.id) && (d.data().createdAt?.toMillis?.() || d.data().createdAt?._seconds * 1000 || now) < now - 14 * 86400000); await Promise.all(pendOld.map((d) => d.ref.delete()));
-  await db().collection("system").doc("health").set({ reminders: { at: now, sent, tidied: gone.length + idemOld.length + pendOld.length } }, { merge: true }).catch(() => {});
+  // tidy: website call-back requests nobody handled (they hold a phone number)
+  const leads = await db().collection("leads").limit(300).get();
+  const leadsOld = leads.docs.filter((d) => (d.data().createdMs || now) < now - LEAD_KEEP_DAYS * 86400000); await Promise.all(leadsOld.map((d) => d.ref.delete()));
+  await db().collection("system").doc("health").set({ reminders: { at: now, sent, tidied: gone.length + idemOld.length + pendOld.length + leadsOld.length } }, { merge: true }).catch(() => {});
   return json({ sent, tidied: gone.length });
 }
