@@ -8,12 +8,19 @@ import { Drawer } from "@/components/ui/overlay";
 const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const ICON = { request: "list", approval: "check", task: "task", leave: "calendar", money: "wallet", info: "bell" };
 
-export default function NotificationBell() {
-  const router = useRouter();
-  const [open, setOpen] = useState(false), [data, setData] = useState({ items: [], unread: 0 });
+/** Unread count and list, polled once for the whole admin shell (not once per bell). */
+export function useInbox() {
+  const [data, setData] = useState({ items: [], unread: 0 });
   const load = useCallback(async () => { try { const r = await fetch("/api/admin/inbox", { cache: "no-store" }); if (r.ok) setData(await r.json()); } catch {} }, []);
   const check = useCallback(async () => { try { const r = await fetch("/api/admin/inbox?count=1", { cache: "no-store" }); if (r.ok) { const j = await r.json(); setData((d) => ({ ...d, unread: j.unread })); } } catch {} }, []);
   useEffect(() => { check(); const t = setInterval(() => { if (document.visibilityState === "visible") check(); }, 90000); return () => clearInterval(t); }, [check]);
+  return { data, setData, load };
+}
+
+export default function NotificationBell({ inbox }) {
+  const router = useRouter();
+  const { data, setData, load } = inbox;
+  const [open, setOpen] = useState(false);
   useEffect(() => { if (open) load(); }, [open, load]);
   const go = async (n) => { if (!n.read) { setData((d) => ({ unread: Math.max(0, d.unread - 1), items: d.items.map((x) => (x.id === n.id ? { ...x, read: true } : x)) })); post("/api/admin/inbox", { action: "read", id: n.id }).catch(() => {}); } setOpen(false); router.push(n.href); };
   const readAll = async () => { setData((d) => ({ unread: 0, items: d.items.map((x) => ({ ...x, read: true })) })); post("/api/admin/inbox", { action: "readAll" }).catch(() => {}); };

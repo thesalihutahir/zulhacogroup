@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { usePhone, useLockScroll, useEscape, useOutside, useFocusTrap, useIsoLayoutEffect } from "@/lib/hooks";
+import { usePhone, useLockScroll, useEscape, useFocusTrap, useIsoLayoutEffect } from "@/lib/hooks";
 import { Icon, IconButton } from "./core";
+import { placePanel } from "@/lib/core/place.js";
 
 function usePortalReady() { const [r, setR] = useState(false); useEffect(() => setR(true), []); return r; }
 const SIZES = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-4xl" };
@@ -43,20 +44,42 @@ export function Drawer({ open, onClose, title, children, footer, width = "sm:max
       </aside>
     </div>, document.body);
 }
-/** Anchored popover. `trigger({open,toggle,close})` renders the button. Becomes a bottom sheet on phones when sheetOnPhone. */
+/** Anchored popover. `trigger({open,toggle,close})` renders the button. Becomes a bottom sheet on phones when sheetOnPhone.
+ *  The panel is drawn in a portal with fixed positioning, so a scrolling or narrow parent (sidebar, rail, modal) can
+ *  never clip it, and it flips and shifts to stay inside the window. */
 export function Popover({ trigger, children, align = "start", className = "", sheetOnPhone = false, sheetTitle, open: cOpen, onOpenChange, matchWidth = false }) {
   const [own, setOwn] = useState(false), open = cOpen ?? own, setOpen = onOpenChange ?? setOwn;
-  const wrap = useRef(null), phone = usePhone(), [up, setUp] = useState(false), asSheet = sheetOnPhone && phone;
-  useOutside(wrap, () => setOpen(false), open && !asSheet); useEscape(() => setOpen(false), open && !asSheet);
-  useIsoLayoutEffect(() => { if (open && wrap.current) { const r = wrap.current.getBoundingClientRect(); setUp(window.innerHeight - r.bottom < 300 && r.top > 300); } }, [open]);
+  const wrap = useRef(null), panel = useRef(null), phone = usePhone(), asSheet = sheetOnPhone && phone, ready = usePortalReady();
+  const [pos, setPos] = useState(null);
   const close = () => setOpen(false);
+  useEscape(close, open && !asSheet);
+  useEffect(() => {
+    if (!open || asSheet) return;
+    const on = (e) => { if (!wrap.current?.contains(e.target) && !panel.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener("pointerdown", on); return () => document.removeEventListener("pointerdown", on);
+  }, [open, asSheet, setOpen]);
+  useIsoLayoutEffect(() => {
+    if (!open || asSheet) { setPos(null); return; }
+    const place = () => {
+      if (!wrap.current || !panel.current) return;
+      const t = wrap.current.getBoundingClientRect(), p = panel.current;
+      if (matchWidth) p.style.width = `${t.width}px`;
+      setPos(placePanel(t, { w: p.offsetWidth, h: p.offsetHeight }, { w: window.innerWidth, h: window.innerHeight }, { align }));
+    };
+    place();
+    window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
+    return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
+  }, [open, asSheet, align, matchWidth, ready]);
   const body = typeof children === "function" ? children({ close }) : children;
   return (
     <div ref={wrap} className={`relative ${matchWidth ? "block w-full" : "inline-block"}`}>
       {trigger({ open, toggle: () => setOpen(!open), close })}
       {open && (asSheet
         ? <Modal open onClose={close} title={sheetTitle} size="sm">{body}</Modal>
-        : <div className={`absolute z-40 min-w-[12rem] animate-scale-in rounded-xl2 bg-card shadow-lg ring-1 ring-line ${up ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"} ${align === "end" ? "right-0" : "left-0"} ${matchWidth ? "w-full" : ""} ${className}`}>{body}</div>)}
+        : ready && createPortal(
+          <div ref={panel} style={pos ? { top: pos.top, left: pos.left, maxHeight: pos.maxH } : { top: 0, left: 0, visibility: "hidden" }}
+            className={`fixed z-[60] min-w-[12rem] max-w-[calc(100vw-16px)] overflow-y-auto animate-scale-in rounded-xl2 bg-card text-fg shadow-lg ring-1 ring-line ${pos?.up ? "origin-bottom" : "origin-top"} ${className}`}>{body}</div>,
+          document.body))}
     </div>
   );
 }

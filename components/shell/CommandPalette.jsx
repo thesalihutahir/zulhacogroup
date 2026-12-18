@@ -6,9 +6,11 @@ import { Icon } from "@/components/ui/core";
 import { useEscape, useLockScroll, useFocusTrap } from "@/lib/hooks";
 
 /** Quick search (Ctrl/⌘ + K): jump to pages, requests, orders, invoices, customers, people and tasks. */
-export default function CommandPalette({ items, trigger }) {
+/** Quick search (Ctrl/⌘ K). Render it once per page; buttons open it through `open`/`onOpenChange` or `trigger`. */
+export default function CommandPalette({ items, trigger, open: cOpen, onOpenChange }) {
   const router = useRouter(), input = useRef(null), panel = useRef(null);
-  const [open, setOpen] = useState(false), [ready, setReady] = useState(false), [q, setQ] = useState(""), [remote, setRemote] = useState([]), [busy, setBusy] = useState(false), [sel, setSel] = useState(0);
+  const [own, setOwn] = useState(false), open = cOpen ?? own, setOpen = onOpenChange ?? setOwn;
+  const [ready, setReady] = useState(false), [q, setQ] = useState(""), [remote, setRemote] = useState([]), [busy, setBusy] = useState(false), [sel, setSel] = useState(0);
   useEffect(() => setReady(true), []);
   useLockScroll(open); useEscape(() => setOpen(false), open); useFocusTrap(panel, open);
   useEffect(() => { const on = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((v) => !v); } }; document.addEventListener("keydown", on); return () => document.removeEventListener("keydown", on); }, []);
@@ -25,7 +27,7 @@ export default function CommandPalette({ items, trigger }) {
   const key = (e) => { if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(all.length - 1, s + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); } else if (e.key === "Enter" && all[sel]) go(all[sel]); };
   return (
     <>
-      {trigger({ open: () => setOpen(true) })}
+      {trigger?.({ open: () => setOpen(true) })}
       {open && ready && createPortal(
         <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/50 p-0 animate-fade-in sm:p-6 sm:pt-[12vh]" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)} role="dialog" aria-modal="true" aria-label="Search">
           <div ref={panel} className="flex max-h-full w-full flex-col overflow-hidden bg-card shadow-lg animate-scale-in sm:max-w-xl sm:rounded-3xl sm:ring-1 sm:ring-line">
