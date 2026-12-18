@@ -73,15 +73,13 @@ async function handlePOST(req, { params }) {
       .slice(0, 4000);
     if (!body) return bad("Write something first");
     const toCustomer = b.action === "message";
-    await ref
-      .collection("messages")
-      .add({
-        at: FieldValue.serverTimestamp(),
-        from: "staff",
-        authorName: staff.name || staff.email,
-        body,
-        visibility: toCustomer ? "customer" : "internal",
-      });
+    await ref.collection("messages").add({
+      at: FieldValue.serverTimestamp(),
+      from: "staff",
+      authorName: staff.name || staff.email,
+      body,
+      visibility: toCustomer ? "customer" : "internal",
+    });
     if (toCustomer) {
       await ref.update(firstResponse);
       await sendEmail({

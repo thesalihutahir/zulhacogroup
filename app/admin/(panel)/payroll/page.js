@@ -24,29 +24,25 @@ export default async function Payroll() {
     canPrepare ? db().collection("payrollProfiles").limit(500).get() : Promise.resolve({ docs: [] }),
     loadPayrollConfig(),
   ]);
-  const runs = rs.docs
-    .map(snap)
-    .map((r) => ({
-      id: r.id,
-      label: r.label,
-      status: r.status,
-      count: r.lines.length,
-      gross: r.totals.gross,
-      net: r.totals.net,
-    }));
+  const runs = rs.docs.map(snap).map((r) => ({
+    id: r.id,
+    label: r.label,
+    status: r.status,
+    count: r.lines.length,
+    gross: r.totals.gross,
+    net: r.totals.net,
+  }));
   const prof = Object.fromEntries(
-    ps.docs
-      .map(snap)
-      .map((p) => [
-        p.id,
-        {
-          basic: p.basic,
-          allowances: p.allowances || [],
-          active: p.active !== false,
-          costDivision: p.costDivision || "",
-          bank: p.bank || null,
-        },
-      ])
+    ps.docs.map(snap).map((p) => [
+      p.id,
+      {
+        basic: p.basic,
+        allowances: p.allowances || [],
+        active: p.active !== false,
+        costDivision: p.costDivision || "",
+        bank: p.bank || null,
+      },
+    ])
   );
   const people = st
     .filter((u) => u.active !== false)

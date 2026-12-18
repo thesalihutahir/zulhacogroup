@@ -35,21 +35,19 @@ export default async function Recruitment() {
       closingDate: j.closingDate || "",
       published: !!j.published,
     }));
-  const apps = as.docs
-    .map(snap)
-    .map((a) => ({
-      id: a.id,
-      name: a.name,
-      email: a.email,
-      phone: a.phone,
-      cover: a.cover || "",
-      jobId: a.jobId,
-      jobTitle: a.jobTitle,
-      stage: a.stage,
-      createdMs: a.createdMs,
-      notes: a.notes || [],
-      files: files[a.id] || [],
-    }));
+  const apps = as.docs.map(snap).map((a) => ({
+    id: a.id,
+    name: a.name,
+    email: a.email,
+    phone: a.phone,
+    cover: a.cover || "",
+    jobId: a.jobId,
+    jobTitle: a.jobTitle,
+    stage: a.stage,
+    createdMs: a.createdMs,
+    notes: a.notes || [],
+    files: files[a.id] || [],
+  }));
   return (
     <div className="space-y-5">
       <div>

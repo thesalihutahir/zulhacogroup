@@ -47,15 +47,13 @@ export default async function Payments() {
       by: r.requestedBy,
       when: fmtDate(ms(r.createdAt)),
     }));
-  const disputes = ds.docs
-    .map(snap)
-    .map((d) => ({
-      id: d.id,
-      reference: d.reference,
-      status: d.status || d.event,
-      amount: d.amount ? d.amount / 100 : null,
-      dueAt: d.dueAt ? fmtDate(Date.parse(d.dueAt)) : "",
-    }));
+  const disputes = ds.docs.map(snap).map((d) => ({
+    id: d.id,
+    reference: d.reference,
+    status: d.status || d.event,
+    amount: d.amount ? d.amount / 100 : null,
+    dueAt: d.dueAt ? fmtDate(Date.parse(d.dueAt)) : "",
+  }));
   const settlements = st
     ? st.docs
         .map(snap)

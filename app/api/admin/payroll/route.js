@@ -122,16 +122,13 @@ export async function POST(req) {
     if (e) return e;
     if (run.lines.some((l) => l.calc.net < 0))
       return bad("A pay line has a negative net amount. Fix it before submitting.");
-    await db()
-      .collection("payrollRuns")
-      .doc(run.id)
-      .update({
-        status: "pending_approval",
-        approvals: [],
-        submittedBy: who,
-        submittedAt: FieldValue.serverTimestamp(),
-        createdByUid: me.uid,
-      });
+    await db().collection("payrollRuns").doc(run.id).update({
+      status: "pending_approval",
+      approvals: [],
+      submittedBy: who,
+      submittedAt: FieldValue.serverTimestamp(),
+      createdByUid: me.uid,
+    });
     await notifyCapability(
       "payroll:approve",
       null,

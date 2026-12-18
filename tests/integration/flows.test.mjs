@@ -488,18 +488,15 @@ test("new online payments: settle exactly once, fee booked, mismatch held, donat
   assert.equal(snap(await db().collection("donations").doc("DON-1").get()).status, "success");
   // refund completes: revenue and cash reversed, credit note numbered
   const pay = (await db().collection("payments").where("reference", "==", ref).get()).docs[0];
-  await db()
-    .collection("refunds")
-    .doc("rf1")
-    .set({
-      paymentId: pay.id,
-      reference: ref,
-      invoiceId: inv.id,
-      amountKobo: 300000,
-      reason: "Short delivery",
-      status: "pending",
-      requestedBy: "CFO",
-    });
+  await db().collection("refunds").doc("rf1").set({
+    paymentId: pay.id,
+    reference: ref,
+    invoiceId: inv.id,
+    amountKobo: 300000,
+    reason: "Short delivery",
+    status: "pending",
+    requestedBy: "CFO",
+  });
   const r4000 = await bal("4000", "prints");
   assert.equal(await Pay.refundProcessed({ transaction_reference: ref, amount: 300000 }), "ok");
   assert.equal(await Pay.refundProcessed({ transaction_reference: ref, amount: 300000 }), "unknown"); // once only

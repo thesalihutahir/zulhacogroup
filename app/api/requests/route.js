@@ -141,20 +141,18 @@ export async function POST(req) {
       { merge: true }
     );
   for (const f of b.files) {
-    await db()
-      .collection("files")
-      .add({
-        requestId: rq.id,
-        ref,
-        path: f.path,
-        name: f.name,
-        status: "pending",
-        visibility: "internal",
-        source: "customer",
-        uploadedBy: uid,
-        attempts: 0,
-        createdAt: FieldValue.serverTimestamp(),
-      });
+    await db().collection("files").add({
+      requestId: rq.id,
+      ref,
+      path: f.path,
+      name: f.name,
+      status: "pending",
+      visibility: "internal",
+      source: "customer",
+      uploadedBy: uid,
+      attempts: 0,
+      createdAt: FieldValue.serverTimestamp(),
+    });
   }
   await audit(null, "request.created", { id: rq.id, ref }, { division: b.division });
 

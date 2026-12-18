@@ -15,17 +15,15 @@ export async function GET(req) {
     .map(snap)
     .sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0));
   return json({
-    items: rows
-      .slice(0, 30)
-      .map((n) => ({
-        id: n.id,
-        title: n.title,
-        body: n.body,
-        href: n.href,
-        type: n.type,
-        read: !!n.read,
-        at: n.createdMs,
-      })),
+    items: rows.slice(0, 30).map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      href: n.href,
+      type: n.type,
+      read: !!n.read,
+      at: n.createdMs,
+    })),
     unread: rows.filter((n) => !n.read).length,
   });
 }

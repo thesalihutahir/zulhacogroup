@@ -88,22 +88,19 @@ export async function POST(req) {
   await adminAuth().setCustomUserClaims(user.uid, { staff: true });
   await adminAuth().updateUser(user.uid, { disabled: !u.active, displayName: u.name });
   if (!u.active) await adminAuth().revokeRefreshTokens(user.uid);
-  await db()
-    .collection("staff")
-    .doc(user.uid)
-    .set(
-      {
-        email,
-        name: u.name,
-        title: u.title,
-        assignments: u.assignments,
-        roles: null,
-        divisions: null,
-        active: u.active,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
+  await db().collection("staff").doc(user.uid).set(
+    {
+      email,
+      name: u.name,
+      title: u.title,
+      assignments: u.assignments,
+      roles: null,
+      divisions: null,
+      active: u.active,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
   const resetLink = isNew ? await adminAuth().generatePasswordResetLink(email) : null;
   await audit(
     me,
