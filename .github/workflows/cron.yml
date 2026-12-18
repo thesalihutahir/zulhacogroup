@@ -1,8 +1,9 @@
 # Calls the site's scheduled endpoints. Set repository secrets SITE_URL (https://yourdomain.com) and CRON_SECRET.
-# GitHub may delay scheduled runs; for strict timing use Google Cloud Scheduler instead.
+# GitHub may delay scheduled runs by 10+ minutes and pauses them after 60 days without repository activity.
+# For the 15-minute response reminders to be dependable, call the same URLs from cron-job.org (README 3.4).
 name: scheduled-jobs
 on:
-  schedule: [{ cron: "*/5 * * * *" }, { cron: "0 6 * * *" }]
+  schedule: [{ cron: "*/5 * * * *" }]
   workflow_dispatch:
 jobs:
   ping:
@@ -15,5 +16,5 @@ jobs:
           if [ -z "$SITE_URL" ]; then echo "SITE_URL not set, skipping"; exit 0; fi
           curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/sla"
           curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/scan"
-          # once a day (06:00 UTC = 07:00 in Nigeria): deadline and expiry reminders
-          if [ "${{ github.event.schedule }}" = "0 6 * * *" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/reminders"; fi
+          # The daily deadline and expiry reminders run from Vercel Cron (vercel.json); run them here only by hand.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/reminders"; fi

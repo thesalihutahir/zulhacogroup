@@ -1,3 +1,4 @@
+import { cronAuthorized } from "@/lib/cron";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, siteUrl } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
@@ -10,7 +11,7 @@ import { esc } from "@/lib/format";
 export const maxDuration = 60;
 // Called once a day: reminds about filing deadlines and expiring documents, and tidies old read notifications.
 export async function GET(req) {
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return bad("Unauthorized", 401);
+  if (!cronAuthorized(req)) return bad("Unauthorized", 401);
   const s = await getSettings(), today = todayISO(), now = Date.now();
   let sent = 0;
   const items = [
