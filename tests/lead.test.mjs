@@ -12,14 +12,36 @@ test("Nigerian numbers are stored in one international form", () => {
 });
 
 test("a callback request needs a name, a phone number, a short need and consent", () => {
-  const ok = validateLead({ name: "  Amina   Bello ", phone: "08031234567", need: "500 flyers", division: "prints", contactBy: "whatsapp", consent: true });
-  assert.deepEqual(ok, { ok: true, value: { name: "Amina Bello", phone: "+2348031234567", division: "prints", contactBy: "whatsapp", need: "500 flyers" } });
+  const ok = validateLead({
+    name: "  Amina   Bello ",
+    phone: "08031234567",
+    need: "500 flyers",
+    division: "prints",
+    contactBy: "whatsapp",
+    consent: true,
+  });
+  assert.deepEqual(ok, {
+    ok: true,
+    value: {
+      name: "Amina Bello",
+      phone: "+2348031234567",
+      division: "prints",
+      contactBy: "whatsapp",
+      need: "500 flyers",
+    },
+  });
   assert.equal(validateLead({ ...ok.value, phone: "08031234567", consent: false }).ok, false);
   assert.equal(validateLead({ ...ok.value, consent: true, phone: "12" }).ok, false);
   assert.equal(validateLead({ ...ok.value, consent: true, need: "" }).ok, false);
 });
 
 test("unknown divisions fall back to the group, and the bot trap rejects", () => {
-  assert.equal(validateLead({ name: "Musa", phone: "08031234567", need: "a quote", division: "x", consent: true }).value.division, "group");
-  assert.equal(validateLead({ name: "Musa", phone: "08031234567", need: "a quote", consent: true, website: "http://spam" }).spam, true);
+  assert.equal(
+    validateLead({ name: "Musa", phone: "08031234567", need: "a quote", division: "x", consent: true }).value.division,
+    "group"
+  );
+  assert.equal(
+    validateLead({ name: "Musa", phone: "08031234567", need: "a quote", consent: true, website: "http://spam" }).spam,
+    true
+  );
 });

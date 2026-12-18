@@ -4,11 +4,24 @@ import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { resolvePayable } from "@/lib/payable";
 import { createAttempt, savedCards, settle } from "@/lib/payments";
-import { paystackOn, splitFor, initializeCard, chargeBankTransfer, chargeUssd, chargeSavedCard, planFor } from "@/lib/paystack";
+import {
+  paystackOn,
+  splitFor,
+  initializeCard,
+  chargeBankTransfer,
+  chargeUssd,
+  chargeSavedCard,
+  planFor,
+} from "@/lib/paystack";
 
 const schema = z.object({
-  kind: z.enum(["invoice", "donation"]), number: z.string().max(40).optional(), id: z.string().max(80).optional(), k: z.string().max(200).optional(),
-  method: z.enum(["transfer", "ussd", "card", "saved"]), saveCard: z.boolean().optional(), card: z.string().max(200).optional(),
+  kind: z.enum(["invoice", "donation"]),
+  number: z.string().max(40).optional(),
+  id: z.string().max(80).optional(),
+  k: z.string().max(200).optional(),
+  method: z.enum(["transfer", "ussd", "card", "saved"]),
+  saveCard: z.boolean().optional(),
+  card: z.string().max(200).optional(),
 });
 const METHODS_DEFAULT = { transfer: true, ussd: true, card: true };
 
@@ -16,23 +29,47 @@ const METHODS_DEFAULT = { transfer: true, ussd: true, card: true };
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (await limited(req, "paystart", 12, 10 * 60000)) return bad("Too many attempts. Please wait a few minutes.", 429);
-  if (!paystackOn()) return bad("Online payment is not available yet. Please use the bank details on your invoice.", 503);
+  if (!paystackOn())
+    return bad("Online payment is not available yet. Please use the bank details on your invoice.", 503);
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Choose how you would like to pay.");
-  const b = p.data, settings = await getSettings(), methods = { ...METHODS_DEFAULT, ...(settings.payments?.methods || {}) };
+  const b = p.data,
+    settings = await getSettings(),
+    methods = { ...METHODS_DEFAULT, ...(settings.payments?.methods || {}) };
   if (b.method !== "saved" && !methods[b.method]) return bad("That payment option is not available right now.");
   const pay = await resolvePayable(req, b);
   if (pay.error) return bad(pay.error, pay.status);
   if (pay.recurring && b.method !== "card") return bad("Monthly giving is set up with a card.");
 
   const split = pay.kind === "invoice" ? splitFor(pay.division, settings) : splitFor("aid", settings);
-  const metadata = { kind: pay.kind, number: pay.number, custom_fields: [{ display_name: "For", variable_name: "for", value: pay.label }] };
-  const reference = await createAttempt({ kind: pay.kind, targetId: pay.id, number: pay.number, division: pay.division, amountKobo: pay.amountKobo, email: pay.email, method: b.method, recurring: pay.recurring });
+  const metadata = {
+    kind: pay.kind,
+    number: pay.number,
+    custom_fields: [{ display_name: "For", variable_name: "for", value: pay.label }],
+  };
+  const reference = await createAttempt({
+    kind: pay.kind,
+    targetId: pay.id,
+    number: pay.number,
+    division: pay.division,
+    amountKobo: pay.amountKobo,
+    email: pay.email,
+    method: b.method,
+    recurring: pay.recurring,
+  });
   const base = { email: pay.email, amountKobo: pay.amountKobo, reference, metadata, split };
   try {
     if (b.method === "transfer") {
       const t = await chargeBankTransfer({ ...base, minutes: 60 });
-      return json({ reference, method: "transfer", amountKobo: pay.amountKobo, accountNumber: t.accountNumber, accountName: t.accountName, bank: t.bank, expiresAt: t.expiresAt });
+      return json({
+        reference,
+        method: "transfer",
+        amountKobo: pay.amountKobo,
+        accountNumber: t.accountNumber,
+        accountName: t.accountName,
+        bank: t.bank,
+        expiresAt: t.expiresAt,
+      });
     }
     if (b.method === "ussd") {
       const u = await chargeUssd(base);
@@ -47,13 +84,20 @@ export async function POST(req) {
       return json({ reference, method: "saved", status: d.status === "success" ? "success" : d.status || "pending" });
     }
     // card: Paystack popup. Remember the customer's choice to save the card (signed-in customers only).
-    if (b.saveCard && pay.signedInEmail) await db().collection("paymentAttempts").doc(reference).update({ saveCard: true });
+    if (b.saveCard && pay.signedInEmail)
+      await db().collection("paymentAttempts").doc(reference).update({ saveCard: true });
     const plan = pay.recurring ? await planFor(pay.amountKobo, pay.recurring) : null;
     const c = await initializeCard({ ...base, plan, channels: ["card"] });
     return json({ reference, method: "card", accessCode: c.accessCode });
   } catch (e) {
-    await db().collection("paymentAttempts").doc(reference).update({ status: "failed", error: String(e.message).slice(0, 200) });
-    const msg = /transfer|bank_transfer/i.test(e.message) && b.method === "transfer" ? "Pay with transfer is not switched on for this account yet. Please choose another option." : "Could not start the payment. Please try again or choose another option.";
+    await db()
+      .collection("paymentAttempts")
+      .doc(reference)
+      .update({ status: "failed", error: String(e.message).slice(0, 200) });
+    const msg =
+      /transfer|bank_transfer/i.test(e.message) && b.method === "transfer"
+        ? "Pay with transfer is not switched on for this account yet. Please choose another option."
+        : "Could not start the payment. Please try again or choose another option.";
     return bad(msg, 502);
   }
 }

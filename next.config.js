@@ -22,8 +22,12 @@ const csp = [
   "font-src 'self' data:",
   `connect-src 'self' ${google} ${paystack}`,
   `frame-src 'self' ${paystack} https://*.firebaseapp.com https://accounts.google.com`,
-  "worker-src 'self'", "manifest-src 'self'", "object-src 'none'",
-  "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
   "report-uri /api/csp-report",
 ].join("; ");
 const noStore = [{ key: "Cache-Control", value: "no-store, max-age=0" }];
@@ -37,9 +41,20 @@ const nextConfig = {
     return [
       { source: "/:path*", headers: [...secure, { key: "Content-Security-Policy-Report-Only", value: csp }] },
       // service workers must be re-checked on every visit so fixes reach installed apps quickly
-      ...["/admin-sw.js", "/sw.js"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "no-cache" }] })),
+      ...["/admin-sw.js", "/sw.js"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      })),
       // pages and APIs that show personal or financial information must never be stored by browsers or proxies
-      ...["/admin/:path*", "/api/:path*", "/account/:path*", "/track/:path*", "/invoice/:path*", "/quote/:path*", "/unsubscribe"].map((source) => ({ source, headers: noStore })),
+      ...[
+        "/admin/:path*",
+        "/api/:path*",
+        "/account/:path*",
+        "/track/:path*",
+        "/invoice/:path*",
+        "/quote/:path*",
+        "/unsubscribe",
+      ].map((source) => ({ source, headers: noStore })),
     ];
   },
 };

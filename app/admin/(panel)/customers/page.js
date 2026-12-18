@@ -10,9 +10,25 @@ export default async function Customers() {
   const s = await db().collection("customers").limit(500).get();
   const rows = s.docs.map(snap).sort((a, b) => (b.lastRequestAt || 0) - (a.lastRequestAt || 0));
   const columns = [
-    { key: "name", label: "Customer", render: (c) => <span>{c.name || "–"}<span className="block text-xs text-muted">{c.organisation || ""}</span></span> },
-    { key: "email", label: "Email", render: (c) => c.email || "–" }, { key: "phone", label: "Phone" }, { key: "city", label: "City" },
+    {
+      key: "name",
+      label: "Customer",
+      render: (c) => (
+        <span>
+          {c.name || "–"}
+          <span className="block text-xs text-muted">{c.organisation || ""}</span>
+        </span>
+      ),
+    },
+    { key: "email", label: "Email", render: (c) => c.email || "–" },
+    { key: "phone", label: "Phone" },
+    { key: "city", label: "City" },
     { key: "lastRequestAt", label: "Last request", render: (c) => (c.lastRequestAt ? fmtDate(c.lastRequestAt) : "–") },
   ];
-  return (<div className="space-y-5"><h1 className="!text-3xl">Customers</h1><DataTable columns={columns} rows={rows} /></div>);
+  return (
+    <div className="space-y-5">
+      <h1 className="!text-3xl">Customers</h1>
+      <DataTable columns={columns} rows={rows} />
+    </div>
+  );
 }

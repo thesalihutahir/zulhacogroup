@@ -13,13 +13,18 @@ export const WIDTHS = [640, 1200];
 async function* walk(dir) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
-    if (e.isDirectory()) { if (p !== OUT) yield* walk(p); }
-    else if (e.name.endsWith(".webp")) yield p;
+    if (e.isDirectory()) {
+      if (p !== OUT) yield* walk(p);
+    } else if (e.name.endsWith(".webp")) yield p;
   }
 }
 
 let sharp = null;
-try { sharp = (await import("sharp")).default; } catch { console.warn("image-sizes: sharp not available, copying originals instead"); }
+try {
+  sharp = (await import("sharp")).default;
+} catch {
+  console.warn("image-sizes: sharp not available, copying originals instead");
+}
 
 let made = 0;
 for await (const src of walk(ROOT)) {
@@ -27,7 +32,9 @@ for await (const src of walk(ROOT)) {
   const srcTime = (await stat(src)).mtimeMs;
   for (const w of WIDTHS) {
     const out = join(OUT, `${rel}-${w}.webp`);
-    try { if ((await stat(out)).mtimeMs >= srcTime) continue; } catch {}
+    try {
+      if ((await stat(out)).mtimeMs >= srcTime) continue;
+    } catch {}
     await mkdir(dirname(out), { recursive: true });
     if (sharp) await sharp(src).resize({ width: w, withoutEnlargement: true }).webp({ quality: 74 }).toFile(out);
     else await copyFile(src, out);

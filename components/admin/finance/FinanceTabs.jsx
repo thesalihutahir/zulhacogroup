@@ -6,5 +6,12 @@ import { Tabs } from "@/components/ui/nav";
 export default function FinanceTabs({ tabs, current }) {
   const router = useRouter();
   if (tabs.length < 2) return null;
-  return <Tabs tabs={tabs} value={current} onChange={(id) => router.push(id === "overview" ? "/admin/finance" : `/admin/finance?view=${id}`)} className="print:hidden" />;
+  return (
+    <Tabs
+      tabs={tabs}
+      value={current}
+      onChange={(id) => router.push(id === "overview" ? "/admin/finance" : `/admin/finance?view=${id}`)}
+      className="print:hidden"
+    />
+  );
 }

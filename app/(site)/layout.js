@@ -4,4 +4,6 @@ import PublicShell from "@/components/shell/PublicShell";
 // so header, footer and contact details follow settings changes even when nothing triggers a refresh.
 export const revalidate = 300;
 
-export default function SiteLayout({ children }) { return <PublicShell>{children}</PublicShell>; }
+export default function SiteLayout({ children }) {
+  return <PublicShell>{children}</PublicShell>;
+}

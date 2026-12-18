@@ -11,16 +11,33 @@ export default async function System() {
   const [data, cfg] = [await loadDashData(me, "system"), configStatus()];
   return (
     <div className="space-y-6">
-      <div><h1 className="!text-3xl">System health</h1><p className="text-muted">Background jobs, email delivery, uploads and which services are configured. Values of keys are never shown.</p></div>
+      <div>
+        <h1 className="!text-3xl">System health</h1>
+        <p className="text-muted">
+          Background jobs, email delivery, uploads and which services are configured. Values of keys are never shown.
+        </p>
+      </div>
       <SystemDash data={data} />
       <section className="rounded-3xl bg-card p-5 ring-1 ring-line sm:p-6">
         <h2 className="mb-3 !text-xl">Configuration</h2>
-        <ul className="divide-y divide-line">{cfg.map((c) => (
-          <li key={c.id} className="flex items-center gap-3 py-3">
-            <Icon name={c.ok ? "success" : c.need ? "error" : "info"} size={20} className={c.ok ? "text-success-fg" : c.need ? "text-danger-fg" : "text-muted"} />
-            <span className="flex-1">{c.label}{c.note && <span className="ml-2 text-sm text-muted">{c.note}</span>}</span>
-            <Badge tone={c.ok ? "success" : c.need ? "danger" : "neutral"}>{c.ok ? "Set" : c.need ? "Missing" : "Not set"}</Badge>
-          </li>))}</ul>
+        <ul className="divide-y divide-line">
+          {cfg.map((c) => (
+            <li key={c.id} className="flex items-center gap-3 py-3">
+              <Icon
+                name={c.ok ? "success" : c.need ? "error" : "info"}
+                size={20}
+                className={c.ok ? "text-success-fg" : c.need ? "text-danger-fg" : "text-muted"}
+              />
+              <span className="flex-1">
+                {c.label}
+                {c.note && <span className="ml-2 text-sm text-muted">{c.note}</span>}
+              </span>
+              <Badge tone={c.ok ? "success" : c.need ? "danger" : "neutral"}>
+                {c.ok ? "Set" : c.need ? "Missing" : "Not set"}
+              </Badge>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

@@ -7,12 +7,23 @@ import { getFirestore } from "firebase-admin/firestore";
 import { mkdirSync, writeFileSync, appendFileSync, existsSync, readFileSync } from "fs";
 
 const raw = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
-initializeApp({ credential: raw ? cert(JSON.parse(raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString())) : applicationDefault() });
-const db = getFirestore(), dir = `backups/${new Date().toISOString().slice(0, 10)}`;
+initializeApp({
+  credential: raw
+    ? cert(JSON.parse(raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString()))
+    : applicationDefault(),
+});
+const db = getFirestore(),
+  dir = `backups/${new Date().toISOString().slice(0, 10)}`;
 mkdirSync(dir, { recursive: true });
-if (!existsSync(".gitignore") || !readFileSync(".gitignore", "utf8").includes("backups/")) appendFileSync(".gitignore", "\nbackups/\n");
+if (!existsSync(".gitignore") || !readFileSync(".gitignore", "utf8").includes("backups/"))
+  appendFileSync(".gitignore", "\nbackups/\n");
 
-const plain = (v) => JSON.parse(JSON.stringify(v, (k, x) => (x && typeof x === "object" && typeof x.toDate === "function" ? x.toDate().toISOString() : x)));
+const plain = (v) =>
+  JSON.parse(
+    JSON.stringify(v, (k, x) =>
+      x && typeof x === "object" && typeof x.toDate === "function" ? x.toDate().toISOString() : x
+    )
+  );
 async function dump(col, path) {
   const rows = [];
   for (const d of (await col.get()).docs) {

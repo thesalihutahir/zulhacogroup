@@ -7,7 +7,8 @@ installFakeGoogle();
 const { overLimit } = await import("../../lib/rate-limit.js");
 
 test("the shared limit counts across calls and resets in the next window", async () => {
-  const t0 = Date.parse("2026-12-18T10:00:00Z"), w = 10 * 60000;
+  const t0 = Date.parse("2026-12-18T10:00:00Z"),
+    w = 10 * 60000;
   const results = [];
   for (let i = 0; i < 4; i++) results.push(await overLimit("session:1.2.3.4", 3, w, t0 + i));
   assert.deepEqual(results, [false, false, false, true]);

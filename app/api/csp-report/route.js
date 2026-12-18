@@ -8,7 +8,14 @@ export async function POST(req) {
   try {
     const text = (await req.text()).slice(0, 8000);
     const r = JSON.parse(text)?.["csp-report"] || {};
-    console.warn("csp-violation", JSON.stringify({ page: String(r["document-uri"] || "").split("?")[0], directive: r["effective-directive"] || r["violated-directive"], blocked: String(r["blocked-uri"] || "").split("?")[0] }));
+    console.warn(
+      "csp-violation",
+      JSON.stringify({
+        page: String(r["document-uri"] || "").split("?")[0],
+        directive: r["effective-directive"] || r["violated-directive"],
+        blocked: String(r["blocked-uri"] || "").split("?")[0],
+      })
+    );
   } catch {}
   return new NextResponse(null, { status: 204 });
 }

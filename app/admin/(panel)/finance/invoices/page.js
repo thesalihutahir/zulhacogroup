@@ -13,6 +13,27 @@ export default async function Invoices() {
   const staff = await requireStaff("invoices:view");
   if (!moduleOn(await getSettings(), "finance")) redirect("/admin");
   const vis = visibleDivisions(staff, "invoices:view");
-  const rows = (await db().collection("invoices").orderBy("createdAt", "desc").limit(500).get()).docs.map(snap).filter((i) => !vis || vis.includes(i.division)).map((i) => ({ id: i.id, number: i.number, ref: i.ref, customer: i.customer?.name || "", divisionLabel: i.divisionLabel, total: i.total, owed: outstandingMinor(i) / 100, dueDate: i.dueDate || "", status: i.status }));
-  return (<div className="space-y-5"><div><h1 className="!text-3xl">Invoices</h1><p className="text-muted">Everything you have billed, and what is still owed.</p></div><InvoicesView rows={rows} /></div>);
+  const rows = (await db().collection("invoices").orderBy("createdAt", "desc").limit(500).get()).docs
+    .map(snap)
+    .filter((i) => !vis || vis.includes(i.division))
+    .map((i) => ({
+      id: i.id,
+      number: i.number,
+      ref: i.ref,
+      customer: i.customer?.name || "",
+      divisionLabel: i.divisionLabel,
+      total: i.total,
+      owed: outstandingMinor(i) / 100,
+      dueDate: i.dueDate || "",
+      status: i.status,
+    }));
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="!text-3xl">Invoices</h1>
+        <p className="text-muted">Everything you have billed, and what is still owed.</p>
+      </div>
+      <InvoicesView rows={rows} />
+    </div>
+  );
 }

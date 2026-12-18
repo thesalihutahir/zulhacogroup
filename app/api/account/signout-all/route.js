@@ -10,7 +10,10 @@ export async function POST() {
   const email = await customerEmail();
   if (!email) return bad("Not signed in", 401);
   // +1 s: session times are whole seconds, so a session issued in this same second is also ended
-  await db().collection("customers").doc(customerId(email)).set({ sessionsValidFrom: Date.now() + 1000, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  await db()
+    .collection("customers")
+    .doc(customerId(email))
+    .set({ sessionsValidFrom: Date.now() + 1000, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   (await cookies()).delete(COOKIE);
   return json({ ok: true });
 }
