@@ -143,7 +143,7 @@ export default function FinanceOverview({ data, preset, division, divisions, per
     <div className="space-y-5">
       <style>{VIZ_CSS}</style>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div><h1 className="!text-3xl">Finance</h1><p className="text-muted">{periodLabel}. Figures come from the ledger; balances include bank, cash and Paystack.</p></div>
+        <div><p className="text-lg font-medium">{periodLabel}</p><p className="text-muted">Figures come from the ledger; balances include bank, cash and Paystack.</p></div>
         <div className="flex flex-wrap items-center gap-2">
           <nav aria-label="Period" className="inline-flex rounded-full bg-panel p-1">{PRESETS.map(([id, l]) => <Link key={id} href={q(id, division)} aria-current={preset === id ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-sm font-medium no-underline transition ${preset === id ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"}`}>{l}</Link>)}</nav>
           {divisions.length > 1 && (

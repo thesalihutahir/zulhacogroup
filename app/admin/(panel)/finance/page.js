@@ -11,21 +11,41 @@ import { currentMonth, monthBounds } from "@/lib/core/metrics.js";
 import { financeOverview, periodFor, cashEffect } from "@/lib/core/finance-overview.js";
 import { fmtDate } from "@/lib/format";
 import FinanceOverview from "@/components/admin/finance/FinanceOverview";
+import FinanceTabs from "@/components/admin/finance/FinanceTabs";
+import Statements from "@/components/admin/finance/Statements";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Finance" };
 const PRESETS = ["month", "quarter", "half", "year"];
 const label = (m) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
+const STATEMENTS = ["pl", "tb", "bs"];
+
+/** One Finance page: the overview first, then the statements as tabs (one place for money, not two). */
 export default async function Finance({ searchParams }) {
   const me = await requireStaff(null);
   if (!moduleOn(await getSettings(), "finance")) redirect("/admin");
+  const q = await searchParams;
+  const canStatements = can(me, "finance:reports_view"), groupStatements = canStatements && visibleDivisions(me, "finance:reports_view") === null;
+  const canOverview = canStatements || visibleDivisions(me, "finance:ledger_view") === null || (visibleDivisions(me, "finance:ledger_view") || []).length > 0;
+  if (!canOverview) redirect("/admin?denied=1");
+  let view = STATEMENTS.includes(q?.view) && canStatements ? q.view : "overview";
+  if (view === "bs" && !groupStatements) view = "pl";
+  const tabs = [{ id: "overview", label: "Overview" }, ...(canStatements ? [{ id: "pl", label: "Profit and loss" }, { id: "tb", label: "Trial balance" }] : []), ...(groupStatements ? [{ id: "bs", label: "Balance sheet" }] : [])];
+  return (
+    <div className="space-y-5">
+      <div className="space-y-4 print:hidden"><h1 className="!text-3xl">Finance</h1><FinanceTabs tabs={tabs} current={view} /></div>
+      {view === "overview" ? await Overview({ me, q }) : await Statements({ staff: me, q, view })}
+    </div>
+  );
+}
+
+async function Overview({ me, q }) {
   // Group-wide for the CEO/CFO; division finance staff see only their divisions.
   const wide = (can(me, "finance:reports_view") && visibleDivisions(me, "finance:reports_view") === null) || visibleDivisions(me, "finance:ledger_view") === null;
   const vis = wide ? null : visibleDivisions(me, "finance:ledger_view") || [];
   if (!wide && !vis.length) redirect("/admin?denied=1");
 
-  const q = await searchParams;
   const preset = PRESETS.includes(q?.p) ? q.p : "month";
   const options = wide ? [{ value: "", label: "Whole group" }, ...DIVS.map((d) => ({ value: d.slug, label: d.name })), { value: "group", label: "Head office" }] : vis.map((s) => ({ value: s, label: DIVS.find((d) => d.slug === s)?.name || s }));
   const division = options.some((o) => o.value === q?.d) ? q.d || null : wide ? null : vis[0];

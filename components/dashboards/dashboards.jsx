@@ -55,14 +55,14 @@ export function GroupDash({ data }) {
         <Stat label="Active orders" value={orders.filter(isActiveOrder).length} icon="box" href="/admin/orders" />
         <Stat label="Awaiting approval" value={pendingQuotes(quotes).length} tone={pendingQuotes(quotes).length ? "warning" : ""} icon="quote" />
         <Stat label="Receivables" value={receivables(orders)} format="naira" icon="wallet" />
-        <Stat label="Revenue, last 30 days" value={revTotal} format="naira" icon="chart" />
+        <Stat label="Cash received, last 30 days" value={revTotal} format="naira" icon="chart" hint="Payments recorded; invoiced income is on Finance" href="/admin/finance" />
         <Stat label="Avg first response" value={sla.avgFirstResponse === null ? "–" : `${sla.avgFirstResponse} min`} icon="clock" />
         <Stat label="Donations, last 30 days" value={donated} format="naira" icon="heart" />
       </Grid>
       <div className="grid gap-5 lg:grid-cols-3">
         <Panel title="New requests, last 14 days" className="lg:col-span-2"><Bars data={byDay(requests, (r) => r.createdMs)} /></Panel>
         <Panel title="Open requests by division"><BarList rows={Object.entries(openByDiv).map(([k, v]) => ({ label: DIV[k] || k, value: v }))} /></Panel>
-        <Panel title="Revenue by division (30 days)"><BarList rows={Object.entries(rev).map(([k, v]) => ({ label: DIV[k] || k, value: v }))} format={naira} empty="No payments recorded." /></Panel>
+        <Panel title="Cash received by division (30 days)"><BarList rows={Object.entries(rev).map(([k, v]) => ({ label: DIV[k] || k, value: v }))} format={naira} empty="No payments recorded." /></Panel>
         <Funnel requests={requests} quotes={quotes} />
         <ApprovalList quotes={quotes} limit={Number(s.quoteTier1Limit)} />
         <OverdueList orders={orders} />
@@ -85,7 +85,7 @@ export function FinanceDash({ data }) {
     <div className="space-y-5">
       <Grid>
         <Stat label="Receivables" value={receivables(orders)} format="naira" icon="wallet" />
-        <Stat label="Payments, last 30 days" value={rev30} format="naira" icon="chart" />
+        <Stat label="Cash received, last 30 days" value={rev30} format="naira" icon="chart" />
         <Stat label="Awaiting approval" value={pendingQuotes(quotes).length} icon="quote" tone={pendingQuotes(quotes).length ? "warning" : ""} />
         <Stat label="Donations confirmed" value={sum(donated, (d) => d.amount)} format="naira" icon="heart" hint={`${donated.length} gifts (latest 300)`} />
       </Grid>
