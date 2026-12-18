@@ -38,10 +38,15 @@ export function installFakeGoogle() {
   }
   const docJson = (path, d) => ({ name: `projects/test/databases/(default)/documents/${path}`, fields: d.fields, createTime: now(), updateTime: now() });
 
+  const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, opts = {}) => {
     url = String(url);
     if (url.startsWith("https://www.googleapis.com/service_accounts/v1/jwk/")) return json(200, { keys: [jwk] });
     if (url.startsWith("https://oauth2.googleapis.com/token")) return json(200, { access_token: "tok", expires_in: 3600 });
+    // With FIRESTORE_EMULATOR_HOST set (npm run test:emulator), Firestore calls go to Google's real emulator
+    // instead of this in-memory copy, to check the REST client against Google's own implementation.
+    const emu = process.env.FIRESTORE_EMULATOR_HOST;
+    if (emu && url.startsWith("https://firestore.googleapis.com/")) return realFetch(url.replace("https://firestore.googleapis.com", `http://${emu}`), { ...opts, headers: { ...(opts.headers || {}), Authorization: "Bearer owner" } });
     const m = url.match(/\/documents(.*)$/);
     if (!url.includes("firestore.googleapis.com") || !m) return err(404, `unhandled ${url}`);
     const rest = m[1], body = opts.body ? JSON.parse(opts.body) : null;

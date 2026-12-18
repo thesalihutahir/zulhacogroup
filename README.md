@@ -92,8 +92,14 @@ Every site photo is a placeholder in `public/images/<division>/`. To use a real 
 npm install
 npm test          # about 90 automated checks, no internet or secrets needed (Node 20.6+)
 npm run dev       # http://localhost:3000
+npm run lint      # code checks (Next.js rules)
+npm run format    # tidy the code layout (Prettier); CI does not enforce it
 ```
 The public site shows default content before Firebase is set up. Quote requests, accounts and admin need Firebase. Copy `.env.example` to `.env.local` for local work.
+
+**Automatic checks:** every pull request runs lint, the tests and a production build on GitHub (`.github/workflows/ci.yml`). Merge only when it is green.
+
+**Firestore emulator (optional, unverified):** `npm run test:emulator` runs the money and rate-limit tests against Google's own Firestore emulator instead of the in-memory stand-in. It needs `firebase-tools` and Java 25. In December 2026 it could not be completed in the development container: current emulators need Java 25, and the older emulator that runs on Java 21 stalled on reads inside transactions. Treat a first successful run as new information, not as a known-good baseline.
 
 ## 5. How to test on the live Vercel site (private testing)
 

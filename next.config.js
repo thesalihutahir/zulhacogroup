@@ -30,6 +30,8 @@ const noStore = [{ key: "Cache-Control", value: "no-store, max-age=0" }];
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Lint runs in CI (npm run lint) rather than blocking a deploy.
+  eslint: { ignoreDuringBuilds: true },
   images: { remotePatterns: [{ protocol: "https", hostname: "firebasestorage.googleapis.com" }] },
   async headers() {
     return [
