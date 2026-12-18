@@ -7,7 +7,8 @@ import { post } from "@/lib/api-client";
 import { getAttribution } from "@/lib/attribution";
 import { Button, Icon, Progress } from "@/components/ui/core";
 import { Stepper } from "@/components/ui/nav";
-import { Field, TextInput, Textarea, Select, DatePicker, Checkbox, FileDropzone, fmtISO } from "@/components/ui/forms";
+import { Field, TextInput, Textarea, Select, DatePicker, Checkbox, FileDropzone } from "@/components/ui/forms";
+import { fmtISO } from "@/lib/format";
 import { useToast } from "@/components/ui/feedback";
 import { WorldMark } from "@/components/theme/WorldSync";
 

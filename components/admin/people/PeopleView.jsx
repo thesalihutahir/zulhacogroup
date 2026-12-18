@@ -4,7 +4,7 @@ import { post } from "@/lib/api-client";
 import { Avatar, Badge, Button, EmptyState, Icon } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, DatePicker, SearchInput } from "@/components/ui/forms";
-import { fmtISO } from "@/components/ui/forms";
+import { fmtISO } from "@/lib/format";
 import { useAct } from "../useAct";
 
 const TYPES = [["full-time", "Full-time"], ["part-time", "Part-time"], ["contract", "Contract"], ["intern", "Intern"], ["volunteer", "Volunteer"]].map(([value, label]) => ({ value, label }));

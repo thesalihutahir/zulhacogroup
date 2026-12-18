@@ -2,6 +2,7 @@
 import { forwardRef, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon, Button } from "./core";
 import { Popover } from "./overlay";
+import { fmtISO } from "@/lib/format";
 
 /** Label + control + hint/error. children can be a node or ({id, ...aria}) => node */
 export function Field({ label, hint, error, required, children, className = "" }) {
@@ -115,7 +116,6 @@ export function MultiSelect({ value = [], onChange, options, placeholder = "Sele
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
-export const fmtISO = (v) => { if (!v) return ""; const [y, m, d] = v.split("-").map(Number); return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`; };
 
 function Calendar({ value, onPick, min, max, close }) {
   const today = new Date(), todayISO = iso(today.getFullYear(), today.getMonth(), today.getDate());

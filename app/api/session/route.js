@@ -43,7 +43,7 @@ export async function POST(req) {
     const cookie = await signSession({ uid: decoded.uid, email: decoded.email || null, staff: decoded.staff === true, ...(decoded.staff === true ? { mfa } : {}) }, maxAge);
     (await cookies()).set(COOKIE, cookie, { maxAge, httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
     return json({ ok: true, mfa });
-  } catch (e) { return bad("Sign-in failed", 401); }
+  } catch (e) { console.error("session sign-in", e.message); return bad("Sign-in failed", 401); }
 }
 export async function DELETE() {
   (await cookies()).delete(COOKIE);

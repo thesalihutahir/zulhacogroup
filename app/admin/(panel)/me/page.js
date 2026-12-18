@@ -1,7 +1,7 @@
 import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
 import { roleLabel } from "@/lib/core/roles.js";
-import { fmtISO } from "@/components/ui/forms";
+import { fmtISO } from "@/lib/format";
 import MyProfile from "@/components/admin/people/MyProfile";
 
 export const dynamic = "force-dynamic";
