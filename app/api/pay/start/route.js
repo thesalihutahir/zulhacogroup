@@ -15,7 +15,7 @@ const METHODS_DEFAULT = { transfer: true, ussd: true, card: true };
 /** Start one way of paying. Bank transfer and USSD are shown on our own page; card opens Paystack's secure popup. */
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "paystart", 12, 10 * 60000)) return bad("Too many attempts. Please wait a few minutes.", 429);
+  if (await limited(req, "paystart", 12, 10 * 60000)) return bad("Too many attempts. Please wait a few minutes.", 429);
   if (!paystackOn()) return bad("Online payment is not available yet. Please use the bank details on your invoice.", 503);
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Choose how you would like to pay.");

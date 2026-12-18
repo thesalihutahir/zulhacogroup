@@ -76,7 +76,7 @@ test("request bodies over 1 MB are refused; rate limits bite", async () => {
   assert.equal(await A.readJson(new Request("http://x", { method: "POST", body: JSON.stringify({ a: "x".repeat(1_100_000) }) })), null);
   assert.equal(await A.readJson(new Request("http://x", { method: "POST", body: "{broken" })), null);
   const req = { headers: new Headers({ "x-forwarded-for": "9.9.9.9" }) };
-  for (let i = 0; i < 3; i++) assert.equal(A.limited(req, "t", 3, 60000), false);
-  assert.equal(A.limited(req, "t", 3, 60000), true);
-  assert.equal(A.limited({ headers: new Headers({ "x-forwarded-for": "8.8.8.8" }) }, "t", 3, 60000), false);        // other visitors unaffected
+  for (let i = 0; i < 3; i++) assert.equal(await A.limited(req, "t", 3, 60000), false);
+  assert.equal(await A.limited(req, "t", 3, 60000), true);
+  assert.equal(await A.limited({ headers: new Headers({ "x-forwarded-for": "8.8.8.8" }) }, "t", 3, 60000), false);        // other visitors unaffected
 });

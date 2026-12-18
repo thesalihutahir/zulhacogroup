@@ -4,7 +4,7 @@ import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { DIVISION_CODES, EXPENSE_CATEGORIES } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 
-const schema = z.object({ division: z.string().refine((d) => d in DIVISION_CODES), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), lines: z.record(z.number().min(0).max(1e12)) });
+const schema = z.object({ division: z.string().refine((d) => d in DIVISION_CODES), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), lines: z.record(z.string(), z.number().min(0).max(1e12)) });
 export async function POST(req) {
   const g = await staffGuard("finance:budgets_manage");
   if (g.error) return g.error;

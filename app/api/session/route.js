@@ -11,7 +11,7 @@ import { requiresMfa } from "@/lib/core/totp.js";
 
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "session", 20)) return bad("Too many attempts. Try again shortly.", 429);
+  if (await limited(req, "session", 20)) return bad("Too many attempts. Try again shortly.", 429);
   const body = await readJson(req);
   if (!body?.idToken) return bad("Missing token");
   let mfa = "ok";

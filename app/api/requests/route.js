@@ -19,7 +19,7 @@ const schema = z.object({
   division: z.string().refine((d) => d in DIVISION_CODES),
   serviceSlug: z.string().max(100).optional().nullable(),
   serviceTitle: z.string().max(200).optional().nullable(),
-  answers: z.record(z.string().max(2000)).default({}),
+  answers: z.record(z.string(), z.string().max(2000)).default({}),
   artworkStatus: z.string().max(40).optional().nullable(),
   deadline: z.string().max(40).optional().nullable(),
   delivery: z.enum(["delivery", "collection"]).optional().nullable(),
@@ -35,7 +35,7 @@ const schema = z.object({
 
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "request", 8, 10 * 60000)) return bad("Too many requests. Please try again later.", 429);
+  if (await limited(req, "request", 8, 10 * 60000)) return bad("Too many requests. Please try again later.", 429);
   // Quote requests need a customer account, so every request, quote and order is tied to a verified person.
   // (Walk-in, phone and WhatsApp customers are recorded by staff in the admin instead.)
   const sess = await getSession();

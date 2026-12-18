@@ -8,7 +8,7 @@ import { AID_FUNDS } from "@/lib/constants";
 const schema = z.object({ amount: z.number().min(100).max(50_000_000), name: z.string().max(120).optional(), email: z.string().email(), anonymous: z.boolean().optional(), fund: z.enum(AID_FUNDS).optional(), note: z.string().max(300).optional(), monthly: z.boolean().optional() });
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "donate", 6, 10 * 60000)) return bad("Too many attempts.", 429);
+  if (await limited(req, "donate", 6, 10 * 60000)) return bad("Too many attempts.", 429);
   const s = await getSettings();
   if (!s.donationsEnabled) return bad("Online donations are not open yet.", 403);
   if (!process.env.PAYSTACK_SECRET_KEY) return bad("Payments are not configured.", 503);

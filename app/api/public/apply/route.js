@@ -15,7 +15,7 @@ const schema = z.object({ job: z.string().min(1).max(100), name: z.string().min(
 
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "apply", 4, 30 * 60000)) return bad("Too many applications. Please try again later.", 429);
+  if (await limited(req, "apply", 4, 30 * 60000)) return bad("Too many applications. Please try again later.", 429);
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Please check the form and try again.");
   const b = p.data;

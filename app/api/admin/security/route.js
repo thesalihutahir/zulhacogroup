@@ -13,7 +13,7 @@ export async function POST(req) {
   const g = await staffGuard(null, null, { allowEnroll: true });
   if (g.error) return g.error;
   const me = g.staff, b = await readJson(req);
-  if (limited(req, "security", 20, 10 * 60000)) return bad("Too many attempts. Wait a few minutes.", 429);
+  if (await limited(req, "security", 20, 10 * 60000)) return bad("Too many attempts. Wait a few minutes.", 429);
 
   if (b?.action === "totp.start") {
     const sec = await getSecurity(me.uid);

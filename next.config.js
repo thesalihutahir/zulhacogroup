@@ -7,6 +7,25 @@ const secure = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self)" },
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
+// Content Security Policy, in REPORT-ONLY mode for now: browsers log what it would block (to
+// /api/csp-report, visible in the hosting logs) but block nothing. Once a few weeks of logs show no
+// legitimate violations, rename the header to "Content-Security-Policy" to enforce it (README §5).
+// Scripts keep 'unsafe-inline' because the theme script, JSON-LD and Next's own bootstrap are inline;
+// nonces would force every page to render per request and lose caching.
+const paystack = "https://*.paystack.co https://*.paystack.com";
+const google = "https://*.googleapis.com https://*.firebaseapp.com https://*.google.com https://apis.google.com";
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' https://js.paystack.co https://apis.google.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com https://*.googleusercontent.com https://*.paystack.co https://*.paystack.com",
+  "font-src 'self' data:",
+  `connect-src 'self' ${google} ${paystack}`,
+  `frame-src 'self' ${paystack} https://*.firebaseapp.com https://accounts.google.com`,
+  "worker-src 'self'", "manifest-src 'self'", "object-src 'none'",
+  "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  "report-uri /api/csp-report",
+].join("; ");
 const noStore = [{ key: "Cache-Control", value: "no-store, max-age=0" }];
 const nextConfig = {
   reactStrictMode: true,
@@ -14,7 +33,7 @@ const nextConfig = {
   images: { remotePatterns: [{ protocol: "https", hostname: "firebasestorage.googleapis.com" }] },
   async headers() {
     return [
-      { source: "/:path*", headers: secure },
+      { source: "/:path*", headers: [...secure, { key: "Content-Security-Policy-Report-Only", value: csp }] },
       // service workers must be re-checked on every visit so fixes reach installed apps quickly
       ...["/admin-sw.js", "/sw.js"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "no-cache" }] })),
       // pages and APIs that show personal or financial information must never be stored by browsers or proxies

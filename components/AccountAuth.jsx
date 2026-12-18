@@ -145,6 +145,17 @@ export function AccountVerify() {
   );
 }
 
+/** Ends every session of this account, on this device and any other (a lost phone, a shared computer). */
+export function SignOutEverywhere() {
+  const router = useRouter(), toast = useToast(), [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true);
+    try { const r = await fetch("/api/account/signout-all", { method: "POST" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Could not sign out."); try { await signOut(fbAuth()); } catch {} router.replace("/account/login"); router.refresh(); }
+    catch (e) { toast.error(e.message); setBusy(false); }
+  }
+  return <Button variant="outline" size="sm" icon="logout" loading={busy} onClick={go}>Sign out on all devices</Button>;
+}
+
 export function SignOutButton({ to = "/" }) {
   const router = useRouter();
   return <Button variant="outline" size="sm" icon="logout" onClick={async () => { await fetch("/api/session", { method: "DELETE" }); try { await signOut(fbAuth()); } catch {} router.replace(to); router.refresh(); }}>Sign out</Button>;

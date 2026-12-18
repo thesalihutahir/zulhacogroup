@@ -9,7 +9,7 @@ import { esc } from "@/lib/format";
 // Customers ask for their data to be erased. A person reviews it (some records, like invoices, must be kept by law).
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "erase", 3, 60 * 60000)) return bad("Too many requests.", 429);
+  if (await limited(req, "erase", 3, 60 * 60000)) return bad("Too many requests.", 429);
   const s = await getSession();
   if (!s || s.staff === true || !s.email) return bad("Not signed in", 401);
   const email = s.email.toLowerCase(), open = await db().collection("privacyRequests").where("email", "==", email).limit(10).get();
