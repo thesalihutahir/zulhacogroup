@@ -1,5 +1,4 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { confirmInvoicePayment } from "@/lib/finance";
 import { handleTransferEvent } from "@/lib/payroll";
 import { settle, getAttempt, refundProcessed } from "@/lib/payments";
 import { notifyCapability } from "@/lib/notify";
@@ -55,16 +54,6 @@ async function chargeSuccess(d) {
   const ref = String(d.reference || "");
   const r = await settle(ref, d, "webhook");
   if (r !== "unknown") return;
-  // Payments started before this version (one-step redirect).
-  if (ref.startsWith("ZGI-")) { await confirmInvoicePayment(ref, d.amount, d.channel); return; }
-  const legacy = await db().collection("donations").doc(ref).get();
-  if (legacy.exists) {
-    if (Math.round(legacy.data().amount * 100) !== d.amount) { await legacy.ref.update({ status: "amount_mismatch" }); return; }
-    if (legacy.data().status === "success") return;
-    await legacy.ref.update({ status: "success", paidAt: FieldValue.serverTimestamp(), channel: d.channel || null });
-    await postJournal({ id: `donation-${ref}`, memo: `Donation ${ref}`, source: { type: "donation", id: ref, ref }, lines: donationReceived({ amount: d.amount }), by: "Paystack" });
-    return;
-  }
   // A monthly donation renewing: Paystack creates the reference, so record it as a new donation.
   if (d.plan?.plan_code || d.subscription) {
     const id = `ZGR-${ref}`, ex = await db().collection("donations").doc(id).get();

@@ -6,7 +6,7 @@ import { installFakeGoogle } from "./fake-firestore.mjs";
 const fake = installFakeGoogle();
 const { db, snap } = await import("../../lib/firebase-admin.js");
 const { postJournal, reverseJournal, loadBalances } = await import("../../lib/ledger.js");
-const { issueInvoice, recordPayment, confirmInvoicePayment, nextNumber } = await import("../../lib/finance.js");
+const { issueInvoice, recordPayment, nextNumber } = await import("../../lib/finance.js");
 const P = await import("../../lib/payroll.js");
 const M = await import("../../lib/mfa.js");
 const N = await import("../../lib/notify.js");
@@ -61,16 +61,42 @@ test("invoice to payment: balances, statuses and over-payment protection", async
   const t = await tb(); assert.equal(t.debit, t.credit);
 });
 
-test("online invoice payments: wrong amount refused, right amount applied once", async () => {
+test("payments recorded at the same moment are both kept, and can never overpay together", async () => {
   await db().collection("orders").doc("o2").set({ ref: "ZG-PR-2026-0002", requestId: "r2", division: "prints", divisionLabel: "Zulhaco Prints", total: 3000, paid: 0, customer: { name: "Bola" }, customerEmail: "b@x.com", quoteId: "q2" });
   const order = snap(await db().collection("orders").doc("o2").get());
   const inv = await issueInvoice({ staff, order, kind: "custom", items: [{ description: "Banner", qty: 1, unitPrice: 3000 }] });
-  await db().collection("invoicePayments").doc("ZGI-1").set({ reference: "ZGI-1", invoiceId: inv.id, orderId: "o2", amount: 3000, status: "pending" });
-  assert.equal(await confirmInvoicePayment("ZGI-1", 299999, "card"), "mismatch");
-  assert.equal(await confirmInvoicePayment("ZGI-1", 300000, "card"), "ok");
-  assert.equal(await confirmInvoicePayment("ZGI-1", 300000, "card"), "duplicate");
-  assert.equal(snap(await db().collection("invoices").doc(inv.id).get()).status, "paid");
-  assert.equal(await bal("1020", "prints"), 300000);
+  const pay = (amount) => recordPayment({ staff, orderId: "o2", invoiceId: inv.id, amount, method: "cash" });
+  // two cashiers record ₦1,000.10 and ₦999.95 at the same time: both land, nothing is lost, no float drift
+  await Promise.all([pay(1000.1), pay(999.95)]);
+  let i2 = snap(await db().collection("invoices").doc(inv.id).get());
+  assert.equal(i2.paid, 2000.05); assert.equal(i2.status, "part_paid");
+  assert.equal(snap(await db().collection("orders").doc("o2").get()).paid, 2000.05);
+  // two payments that would each fit, but not together: exactly one succeeds
+  const r = await Promise.allSettled([pay(999.95), pay(999.95)]);
+  assert.equal(r.filter((x) => x.status === "fulfilled").length, 1);
+  i2 = snap(await db().collection("invoices").doc(inv.id).get());
+  assert.equal(i2.paid, 3000); assert.equal(i2.status, "paid");
+  // the same online payment id twice is refused as a duplicate, and nothing is posted
+  await db().collection("orders").doc("o2").update({ total: 6000 });
+  const inv2 = await issueInvoice({ staff, order, kind: "custom", items: [{ description: "Stand", qty: 1, unitPrice: 3000 }] });
+  await recordPayment({ staff, orderId: "o2", invoiceId: inv2.id, amount: 100, method: "paystack", paymentId: "ps-X" });
+  await assert.rejects(recordPayment({ staff, orderId: "o2", invoiceId: inv2.id, amount: 100, method: "paystack", paymentId: "ps-X" }), (e) => e.code === "duplicate");
+  assert.equal(snap(await db().collection("invoices").doc(inv2.id).get()).paid, 100);
+  const t = await tb(); assert.equal(t.debit, t.credit);
+});
+
+test("an online payment interrupted after it was applied is finished, not doubled, on the next check", async () => {
+  const Pay = await import("../../lib/payments.js");
+  await db().collection("orders").doc("o3").set({ ref: "ZG-PR-2026-0003", requestId: "r3", division: "prints", divisionLabel: "Zulhaco Prints", total: 5000, paid: 0, customer: { name: "Chi" }, customerEmail: "c@x.com", quoteId: "q3" });
+  const order = snap(await db().collection("orders").doc("o3").get());
+  const inv = await issueInvoice({ staff, order, kind: "custom", items: [{ description: "Cards", qty: 1, unitPrice: 5000 }] });
+  const ref = await Pay.createAttempt({ kind: "invoice", targetId: inv.id, number: inv.number, division: "prints", amountKobo: 500000, email: "c@x.com", method: "card" });
+  // simulate a crash: the payment was recorded but the attempt was never marked
+  await recordPayment({ staff: { name: "Paystack" }, orderId: "o3", invoiceId: inv.id, amount: 5000, method: "paystack", reference: ref, paymentId: `ps-${ref}` });
+  assert.equal((await Pay.getAttempt(ref)).status, "pending");
+  assert.equal(await Pay.settle(ref, { status: "success", amount: 500000, currency: "NGN" }), "duplicate");
+  assert.equal((await Pay.getAttempt(ref)).status, "success");
+  assert.equal(snap(await db().collection("invoices").doc(inv.id).get()).paid, 5000);
 });
 
 test("document numbers count up", async () => { assert.equal(await nextNumber("CN"), `CN-${new Date().getUTCFullYear()}-0001`); assert.match(await nextNumber("CN"), /-0002$/); });
@@ -198,4 +224,15 @@ test("idempotency: the same key gets the first answer and the action runs once",
   assert.equal(runs, 1); assert.deepEqual(a, b);
   await h(new Request("http://x/api/admin/requests/new", { method: "POST", headers: { "Idempotency-Key": "zzzzzz999999" }, body: "{}" }));
   assert.equal(runs, 2);
+  // two copies of the same action arriving together: it runs once, the other is told it is in progress or replayed
+  let slow = 0;
+  const hs = idempotent(async () => { slow++; await new Promise((r) => setTimeout(r, 30)); return new Response("{\"ok\":true}", { status: 200 }); }, "test");
+  const mk = () => new Request("http://x/api/admin/payments", { method: "POST", headers: { "Idempotency-Key": "same-key-123" }, body: "{}" });
+  const [r1, r2] = await Promise.all([hs(mk()), hs(mk())]);
+  assert.equal(slow, 1); assert.deepEqual([r1.status, r2.status].sort(), [200, 409]);
+  // a failure releases the key so the same action can be retried
+  let fails = 0;
+  const hf = idempotent(async () => { fails++; return new Response("{}", { status: fails === 1 ? 500 : 200 }); }, "test");
+  const mf = () => new Request("http://x/api/admin/payments", { method: "POST", headers: { "Idempotency-Key": "retry-key-123" }, body: "{}" });
+  assert.equal((await hf(mf())).status, 500); assert.equal((await hf(mf())).status, 200); assert.equal(fails, 2);
 });

@@ -8,7 +8,8 @@ export function installFakeGoogle() {
   // keys Google would use to sign Firebase sign-in tokens
   const idPair = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }), jwk = { ...idPair.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" };
   const docs = new Map(); // "coll/id[/sub/id]" -> { fields }
-  const calls = { commits: 0, queries: 0, gets: 0 };
+  const calls = { commits: 0, queries: 0, gets: 0, aborts: 0 };
+  const versions = new Map(), txReads = new Map(); let clock = 0, txSeq = 0;
   const now = () => new Date().toISOString();
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   const err = (status, message) => json(status, { error: { code: status, message } });
@@ -44,10 +45,18 @@ export function installFakeGoogle() {
     const m = url.match(/\/documents(.*)$/);
     if (!url.includes("firestore.googleapis.com") || !m) return err(404, `unhandled ${url}`);
     const rest = m[1], body = opts.body ? JSON.parse(opts.body) : null;
-    if (rest.startsWith(":beginTransaction")) return json(200, { transaction: "tx" });
+    // Transactions are optimistic here: a commit is aborted (409) if a document the transaction read has changed since.
+    if (rest.startsWith(":beginTransaction")) { const id = `tx${++txSeq}`; txReads.set(id, new Map()); return json(200, { transaction: id }); }
+    if (rest.startsWith(":rollback")) { txReads.delete(body?.transaction); return json(200, {}); }
     if (rest.startsWith(":commit")) {
-      calls.commits++; const copy = new Map([...docs].map(([k, v]) => [k, JSON.parse(JSON.stringify(v))]));
+      calls.commits++;
+      if (body.transaction) {
+        const reads = txReads.get(body.transaction) || new Map(); txReads.delete(body.transaction);
+        for (const [p, v] of reads) if ((versions.get(p) || 0) !== v) { calls.aborts++; return err(409, "ABORTED: Transaction lock timeout or conflict"); }
+      }
+      const copy = new Map([...docs].map(([k, v]) => [k, JSON.parse(JSON.stringify(v))]));
       for (const w of body.writes) { const e = applyWrite(copy, w); if (e) return e; }
+      for (const w of body.writes) { const p = pathOf(w.delete || w.update.name); versions.set(p, ++clock); }
       docs.clear(); for (const [k, v] of copy) docs.set(k, v); return json(200, { writeResults: body.writes.map(() => ({})) });
     }
     if (rest.includes(":runQuery")) {
@@ -61,6 +70,8 @@ export function installFakeGoogle() {
     }
     const path = decodeURIComponent(rest.replace(/^\//, "").split("?")[0]);
     calls.gets++; const d = docs.get(path);
+    const tq = /[?&]transaction=([^&]+)/.exec(rest); if (tq && txReads.has(decodeURIComponent(tq[1]))) txReads.get(decodeURIComponent(tq[1])).set(path, versions.get(path) || 0);
+    if (globalThis.__beforeTxRead && tq) await globalThis.__beforeTxRead(path);
     return d ? json(200, docJson(path, d)) : err(404, "NOT_FOUND");
   };
   return { docs, calls, idPrivateKey: idPair.privateKey, reset: () => docs.clear() };
