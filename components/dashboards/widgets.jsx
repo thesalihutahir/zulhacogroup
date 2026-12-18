@@ -8,7 +8,7 @@ export const Panel = ({ title, action, children, className = "" }) => (
 );
 export function Stat({ label, value, format = "number", hint, tone = "", href, icon }) {
   const body = (
-    <div className={`reveal flex h-full flex-col justify-between gap-3 rounded-3xl p-5 shadow-sm ring-1 ring-line transition ${tone === "danger" ? "bg-danger-bg text-danger-fg" : tone === "warning" ? "bg-warning-bg text-warning-fg" : "bg-card"} ${href ? "hover:-translate-y-0.5 hover:shadow-md" : ""}`}>
+    <div className={`flex h-full flex-col justify-between gap-3 rounded-3xl p-5 shadow-sm ring-1 ring-line transition ${tone === "danger" ? "bg-danger-bg text-danger-fg" : tone === "warning" ? "bg-warning-bg text-warning-fg" : "bg-card"} ${href ? "hover:-translate-y-0.5 hover:shadow-md" : ""}`}>
       <div className="flex items-center justify-between"><p className="text-sm opacity-80">{label}</p>{icon && <Icon name={icon} size={18} className="opacity-70" />}</div>
       <p className="text-3xl sm:text-4xl">{typeof value === "number" ? <CountUp value={value} format={format} /> : value ?? "–"}</p>
       {hint && <p className="text-xs opacity-75">{hint}</p>}
