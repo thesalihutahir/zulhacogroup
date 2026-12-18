@@ -19,7 +19,7 @@ export default function PrintsHome({ d, services, work }) {
           <p className="hero-in hero-in-3 mb-8 max-w-md text-lg text-muted">{d.summary}</p>
           <div className="hero-in hero-in-4 flex flex-col gap-3 sm:flex-row"><Button href="/request-quote?division=prints" size="lg" icon="arrow" className="!rounded-[var(--r-btn)]">Request a Quote</Button><Button href="#services" size="lg" variant="outline" className="!rounded-[var(--r-btn)]">See services</Button></div>
         </div>
-        <div className="hero-in hero-in-3"><div className="crop-marks"><WorldImage name="prints-hero" alt="" ratio="aspect-[5/4]" className="r-card" priority /></div>
+        <div className="hero-in hero-in-3"><div className="crop-marks"><WorldImage name="prints-hero" alt="" ratio="aspect-[5/4]" className="r-card" priority sizes="(min-width: 768px) 50vw, 100vw" /></div>
           <div className="mt-5 grid grid-cols-4 overflow-hidden r-card" aria-hidden="true">{["bg-deep", "bg-primary", "bg-accent", "bg-soft"].map((c) => <span key={c} className={`h-3 ${c}`} />)}</div></div>
       </div></section>
 

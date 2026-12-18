@@ -15,7 +15,7 @@ export default function AidHome({ d, settings }) {
           <div className="grid items-center gap-8 p-6 sm:p-10 md:grid-cols-2 lg:p-14">
             <div><h1 className="mb-4 !text-[clamp(2.3rem,7vw,4rem)]">Education. Community. Care.</h1><p className="mb-8 max-w-md text-lg text-muted">{d.summary}</p>
               <div className="flex flex-col gap-3 sm:flex-row">{settings.donationsEnabled && <Button href="/donate" size="lg" icon="heart" className="!rounded-[var(--r-btn)]">Donate</Button>}<Button href="/request-quote?division=aid&type=Partnership" size="lg" variant={settings.donationsEnabled ? "outline" : "primary"} className="!rounded-[var(--r-btn)]">Get involved</Button></div></div>
-            <WorldImage name="aid-hero" alt="" ratio="aspect-[4/3]" className="rounded-[var(--r-card)]" priority />
+            <WorldImage name="aid-hero" alt="" ratio="aspect-[4/3]" className="rounded-[var(--r-card)]" priority sizes="(min-width: 768px) 50vw, 100vw" />
           </div>
         </div>
       </div></section>

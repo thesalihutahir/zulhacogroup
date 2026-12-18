@@ -5,7 +5,7 @@ import { SCHEMAS } from "@/lib/schema";
 import { slugify } from "@/lib/format";
 import { DIVISION_CODES } from "@/lib/constants";
 import { audit } from "@/lib/audit";
-import { forget } from "@/lib/memo";
+import { refreshPublicSite } from "@/lib/site-cache";
 
 function clean(schema, data) {
   const out = {};
@@ -37,7 +37,7 @@ export async function POST(req, { params }) {
     if (!d.exists) return bad("Not found", 404);
     if (!can(staff, "content:publish", d.data().division)) return bad("You cannot delete published content", 403);
     await d.ref.delete();
-    forget("content:"); await audit(staff, `content.delete`, { type, id: d.id });
+    refreshPublicSite(); await audit(staff, `content.delete`, { type, id: d.id });
     return json({ ok: true });
   }
   let data;
@@ -48,10 +48,10 @@ export async function POST(req, { params }) {
   if ("date" in data && !data.date) data.date = Date.now();
   if (b.id) {
     await coll.doc(String(b.id)).set({ ...data, updatedAt: FieldValue.serverTimestamp(), updatedBy: staff.uid }, { merge: true });
-    forget("content:"); await audit(staff, "content.update", { type, id: b.id }, { published: data.published });
+    refreshPublicSite(); await audit(staff, "content.update", { type, id: b.id }, { published: data.published });
     return json({ ok: true, id: b.id, publishedForced: b.data?.published === true && !data.published });
   }
   const ref = await coll.add({ ...data, createdAt: FieldValue.serverTimestamp(), createdBy: staff.uid });
-  forget("content:"); await audit(staff, "content.create", { type, id: ref.id }, { published: data.published });
+  refreshPublicSite(); await audit(staff, "content.create", { type, id: ref.id }, { published: data.published });
   return json({ ok: true, id: ref.id, publishedForced: b.data?.published === true && !data.published });
 }

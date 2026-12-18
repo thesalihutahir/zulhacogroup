@@ -4,7 +4,8 @@ import { Icon, Button } from "@/components/ui/core";
 import { Block, SectionHeading } from "@/components/site/parts";
 import { waLink } from "@/lib/format";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
+export const revalidate = 60;
 export const metadata = { title: "Contact", description: "Contact Zulhaco Group in Kaduna, Nigeria." };
 export default async function Contact() {
   const s = await getSettings();
@@ -17,7 +18,7 @@ export default async function Contact() {
   ];
   return (
     <Block>
-      <SectionHeading kicker="Contact" title="Talk to us." lead="Need a price? A quote request gets you a faster, more precise reply." />
+      <SectionHeading as="h1" kicker="Contact" title="Talk to us." lead="Need a price? A quote request gets you a faster, more precise reply." />
       <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
         <div className="reveal space-y-6">
           {rows.map(([icon, k, v]) => (<div key={k} className="flex items-start gap-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tint text-link"><Icon name={icon} size={22} /></span><div><p className="text-sm text-muted">{k}</p><div className="text-lg">{v}</div></div></div>))}

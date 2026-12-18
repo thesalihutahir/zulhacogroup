@@ -10,7 +10,7 @@ export default function ApparelHome({ d, services, work }) {
   return (
     <>
       <section className="section"><div className="wrap grid items-end gap-10 md:grid-cols-[1fr_1.1fr] lg:gap-20">
-        <div className="hero-in hero-in-3 order-2 md:order-1"><WorldImage name="ap-hero" alt="" ratio="aspect-[4/5]" className="r-card" priority mobile /></div>
+        <div className="hero-in hero-in-3 order-2 md:order-1"><WorldImage name="ap-hero" alt="" ratio="aspect-[4/5]" className="r-card" priority mobile sizes="(min-width: 768px) 50vw, 100vw" /></div>
         <div className="order-1 pb-4 md:order-2">
           
           <h1 className="hero-in hero-in-2 mb-5 !text-[clamp(2.4rem,7vw,4.4rem)] !font-light">Zulhaco<br />Apparel</h1>

@@ -4,7 +4,8 @@ import { Accordion } from "@/components/ui/nav";
 import { Button } from "@/components/ui/core";
 import { Block, SectionHeading } from "@/components/site/parts";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
+export const revalidate = 60;
 export const metadata = { title: "FAQ", description: "Frequently asked questions about working with Zulhaco Group." };
 export default async function Faq() {
   const [rows, s] = await Promise.all([getFaqs(), getSettings()]);
@@ -17,7 +18,7 @@ export default async function Faq() {
     { id: "f", title: "How and when do I pay?", body: "Payment terms, including any deposit, are stated in your written quote before you approve it." },
   ];
   return (
-    <Block><div className="mx-auto max-w-3xl"><SectionHeading kicker="FAQ" title="Questions, answered." /><div className="reveal"><Accordion items={faqs} /></div>
+    <Block><div className="mx-auto max-w-3xl"><SectionHeading as="h1" kicker="FAQ" title="Questions, answered." /><div className="reveal"><Accordion items={faqs} /></div>
       <div className="reveal mt-10 flex flex-col items-start justify-between gap-4 rounded-3xl bg-panel/60 p-6 sm:flex-row sm:items-center"><p className="text-lg">Still have a question?</p><Button href="/contact" variant="outline">Contact us</Button></div></div></Block>
   );
 }

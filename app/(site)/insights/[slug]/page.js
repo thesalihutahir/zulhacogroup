@@ -5,7 +5,9 @@ import { Block } from "@/components/site/parts";
 import { Icon } from "@/components/ui/core";
 import { fmtDate } from "@/lib/format";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
+export const revalidate = 60;
+export async function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const p = await getPost((await params).slug);
   return p ? { title: p.title, description: p.excerpt || undefined } : {};

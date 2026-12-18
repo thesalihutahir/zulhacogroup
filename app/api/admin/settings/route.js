@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { audit } from "@/lib/audit";
-import { forget } from "@/lib/memo";
+import { refreshPublicSite } from "@/lib/site-cache";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 
@@ -39,7 +39,7 @@ export async function POST(req) {
   if (blocked.length) return bad(`You cannot change: ${blocked.join(", ")}. ${biz ? "" : "Business settings (bank details, VAT, deposits, approvals, payments) are for the CEO or CFO."}`.trim(), 403);
   const patch = Object.fromEntries(changed.map((k) => [k, p.data[k]]));
   await db().collection("settings").doc("main").set({ ...patch, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  forget("settings");
+  refreshPublicSite("settings");
   await audit(g.staff, "settings.update", { id: "main" }, { changed });
   return json({ ok: true });
 }

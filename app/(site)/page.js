@@ -8,7 +8,8 @@ import { Button, Icon } from "@/components/ui/core";
 import { HERO_IMAGE } from "@/components/site/parts";
 import { waLink } from "@/lib/format";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
+export const revalidate = 60;
 
 const PRINCIPLES = [
   ["quote", "Written quotations", "Clear scope and price in writing before any work starts."],
@@ -92,7 +93,7 @@ export default async function Home() {
       {/* Aid */}
       <section data-world="aid" className="bg-tint">
         <div className="grid items-stretch md:grid-cols-2">
-          <WorldImage name="aid-donate" alt="" ratio="aspect-[4/3] md:aspect-auto md:h-full" />
+          <WorldImage name="aid-donate" alt="" ratio="aspect-[4/3] md:aspect-auto md:h-full" sizes="(min-width: 768px) 50vw, 100vw" />
           <div className="wrap section !max-w-xl md:!mx-0 md:px-12 lg:px-16">
             <h2 className="mb-4">{site.divisions[3].summary}</h2>
             <p className="mb-7 text-muted">Educational support, community development and humanitarian assistance, run as a division of {c.legal}.</p>

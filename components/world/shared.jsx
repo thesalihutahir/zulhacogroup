@@ -5,12 +5,13 @@ import PortfolioGrid from "@/components/site/PortfolioGrid";
 import { serviceImage } from "@/lib/images";
 
 /** Section links now live in the division header (desktop) and bottom bar (phone); kept as a no-op for callers. */
-export const svcImg = (s, d, i) => (s.images?.[0] ? <img src={s.images[0]} alt={s.title} className="img-zoom h-full w-full object-cover" loading="lazy" /> : <WorldImage name={serviceImage(d.slug, i)} alt="" ratio="h-full" className="img-zoom" />);
+export const svcImg = (s, d, i) => (s.images?.[0] ? <img src={s.images[0]} alt={s.title} className="img-zoom h-full w-full object-cover" loading="lazy" /> : <WorldImage name={serviceImage(d.slug, i)} alt="" ratio="h-full" className="img-zoom" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />);
 
 export function WorldPortfolio({ d, work }) {
+  if (!work?.length) return null; // nothing published yet: leave the section out
   return (
     <section id="work" className="section"><div className="wrap">
-      <div className="reveal mb-8 max-w-2xl"><h2>Recent {d.name.replace("Zulhaco ", "").toLowerCase()} projects.</h2></div>
+      <div className="reveal mb-8 max-w-2xl"><h2>Recent work from {d.name}.</h2></div>
       <PortfolioGrid items={work} divisions={[{ slug: d.slug, name: d.name }]} hideTabs />
     </div></section>
   );

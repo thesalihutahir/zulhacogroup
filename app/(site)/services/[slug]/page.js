@@ -8,7 +8,9 @@ import { Button, Icon } from "@/components/ui/core";
 import { svcImg } from "@/components/world/shared";
 import { WorldMark } from "@/components/theme/WorldSync";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
+export const revalidate = 60;
+export async function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) {
   const s = await getService((await params).slug);
   return s ? { title: s.title, description: s.summary || undefined } : {};
@@ -32,7 +34,7 @@ export default async function ServicePage({ params }) {
           {s.body && <div className="hero-in hero-in-3 mb-6 max-w-md space-y-3 text-muted">{s.body.split(/\n\n+/).map((p, i) => <p key={i}>{p}</p>)}</div>}
           <Button href={`/request-quote?division=${s.division}&service=${s.slug}`} size="lg" icon="arrow" className="hero-in hero-in-4 !rounded-[var(--r-btn)]">Request a quote for this</Button>
         </div>
-        <div className="hero-in hero-in-3 aspect-[4/3] overflow-hidden r-card bg-panel">{s.images?.[0] ? <img src={s.images[0]} alt={s.title} className="h-full w-full object-cover" /> : <WorldImage name={HERO_OF[s.division]} alt="" ratio="h-full" />}</div>
+        <div className="hero-in hero-in-3 aspect-[4/3] overflow-hidden r-card bg-panel">{s.images?.[0] ? <img src={s.images[0]} alt={s.title} className="h-full w-full object-cover" /> : <WorldImage name={HERO_OF[s.division]} alt="" ratio="h-full" sizes="(min-width: 768px) 50vw, 100vw" />}</div>
       </div></section>
       {s.images?.length > 1 && <section className="section !pt-0"><div className="wrap grid gap-4 sm:grid-cols-2">{s.images.slice(1).map((u) => <img key={u} src={u} alt={s.title} className="r-card w-full object-cover" loading="lazy" />)}</div></section>}
       {asks.length > 0 && <section id="prepare" className="section !pt-0"><div className="wrap"><div className="reveal r-card bg-tint p-6 sm:p-10"><h2 className="mb-5 !text-2xl">What to tell us</h2><ul className="grid gap-2 sm:grid-cols-2">{asks.map((a) => <li key={a} className="flex items-center gap-2"><Icon name="check" size={18} className="text-link" />{a}</li>)}</ul></div></div></section>}

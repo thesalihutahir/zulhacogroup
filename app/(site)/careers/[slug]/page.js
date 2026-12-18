@@ -6,7 +6,9 @@ import { Block } from "@/components/site/parts";
 import { Badge, Icon } from "@/components/ui/core";
 import { WorldMark } from "@/components/theme/WorldSync";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
+export const revalidate = 60;
+export async function generateStaticParams() { return []; }
 export async function generateMetadata({ params }) { const j = (await params).slug === "general" ? { title: "General application" } : await getJob((await params).slug); return j ? { title: j.title } : {}; }
 export default async function Job({ params }) {
   const { slug } = await params;

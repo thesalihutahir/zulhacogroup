@@ -13,11 +13,13 @@ import site from "@/lib/site.json";
 
 const LINKS = [["/portfolio", "Portfolio"], ["/about", "About"], ["/insights", "Insights"], ["/contact", "Contact"]];
 const MORE = [["/careers", "Careers"], ["/track", "Track a request"], ["/account", "My account"], ["/faq", "FAQ"]];
+/** `hide` lists sections with nothing published yet (portfolio, insights, FAQ), so the menus don't lead to empty pages. */
+const shown = (hide) => ([h]) => !hide.some((x) => h.startsWith(x));
 const on = (p, h) => (h === "/" ? p === "/" : p === h || p.startsWith(h + "/"));
 const tabHref = (world, h) => (h === "" ? `/divisions/${world}` : h.startsWith("#") ? `/divisions/${world}${h}` : h);
 
 /** Full-screen menu: the four divisions as colour bands, then everything else. */
-function Menu({ open, onClose, world }) {
+function Menu({ open, onClose, world, hide }) {
   const ref = useRef(null);
   useLockScroll(open); useEscape(onClose, open); useFocusTrap(ref, open);
   if (!open) return null;
@@ -36,7 +38,7 @@ function Menu({ open, onClose, world }) {
           </Link>))}
       </nav>
       <nav aria-label="Site" className="grid grid-cols-2 gap-x-4 px-5 py-6">
-        {[["/", "Zulhaco Group"], ...LINKS, ...MORE].map(([h, l]) => (
+        {[["/", "Zulhaco Group"], ...LINKS, ...MORE].filter(shown(hide)).map(([h, l]) => (
           <Link key={h} href={h} onClick={onClose} className="flex min-h-[48px] items-center border-b border-line text-[17px] font-medium text-fg no-underline">{l}</Link>))}
       </nav>
       <div className="mt-auto flex flex-col gap-4 px-5 pb-6">
@@ -48,7 +50,7 @@ function Menu({ open, onClose, world }) {
 }
 
 /** Group pages: top bar and a menu (no bottom bar). Division pages: the division's own top bar and bottom bar. */
-export default function PublicNav() {
+export default function PublicNav({ hide = [] }) {
   const path = usePathname() || "/";
   const world = useWorld(worldFromUrl(path)) || null;
   const div = world && DIVISION_TABS[world] ? world : null;
@@ -69,13 +71,13 @@ export default function PublicNav() {
           {/* Desktop links */}
           <nav aria-label="Main" className="hidden flex-1 items-center gap-1 lg:flex">
             {div ? (<>
-              {DIVISION_TABS[div].filter((t) => !t[3] && t[2] !== "").map(([, l, h]) => <Link key={l} href={tabHref(div, h)} className="flex min-h-[44px] items-center rounded-xl px-4 font-medium no-underline transition hover:bg-panel">{l}</Link>)}
+              {DIVISION_TABS[div].filter((t) => !t[3] && t[2] !== "" && shown(hide)([t[2]])).map(([, l, h]) => <Link key={l} href={tabHref(div, h)} className="flex min-h-[44px] items-center rounded-xl px-4 font-medium no-underline transition hover:bg-panel">{l}</Link>)}
               <Link href="/" className="ml-auto flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-sm text-muted no-underline transition hover:bg-panel hover:text-fg"><Icon name="left" size={14} />Zulhaco Group</Link>
             </>) : (<>
               <Popover className="w-[24rem] overflow-hidden !p-0" trigger={({ toggle, open }) => (<button type="button" onClick={toggle} aria-expanded={open} className={`flex min-h-[44px] items-center gap-1 rounded-xl px-4 font-medium transition hover:bg-panel ${path.startsWith("/divisions") ? "text-link" : ""}`}>Divisions<Icon name="down" size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} /></button>)}>
                 {({ close }) => (<div>{site.divisions.map((d) => (<Link key={d.slug} href={`/divisions/${d.slug}`} onClick={close} data-world={d.slug} className="flex items-center gap-3 bg-band px-5 py-4 text-on-band no-underline transition hover:brightness-110"><span className="flex-1"><span className="block font-semibold">{d.name}</span><span className="block text-sm text-on-band/75">{d.summary.split(" for ")[0]}</span></span><Icon name="arrow" size={18} /></Link>))}</div>)}
               </Popover>
-              {LINKS.map(([h, l]) => <Link key={h} href={h} aria-current={on(path, h) ? "page" : undefined} className={`flex min-h-[44px] items-center rounded-xl px-4 font-medium no-underline transition hover:bg-panel ${on(path, h) ? "text-link" : ""}`}>{l}</Link>)}
+              {LINKS.filter(shown(hide)).map(([h, l]) => <Link key={h} href={h} aria-current={on(path, h) ? "page" : undefined} className={`flex min-h-[44px] items-center rounded-xl px-4 font-medium no-underline transition hover:bg-panel ${on(path, h) ? "text-link" : ""}`}>{l}</Link>)}
               <span className="flex-1" />
               <Link href="/track" className="px-2 text-sm font-medium no-underline hover:underline">Track</Link>
               <Link href="/account" className="px-2 text-sm font-medium no-underline hover:underline">Account</Link>
@@ -96,7 +98,7 @@ export default function PublicNav() {
       {div && (
         <nav aria-label={`Zulhaco ${DIVISION_SHORT[div]}`} className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur-md safe-b lg:hidden">
           <div className="mx-auto grid max-w-xl grid-cols-5 items-end px-2 pt-1.5">
-            {DIVISION_TABS[div].map(([icon, label, h, main]) => {
+            {DIVISION_TABS[div].filter((t) => shown(hide)([t[2]])).map(([icon, label, h, main]) => {
               const href = tabHref(div, h);
               const active = h === "" ? path === `/divisions/${div}` : !h.startsWith("#") && on(path, href.split("?")[0]);
               return main ? (
@@ -108,7 +110,7 @@ export default function PublicNav() {
           </div>
         </nav>
       )}
-      <Menu open={menu} onClose={() => setMenu(false)} world={div} />
+      <Menu open={menu} onClose={() => setMenu(false)} world={div} hide={hide} />
     </>
   );
 }
