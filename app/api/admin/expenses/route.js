@@ -7,7 +7,7 @@ import { DIVISION_CODES, EXPENSE_CATEGORIES, AID_FUNDS } from "@/lib/constants";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
-import { postJournal } from "@/lib/ledger";
+import { addJournal, assertPeriodOpen } from "@/lib/ledger";
 import { expensePaid, toMinor } from "@/lib/core/ledger.js";
 import { esc, naira } from "@/lib/format";
 import { idempotent } from "@/lib/idempotency";
@@ -51,8 +51,16 @@ async function handlePOST(req) {
     if (!can(me, "finance:expenses_approve", x.division) && !can(me, "payments:record", x.division)) return bad("You cannot record payments for this division.", 403);
     if (x.status !== "approved") return bad("Only approved expenses can be marked as paid.");
     const method = String(b.method || "transfer").slice(0, 20);
-    try { await postJournal({ id: `expense-${x.id}`, memo: `Expense: ${x.description}`, source: { type: "expense", id: x.id, ref: x.category }, lines: expensePaid({ division: x.division, category: x.category, amount: toMinor(x.amount), method }), by: who }); } catch (e) { return bad(e.message); }
-    await d.ref.update({ status: "paid", paidBy: who, paidAt: FieldValue.serverTimestamp(), paymentMethod: String(b.method || "transfer").slice(0, 20), paymentRef: String(b.reference || "").slice(0, 100), history: FieldValue.arrayUnion({ at: now, by: who, to: "paid" }) });
+    // journal and status in one transaction: a retry after a failure can't post twice or leave them out of step
+    try {
+      await assertPeriodOpen();
+      await db().runTransaction(async (tx) => {
+        const cur = await tx.get(d.ref), jref = db().collection("journals").doc(`expense-${x.id}`), posted = (await tx.get(jref)).exists;
+        if (cur.data().status !== "approved") throw new Error("Only approved expenses can be marked as paid.");
+        if (!posted) addJournal(tx, { id: jref.id, memo: `Expense: ${x.description}`, source: { type: "expense", id: x.id, ref: x.category }, lines: expensePaid({ division: x.division, category: x.category, amount: toMinor(x.amount), method }), by: who });
+        tx.update(d.ref, { status: "paid", paidBy: who, paidAt: FieldValue.serverTimestamp(), paymentMethod: String(b.method || "transfer").slice(0, 20), paymentRef: String(b.reference || "").slice(0, 100), history: FieldValue.arrayUnion({ at: now, by: who, to: "paid" }) });
+      });
+    } catch (e) { return bad(e.message); }
     await audit(me, "expense.paid", { id: x.id }, { amount: x.amount });
     return json({ ok: true });
   }

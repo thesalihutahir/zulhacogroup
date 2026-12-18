@@ -114,6 +114,9 @@ test("payroll: approval posts balanced books, payslips follow, payments settle l
   const t = await tb(); assert.equal(t.debit, t.credit);
   assert.equal(snap(await db().collection("payslips").doc("2026-03-1_a1").get()).status, "approved");
   await P.updateRunLine(run.id, "a1", { payStatus: "paid", paidAt: Date.now() }, "tester");
+  await P.updateRunLine(run.id, "a1", { payStatus: "paid", paidAt: Date.now() }, "tester");       // marked paid twice: one journal
+  assert.equal((await db().collection("journals").doc(`payroll-paid-${run.id}-a1`).get()).exists, true);
+  assert.equal(await bal("2200", "prints"), 0);                                                   // a1 owed nothing more
   assert.equal(snap(await db().collection("payrollRuns").doc(run.id).get()).status, "approved");     // others not paid yet
   assert.equal(snap(await db().collection("payslips").doc("2026-03-1_a1").get()).status, "paid");
   await db().collection("payrollTransfers").doc("zgp-ref-a2").set({ runId: run.id, uid: "a2", amount: lines[1].calc.net });
