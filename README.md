@@ -34,7 +34,7 @@ If you ever switch the primary host, change all three, then redeploy.
 ## 3. Setup
 
 ### 3.1 Firebase console
-1. **Authentication → Sign-in method:** enable **Email/Password**, **Email link (passwordless)** and **Anonymous**.
+1. **Authentication → Sign-in method:** enable **Email/Password**, **Google** and **Anonymous**. Anonymous is used only so job applicants (who have no account) can upload a CV; quote uploads need a signed-in customer. **Email link** is only needed if customers still hold sign-in links from before December 2026.
 2. **Authentication → Settings → Authorized domains:** add **every** domain you use: `localhost`, your Vercel domain (for example `zulhacogroup.vercel.app`), your Cloudflare domain, and your real domain.
 3. **Firestore Database:** create it (production mode). **Storage:** create the default bucket.
 4. **Project settings → Your apps:** add a Web app; copy its config into the `NEXT_PUBLIC_FIREBASE_*` variables.
@@ -74,16 +74,32 @@ npm run seed                                              # optional: default se
 ### 3.3a Updating from a zip
 Unzip the new version over the repository and push. Files that a version removes are deleted automatically before every build (`scripts/remove-stale.mjs`, run as `prebuild`), so a leftover file cannot break the site. To also remove them from GitHub, run once: `npm run prebuild`, then commit.
 
+### 3.3b Replacing photos
+Every site photo is a placeholder in `public/images/<division>/`. To use a real photo, save it as `.webp` with the **same file name** (about 2400 px wide; portrait `-mobile` versions about 1080 px) and push. Smaller copies for phones are made automatically at build time (`scripts/image-sizes.mjs`). Only use photos of your own real work, or clearly mark illustrations.
+
 ### 3.4 Scheduled jobs
-GitHub Actions (`.github/workflows/cron.yml`) calls the site every 5 minutes (response-time reminders and virus-scan retries) and once a day (deadline and expiry reminders). In GitHub → Settings → Secrets and variables → Actions, add `SITE_URL` (the primary host's address) and `CRON_SECRET` (same value as in the host). Run the workflow once by hand to check it works.
+- **Daily (07:00 Lagos):** deadline and expiry reminders plus tidying, run by **Vercel Cron** (`vercel.json`). Vercel sends `CRON_SECRET` itself; nothing to set up beyond the variable.
+- **Every 5 minutes:** response-time (SLA) alerts, virus-scan retries and checks on online payments that never reported back (`/api/cron/sla` and `/api/cron/scan`). Vercel Hobby only allows daily jobs, so these are called by **GitHub Actions** (`.github/workflows/cron.yml`): in GitHub → Settings → Secrets and variables → Actions, add `SITE_URL` (e.g. `https://zulhacogroup.vercel.app`) and `CRON_SECRET` (the **same** value as on Vercel). Run the workflow once by hand to check it.
+- If you make the repository private, GitHub Actions minutes become limited (2,000 a month free; a 5-minute job uses about 8,600). Then use a free external scheduler instead, such as cron-job.org: two jobs, every 5 minutes, `GET https://YOURDOMAIN/api/cron/sla` and `/api/cron/scan`, each with the header `Authorization: Bearer <CRON_SECRET>`. Then disable the GitHub workflow.
+- Every scheduled address refuses calls without the secret, and refuses all calls if the secret is shorter than 32 characters.
+
+### 3.5 Firebase rules and automatic clean-up
+- After any change to `firestore.rules`, `firestore.indexes.json` or `storage.rules`, deploy them from a PC: `firebase deploy --only firestore:rules,firestore:indexes,storage`. The site does not deploy them for you.
+- **Time-to-live policies** (Firestore → TTL policies → Create): collection `idempotency`, field `expiresAt`; and collection `rateLimits`, field `expiresAt`. Firestore then deletes old one-time keys and rate-limit counters by itself. The daily job also tidies the first, so this is a saving, not a requirement.
 
 ## 4. On your computer
 ```
 npm install
-npm test          # about 70 automated checks, no internet or secrets needed (Node 20.6+)
+npm test          # about 90 automated checks, no internet or secrets needed (Node 20.6+)
 npm run dev       # http://localhost:3000
+npm run lint      # code checks (Next.js rules)
+npm run format    # tidy the code layout (Prettier); CI does not enforce it
 ```
 The public site shows default content before Firebase is set up. Quote requests, accounts and admin need Firebase. Copy `.env.example` to `.env.local` for local work.
+
+**Automatic checks:** every pull request runs lint, the tests and a production build on GitHub (`.github/workflows/ci.yml`). Merge only when it is green.
+
+**Firestore emulator (optional, unverified):** `npm run test:emulator` runs the money and rate-limit tests against Google's own Firestore emulator instead of the in-memory stand-in. It needs `firebase-tools` and Java 25. In December 2026 it could not be completed in the development container: current emulators need Java 25, and the older emulator that runs on Java 21 stalled on reads inside transactions. Treat a first successful run as new information, not as a known-good baseline.
 
 ## 5. How to test on the live Vercel site (private testing)
 
@@ -142,7 +158,9 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 ## 8. Security, backups and two-factor
 
 - **Two-factor:** staff turn it on under **Security** (authenticator app plus recovery codes). The Super Admin can require it for the CEO, CFO and Super Admin, or for everyone, in Settings. If someone loses both their phone and recovery codes, delete their document in the `staffSecurity` collection (Firebase console); they can then set it up again.
-- **Sign out everywhere** ends all of a person's sessions.
+- **Sign out everywhere** ends all of a person's sessions (staff: Security page; customers: Profile → Sign out on all devices). Erasing a customer's data at their request also ends their sessions.
+- **Rate limits** on sign-in, two-factor, tracking, quotes, applications, call-backs and payments are counted in Firestore, so they hold across all server instances.
+- **Content Security Policy** runs in report-only mode: browsers report what it would block to `/api/csp-report` (search the Vercel logs for `csp-violation`). After a few weeks without legitimate violations, change the header name in `next.config.js` from `Content-Security-Policy-Report-Only` to `Content-Security-Policy` to enforce it.
 - **Backups:** switch on Firebase scheduled backups, and run `npm run backup` from time to time. It writes a copy of all data to `backups/<date>/` on your computer. These files hold personal and financial data: encrypt them, keep them safe, never commit them (the folder is git-ignored).
 - **Private pages** (accounts, tracking, invoices) are never cached. Admin pages are kept on the device only by the installed admin app, and wiped on sign-out.
 
@@ -163,6 +181,7 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 - **Firebase console, once:** Authentication → Sign-in method → enable **Email/Password** and **Google** (set the support email). Under Settings → Authorized domains, add every domain the site runs on (e.g. `zulhacogroup.vercel.app`, your own domain). Optionally edit the email templates (Templates tab) so confirmation and password emails carry the Zulhaco name.
 - The customer dashboard (`/account`): Needs you · Requests · Quotes · Orders · Invoices. Customers accept or decline quotes (which places the order), open proofs, and pay invoices from there. Password changes are on the Profile page.
 - Accepting or declining a quote (placing an order) and approving a proof also need the customer's own account. The emailed tracking link still shows progress and lets them message you.
+- **Call-back requests:** visitors can leave a name, number and one line from the home page or the Prints page, without an account. They appear at the top of Admin → Requests with Call/WhatsApp buttons; **Record as request** fills the walk-in form and closes the call-back. Unhandled ones are deleted after 30 days.
 - **Walk-in, phone and WhatsApp customers:** staff record them in Admin → Requests → New request. They need no account; staff send quotes, record acceptance and payments for them, and the tracking link works for them. Filter the request list by **Source** to see them.
 - If a walk-in customer later creates an account with the same email, their earlier records appear in it automatically.
 - Requests made before this change (without accounts) appear in the customer's account once they sign in with that email.

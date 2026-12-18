@@ -4,7 +4,19 @@ import { ICONS } from "@/lib/icons";
 
 /** Solid icons (Phosphor "fill" weight, MIT). One visual style everywhere: filled, 256-unit grid, scales cleanly. */
 export const Icon = ({ name, size = 24, className = "", label }) => (
-  <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden={label ? undefined : "true"} role={label ? "img" : undefined} aria-label={label} focusable="false" className={`shrink-0 ${className}`}><path d={ICONS[name] || ICONS.info} /></svg>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 256 256"
+    fill="currentColor"
+    aria-hidden={label ? undefined : "true"}
+    role={label ? "img" : undefined}
+    aria-label={label}
+    focusable="false"
+    className={`shrink-0 ${className}`}
+  >
+    <path d={ICONS[name] || ICONS.info} />
+  </svg>
 );
 
 const VARIANTS = {
@@ -21,44 +33,157 @@ export function buttonClass({ variant = "primary", size = "md", block = false, c
 /** Button or link (when href is given). */
 export function Button({ href, variant, size, block, className, children, icon, loading, ...rest }) {
   const cls = buttonClass({ variant, size, block, className });
-  const inner = <>{loading ? <Spinner size={18} /> : icon && <Icon name={icon} size={18} />}{children}</>;
-  return href ? <Link href={href} className={cls} {...rest}>{inner}</Link> : <button type="button" className={cls} disabled={loading || rest.disabled} {...rest}>{inner}</button>;
+  const inner = (
+    <>
+      {loading ? <Spinner size={18} /> : icon && <Icon name={icon} size={18} />}
+      {children}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cls} {...rest}>
+      {inner}
+    </Link>
+  ) : (
+    <button type="button" className={cls} disabled={loading || rest.disabled} {...rest}>
+      {inner}
+    </button>
+  );
 }
 export const IconButton = ({ icon, label, className = "", size = 40, ...rest }) => (
-  <button type="button" aria-label={label} title={label} style={{ width: size, height: size }} className={`grid shrink-0 place-items-center rounded-full text-fg transition duration-200 hover:bg-panel active:scale-95 ${className}`} {...rest}><Icon name={icon} size={20} /></button>
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    style={{ width: size, height: size }}
+    className={`grid shrink-0 place-items-center rounded-full text-fg transition duration-200 hover:bg-panel active:scale-95 ${className}`}
+    {...rest}
+  >
+    <Icon name={icon} size={20} />
+  </button>
 );
-export const Spinner = ({ size = 20 }) => (<svg width={size} height={size} viewBox="0 0 24 24" className="animate-spin" aria-label="Loading" role="img"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="3" /><path d="M21 12a9 9 0 00-9-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>);
+export const Spinner = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className="animate-spin" aria-label="Loading" role="img">
+    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="3" />
+    <path d="M21 12a9 9 0 00-9-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+  </svg>
+);
 
-const TONES = { neutral: "bg-panel text-fg", success: "bg-success-bg text-success-fg", warning: "bg-warning-bg text-warning-fg", danger: "bg-danger-bg text-danger-fg", info: "bg-info-bg text-info-fg", primary: "bg-primary text-on-primary" };
+const TONES = {
+  neutral: "bg-panel text-fg",
+  success: "bg-success-bg text-success-fg",
+  warning: "bg-warning-bg text-warning-fg",
+  danger: "bg-danger-bg text-danger-fg",
+  info: "bg-info-bg text-info-fg",
+  primary: "bg-primary text-on-primary",
+};
 export const Badge = ({ tone = "neutral", children, dot = false, className = "" }) => (
-  <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs ${TONES[tone]} ${className}`}>{dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}{children}</span>
+  <span
+    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs ${TONES[tone]} ${className}`}
+  >
+    {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+    {children}
+  </span>
 );
 /** Count bubble for notifications (solid error colour, white count). */
-export const CountBadge = ({ n }) => (n > 0 ? <span className="inline-grid min-w-[18px] place-items-center rounded-full bg-danger-solid px-1 text-[11px] leading-[18px] text-danger-on">{n > 99 ? "99+" : n}</span> : null);
-export const Skeleton = ({ className = "h-4 w-full" }) => <div className={`skeleton ${className}`} aria-hidden="true" />;
+export const CountBadge = ({ n }) =>
+  n > 0 ? (
+    <span className="inline-grid min-w-[18px] place-items-center rounded-full bg-danger-solid px-1 text-[11px] leading-[18px] text-danger-on">
+      {n > 99 ? "99+" : n}
+    </span>
+  ) : null;
+export const Skeleton = ({ className = "h-4 w-full" }) => (
+  <div className={`skeleton ${className}`} aria-hidden="true" />
+);
 export const Avatar = ({ name = "?", size = 36, className = "" }) => {
-  const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join("");
-  return <span style={{ width: size, height: size, fontSize: size * 0.38 }} className={`grid shrink-0 place-items-center rounded-full bg-primary text-on-primary ${className}`} aria-hidden="true">{ini || "?"}</span>;
+  const ini = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0].toUpperCase())
+    .join("");
+  return (
+    <span
+      style={{ width: size, height: size, fontSize: size * 0.38 }}
+      className={`grid shrink-0 place-items-center rounded-full bg-primary text-on-primary ${className}`}
+      aria-hidden="true"
+    >
+      {ini || "?"}
+    </span>
+  );
 };
 export const EmptyState = ({ icon = "box", title, children, action }) => (
-  <div className="grid place-items-center rounded-3xl border border-dashed border-line px-6 py-12 text-center"><span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-tint text-link"><Icon name={icon} size={26} /></span><p className="text-lg">{title}</p>{children && <p className="mt-1 max-w-sm text-muted">{children}</p>}{action && <div className="mt-4">{action}</div>}</div>
+  <div className="grid place-items-center rounded-3xl border border-dashed border-line px-6 py-12 text-center">
+    <span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-tint text-link">
+      <Icon name={icon} size={26} />
+    </span>
+    <p className="text-lg">{title}</p>
+    {children && <p className="mt-1 max-w-sm text-muted">{children}</p>}
+    {action && <div className="mt-4">{action}</div>}
+  </div>
 );
-export const Progress = ({ value = 0, className = "" }) => (<div className={`h-2 overflow-hidden rounded-full bg-panel ${className}`} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>);
+export const Progress = ({ value = 0, className = "" }) => (
+  <div
+    className={`h-2 overflow-hidden rounded-full bg-panel ${className}`}
+    role="progressbar"
+    aria-valuenow={Math.round(value)}
+    aria-valuemin={0}
+    aria-valuemax={100}
+  >
+    <div
+      className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+      style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+    />
+  </div>
+);
 export const Divider = ({ className = "" }) => <hr className={`border-0 border-t border-line ${className}`} />;
 /** Responsive data table: a real table from 640px up, stacked cards on phones. columns: [{key,label,render?,className?}] */
 export function DataTable({ columns, rows, rowKey = "id", empty, onRowHref }) {
   if (!rows.length) return empty || <EmptyState title="Nothing here yet" />;
-  const cell = (c, r) => (c.render ? c.render(r) : r[c.key] ?? "–");
+  const cell = (c, r) => (c.render ? c.render(r) : (r[c.key] ?? "–"));
   return (
     <>
       <div className="hidden overflow-x-auto rounded-xl2 bg-card ring-1 ring-line sm:block">
-        <table className="table"><thead><tr>{columns.map((c) => <th key={c.key} className={c.className}>{c.label}</th>)}</tr></thead>
-          <tbody>{rows.map((r) => <tr key={r[rowKey]} className="transition hover:bg-panel/60">{columns.map((c) => <td key={c.key} className={c.className}>{cell(c, r)}</td>)}</tr>)}</tbody></table>
+        <table className="table">
+          <thead>
+            <tr>
+              {columns.map((c) => (
+                <th key={c.key} className={c.className}>
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r[rowKey]} className="transition hover:bg-panel/60">
+                {columns.map((c) => (
+                  <td key={c.key} className={c.className}>
+                    {cell(c, r)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <ul className="grid gap-3 sm:hidden">{rows.map((r) => (
-        <li key={r[rowKey]} className="rounded-xl2 bg-card p-4 shadow-sm ring-1 ring-line">
-          {columns.map((c, i) => <div key={c.key} className={i === 0 ? "mb-2 text-base" : "flex justify-between gap-4 py-1 text-sm"}>{i === 0 ? cell(c, r) : <><span className="text-muted">{c.label}</span><span className="text-right">{cell(c, r)}</span></>}</div>)}
-        </li>))}</ul>
+      <ul className="grid gap-3 sm:hidden">
+        {rows.map((r) => (
+          <li key={r[rowKey]} className="rounded-xl2 bg-card p-4 shadow-sm ring-1 ring-line">
+            {columns.map((c, i) => (
+              <div key={c.key} className={i === 0 ? "mb-2 text-base" : "flex justify-between gap-4 py-1 text-sm"}>
+                {i === 0 ? (
+                  cell(c, r)
+                ) : (
+                  <>
+                    <span className="text-muted">{c.label}</span>
+                    <span className="text-right">{cell(c, r)}</span>
+                  </>
+                )}
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

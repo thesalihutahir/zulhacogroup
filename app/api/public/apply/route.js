@@ -15,7 +15,7 @@ const schema = z.object({ job: z.string().min(1).max(100), name: z.string().min(
 
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "apply", 4, 30 * 60000)) return bad("Too many applications. Please try again later.", 429);
+  if (await limited(req, "apply", 4, 30 * 60000)) return bad("Too many applications. Please try again later.", 429);
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Please check the form and try again.");
   const b = p.data;
@@ -28,7 +28,7 @@ export async function POST(req) {
     try { uid = (await adminAuth().verifyIdToken(tok)).uid; } catch { return bad("Upload session expired. Please attach your CV again.", 401); }
     for (const f of b.files) {
       const ext = f.name.split(".").pop().toLowerCase();
-      if (!f.path.startsWith(`quarantine/${uid}/`) || !["pdf", "docx"].includes(ext)) return bad("Please attach your CV as a PDF or Word (.docx) file.");
+      if (!f.path.startsWith(`applications/${uid}/`) || !["pdf", "docx"].includes(ext)) return bad("Please attach your CV as a PDF or Word (.docx) file.");
       const [exists] = await bucket().file(f.path).exists(); if (!exists) return bad(`File not found: ${f.name}`);
       const [meta] = await bucket().file(f.path).getMetadata(); if (Number(meta.size) > MAX_FILE_BYTES) return bad(`File too large: ${f.name}`);
     }

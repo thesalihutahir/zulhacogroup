@@ -11,3 +11,4 @@ serviceAccount*.json
 .open-next
 .dev.vars
 .wrangler
+public/images/_sized

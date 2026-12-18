@@ -17,8 +17,9 @@ function syncChrome() {
 function apply(urlWorld) {
   const r = html();
   const w = r.getAttribute("data-world-page") || urlWorld;
-  if (w && w !== "group") { if (r.getAttribute("data-world") !== w) r.setAttribute("data-world", w); }
-  else if (r.hasAttribute("data-world")) r.removeAttribute("data-world");
+  if (w && w !== "group") {
+    if (r.getAttribute("data-world") !== w) r.setAttribute("data-world", w);
+  } else if (r.hasAttribute("data-world")) r.removeAttribute("data-world");
   syncChrome();
 }
 
@@ -27,13 +28,21 @@ function apply(urlWorld) {
  * the browser bar all take the division's palette. Mounted once in the public shell.
  */
 export function WorldSync() {
-  const path = usePathname() || "/", search = useSearchParams()?.toString() || "";
+  const path = usePathname() || "/",
+    search = useSearchParams()?.toString() || "";
   const urlWorld = worldFromUrl(path, search ? `?${search}` : "");
-  useIso(() => { apply(urlWorld); }, [urlWorld]);
+  useIso(() => {
+    apply(urlWorld);
+  }, [urlWorld]);
   useEffect(() => {
     const mo = new MutationObserver(() => apply(worldFromUrl(location.pathname, location.search)));
     mo.observe(html(), { attributes: true, attributeFilter: ["data-world-page", "data-theme"] });
-    return () => { mo.disconnect(); const r = html(); r.removeAttribute("data-world"); r.removeAttribute("data-world-page"); };
+    return () => {
+      mo.disconnect();
+      const r = html();
+      r.removeAttribute("data-world");
+      r.removeAttribute("data-world-page");
+    };
   }, []);
   return null;
 }
@@ -48,11 +57,25 @@ export function WorldMark({ world }) {
   }, [w]);
   if (!w) return null;
   // First load: switch before the rest of the page paints.
-  return <script dangerouslySetInnerHTML={{ __html: `document.documentElement.setAttribute('data-world-page','${w}');document.documentElement.setAttribute('data-world','${w}');` }} />;
+  return (
+    <script
+      dangerouslySetInnerHTML={{
+        __html: `document.documentElement.setAttribute('data-world-page','${w}');document.documentElement.setAttribute('data-world','${w}');`,
+      }}
+    />
+  );
 }
 
-const sub = (cb) => { const mo = new MutationObserver(cb); mo.observe(html(), { attributes: true, attributeFilter: ["data-world"] }); return () => mo.disconnect(); };
+const sub = (cb) => {
+  const mo = new MutationObserver(cb);
+  mo.observe(html(), { attributes: true, attributeFilter: ["data-world"] });
+  return () => mo.disconnect();
+};
 /** The current world, for components that change shape per division (the bottom bar, the logo). */
 export function useWorld(fallback = null) {
-  return useSyncExternalStore(sub, () => html().getAttribute("data-world"), () => fallback);
+  return useSyncExternalStore(
+    sub,
+    () => html().getAttribute("data-world"),
+    () => fallback
+  );
 }

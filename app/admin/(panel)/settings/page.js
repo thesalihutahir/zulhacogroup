@@ -12,5 +12,10 @@ export default async function Settings() {
   const allow = { tech: can(me, "settings:edit"), biz: can(me, "settings:business") };
   if (!allow.tech && !allow.biz) redirect("/admin?denied=1");
   const s = await getSettings();
-  return (<div className="space-y-4"><h1 className="!text-3xl">Settings</h1><SettingsForm allow={allow} settings={s} divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))} /></div>);
+  return (
+    <div className="space-y-4">
+      <h1 className="!text-3xl">Settings</h1>
+      <SettingsForm allow={allow} settings={s} divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))} />
+    </div>
+  );
 }

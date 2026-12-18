@@ -6,6 +6,11 @@ export async function POST(req) {
   if (g.error) return g.error;
   if (!paystackReady()) return bad("Account checking needs the Paystack key.", 503);
   const b = await readJson(req);
-  if (!/^\d{10}$/.test(String(b?.accountNumber || "")) || !b?.bankCode) return bad("Enter a 10-digit account number and choose the bank.");
-  try { return json({ accountName: await resolveAccount(b.accountNumber, b.bankCode) }); } catch (e) { return bad(e.message, 502); }
+  if (!/^\d{10}$/.test(String(b?.accountNumber || "")) || !b?.bankCode)
+    return bad("Enter a 10-digit account number and choose the bank.");
+  try {
+    return json({ accountName: await resolveAccount(b.accountNumber, b.bankCode) });
+  } catch (e) {
+    return bad(e.message, 502);
+  }
 }

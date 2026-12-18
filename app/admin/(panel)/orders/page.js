@@ -9,6 +9,25 @@ export default async function Orders({ searchParams }) {
   const staff = await requireStaff("orders:view");
   const q = await searchParams;
   const all = await listOrders(staff);
-  const rows = all.map((o) => ({ id: o.id, ref: o.ref, name: o.customer?.name || "", division: o.division, divisionLabel: o.divisionLabel, status: o.status, total: o.total, paid: o.paid, dueDate: o.dueDate || "" }));
-  return (<div className="space-y-5"><h1 className="!text-3xl">Orders</h1><OrdersView rows={rows} divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))} initial={{ division: q?.division }} /></div>);
+  const rows = all.map((o) => ({
+    id: o.id,
+    ref: o.ref,
+    name: o.customer?.name || "",
+    division: o.division,
+    divisionLabel: o.divisionLabel,
+    status: o.status,
+    total: o.total,
+    paid: o.paid,
+    dueDate: o.dueDate || "",
+  }));
+  return (
+    <div className="space-y-5">
+      <h1 className="!text-3xl">Orders</h1>
+      <OrdersView
+        rows={rows}
+        divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))}
+        initial={{ division: q?.division }}
+      />
+    </div>
+  );
 }

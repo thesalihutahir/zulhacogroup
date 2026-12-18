@@ -5,11 +5,20 @@ import { customerId } from "@/lib/customers";
 import { json, bad, readJson, sameOrigin } from "@/lib/api";
 
 const schema = z.object({
-  name: z.string().max(120).default(""), phone: z.string().max(30).default(""), organisation: z.string().max(160).default(""), city: z.string().max(100).default(""),
-  addresses: z.array(z.object({ label: z.string().max(40), address: z.string().max(300) })).max(5).default([]),
+  name: z.string().max(120).default(""),
+  phone: z.string().max(30).default(""),
+  organisation: z.string().max(160).default(""),
+  city: z.string().max(100).default(""),
+  addresses: z
+    .array(z.object({ label: z.string().max(40), address: z.string().max(300) }))
+    .max(5)
+    .default([]),
   prefs: z.object({ emailUpdates: z.boolean(), marketing: z.boolean() }),
 });
-async function me() { const s = await getSession(); return s && s.staff !== true && s.email ? s.email.toLowerCase() : null; }
+async function me() {
+  const s = await getSession();
+  return s && s.staff !== true && s.email ? s.email.toLowerCase() : null;
+}
 
 export async function GET() {
   const email = await me();
@@ -24,6 +33,21 @@ export async function POST(req) {
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Please check your details.");
   const x = p.data;
-  await db().collection("customers").doc(customerId(email)).set({ email, name: x.name, phone: x.phone, organisation: x.organisation, city: x.city, addresses: x.addresses, prefs: { ...x.prefs, updatedAt: Date.now() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  await db()
+    .collection("customers")
+    .doc(customerId(email))
+    .set(
+      {
+        email,
+        name: x.name,
+        phone: x.phone,
+        organisation: x.organisation,
+        city: x.city,
+        addresses: x.addresses,
+        prefs: { ...x.prefs, updatedAt: Date.now() },
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
   return json({ ok: true });
 }

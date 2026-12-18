@@ -5,7 +5,11 @@ import { Block } from "@/components/site/parts";
 import { Icon } from "@/components/ui/core";
 import { fmtDate } from "@/lib/format";
 
-export const dynamic = "force-dynamic";
+// Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
+export const revalidate = 60;
+export async function generateStaticParams() {
+  return [];
+}
 export async function generateMetadata({ params }) {
   const p = await getPost((await params).slug);
   return p ? { title: p.title, description: p.excerpt || undefined } : {};
@@ -16,10 +20,18 @@ export default async function Post({ params }) {
   return (
     <Block>
       <article className="mx-auto max-w-2xl">
-        <Link href="/insights" className="mb-6 inline-flex items-center gap-1 text-sm text-link no-underline"><Icon name="left" size={16} />All updates</Link>
-        <p className="kicker">{fmtDate(p.date).split(",")[0]}</p><h1 className="mb-8 !text-[clamp(2rem,5vw,3rem)]">{p.title}</h1>
+        <Link href="/insights" className="mb-6 inline-flex items-center gap-1 text-sm text-link no-underline">
+          <Icon name="left" size={16} />
+          All updates
+        </Link>
+        <p className="kicker">{fmtDate(p.date).split(",")[0]}</p>
+        <h1 className="mb-8 !text-[clamp(2rem,5vw,3rem)]">{p.title}</h1>
         {p.images?.[0] && <img src={p.images[0]} alt="" className="mb-8 w-full rounded-3xl" />}
-        <div className="space-y-5 text-lg leading-relaxed">{(p.body || "").split(/\n\n+/).map((t, i) => <p key={i}>{t}</p>)}</div>
+        <div className="space-y-5 text-lg leading-relaxed">
+          {(p.body || "").split(/\n\n+/).map((t, i) => (
+            <p key={i}>{t}</p>
+          ))}
+        </div>
       </article>
     </Block>
   );

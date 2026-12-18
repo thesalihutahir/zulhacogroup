@@ -9,7 +9,7 @@ import { esc } from "@/lib/format";
 // Customer actions from the tracking page or account: message, accept/reject quote, approve proof / ask for changes.
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "action", 30)) return bad("Too many actions. Slow down.", 429);
+  if (await limited(req, "action", 30, 60000, { shared: false })) return bad("Too many actions. Slow down.", 429);
   const b = await readJson(req);
   const r = b?.ref ? await loadRequestByRef(String(b.ref)) : null;
   if (!r) return bad("Not authorised", 403);

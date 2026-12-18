@@ -11,7 +11,7 @@ import { requiresMfa } from "@/lib/core/totp.js";
 
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
-  if (limited(req, "session", 20)) return bad("Too many attempts. Try again shortly.", 429);
+  if (await limited(req, "session", 20)) return bad("Too many attempts. Try again shortly.", 429);
   const body = await readJson(req);
   if (!body?.idToken) return bad("Missing token");
   let mfa = "ok";
@@ -30,20 +30,56 @@ export async function POST(req) {
       const me = normalizeStaff(decoded.uid, { email: decoded.email, ...(sdoc || {}) }, protectedUid());
       mfa = sec?.enabled ? "pending" : requiresMfa(settings.require2fa, me) ? "enroll" : "ok";
     } else {
-      if (decoded.firebase?.sign_in_provider === "anonymous" || !decoded.email || !decoded.email_verified) return bad("Verified email required", 403);
+      if (decoded.firebase?.sign_in_provider === "anonymous" || !decoded.email || !decoded.email_verified)
+        return bad("Verified email required", 403);
       if (decoded.staff === true) return bad("Use the staff sign-in", 403);
-      const id = decoded.email.toLowerCase().replace(/\//g, "_"), ref = db().collection("customers").doc(id), cur = await ref.get();
+      const id = decoded.email.toLowerCase().replace(/\//g, "_"),
+        ref = db().collection("customers").doc(id),
+        cur = await ref.get();
       // Details given at sign-up (or the name Google provides) fill an empty profile; they never overwrite saved details.
-      const pf = body.profile && typeof body.profile === "object" ? body.profile : {}, have = cur.exists ? cur.data() : {};
-      const name = String(pf.name || decoded.name || "").trim().slice(0, 120), phone = String(pf.phone || "").replace(/[^\d+ ]/g, "").slice(0, 30);
-      await ref.set({ email: decoded.email.toLowerCase(), uid: decoded.uid, provider: decoded.firebase?.sign_in_provider || null, lastLoginAt: FieldValue.serverTimestamp(),
-        ...(!have.name && name.length >= 2 ? { name } : {}), ...(!have.phone && phone.length >= 7 ? { phone } : {}), ...(!cur.exists ? { createdAt: FieldValue.serverTimestamp() } : {}) }, { merge: true });
+      const pf = body.profile && typeof body.profile === "object" ? body.profile : {},
+        have = cur.exists ? cur.data() : {};
+      const name = String(pf.name || decoded.name || "")
+          .trim()
+          .slice(0, 120),
+        phone = String(pf.phone || "")
+          .replace(/[^\d+ ]/g, "")
+          .slice(0, 30);
+      await ref.set(
+        {
+          email: decoded.email.toLowerCase(),
+          uid: decoded.uid,
+          provider: decoded.firebase?.sign_in_provider || null,
+          lastLoginAt: FieldValue.serverTimestamp(),
+          ...(!have.name && name.length >= 2 ? { name } : {}),
+          ...(!have.phone && phone.length >= 7 ? { phone } : {}),
+          ...(!cur.exists ? { createdAt: FieldValue.serverTimestamp() } : {}),
+        },
+        { merge: true }
+      );
     }
     const maxAge = SESSION_DAYS * 24 * 60 * 60;
-    const cookie = await signSession({ uid: decoded.uid, email: decoded.email || null, staff: decoded.staff === true, ...(decoded.staff === true ? { mfa } : {}) }, maxAge);
-    (await cookies()).set(COOKIE, cookie, { maxAge, httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+    const cookie = await signSession(
+      {
+        uid: decoded.uid,
+        email: decoded.email || null,
+        staff: decoded.staff === true,
+        ...(decoded.staff === true ? { mfa } : {}),
+      },
+      maxAge
+    );
+    (await cookies()).set(COOKIE, cookie, {
+      maxAge,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
     return json({ ok: true, mfa });
-  } catch (e) { return bad("Sign-in failed", 401); }
+  } catch (e) {
+    console.error("session sign-in", e.message);
+    return bad("Sign-in failed", 401);
+  }
 }
 export async function DELETE() {
   (await cookies()).delete(COOKIE);

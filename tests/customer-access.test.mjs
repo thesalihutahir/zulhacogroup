@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mayAct, isAssisted } from "../lib/core/customer-access.js";
 
-const online = { customerEmail: "ada@x.com" }, walkIn = { customerEmail: "bola@x.com", assisted: true, source: "walk-in" }, walkInNoEmail = { customerEmail: null, assisted: true };
+const online = { customerEmail: "ada@x.com" },
+  walkIn = { customerEmail: "bola@x.com", assisted: true, source: "walk-in" },
+  walkInNoEmail = { customerEmail: null, assisted: true };
 
 test("online requests: committing actions need the owner's account; messages work with the link", () => {
   assert.equal(mayAct({ request: online, action: "accept_quote", keyOk: true, sessionEmail: null }).needsLogin, true);
   assert.ok(mayAct({ request: online, action: "accept_quote", keyOk: false, sessionEmail: "ADA@x.com" }).ok);
-  assert.ok(!mayAct({ request: online, action: "approve_proof", keyOk: true, sessionEmail: "eve@x.com" }).ok);  // someone else's account
+  assert.ok(!mayAct({ request: online, action: "approve_proof", keyOk: true, sessionEmail: "eve@x.com" }).ok); // someone else's account
   assert.ok(mayAct({ request: online, action: "message", keyOk: true, sessionEmail: null }).ok);
   assert.ok(!mayAct({ request: online, action: "message", keyOk: false, sessionEmail: null }).ok);
 });

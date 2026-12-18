@@ -14,10 +14,25 @@ export default async function ContentEdit({ params }) {
   if (!schema) notFound();
   const staff = await requireStaff("content:edit");
   let initial = {};
-  if (id !== "new") { const d = await db().collection(type).doc(id).get(); if (!d.exists) notFound(); initial = snap(d); }
+  if (id !== "new") {
+    const d = await db().collection(type).doc(id).get();
+    if (!d.exists) notFound();
+    initial = snap(d);
+  }
   const canPublish = can(staff, "content:publish", initial.division || null);
   return (
-    <div className="space-y-4"><Link href={`/admin/content/${type}`} className="text-sm underline">← {schema.label}</Link><h1 className="!text-3xl">{id === "new" ? `New ${schema.label.toLowerCase()} item` : "Edit"}</h1>
-      <ContentForm type={type} id={id} initial={initial} canPublish={canPublish} divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))} /></div>
+    <div className="space-y-4">
+      <Link href={`/admin/content/${type}`} className="text-sm underline">
+        ← {schema.label}
+      </Link>
+      <h1 className="!text-3xl">{id === "new" ? `New ${schema.label.toLowerCase()} item` : "Edit"}</h1>
+      <ContentForm
+        type={type}
+        id={id}
+        initial={initial}
+        canPublish={canPublish}
+        divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))}
+      />
+    </div>
   );
 }
