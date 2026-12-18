@@ -54,7 +54,9 @@ export function GroupDash({ data }) {
         <Stat label="Overdue (no response)" value={sla.overdue} tone={sla.overdue ? "danger" : ""} icon="clock" hint={`Target ${s.responseTargetMinutes} working minutes`} />
         <Stat label="Active orders" value={orders.filter(isActiveOrder).length} icon="box" href="/admin/orders" />
         <Stat label="Awaiting approval" value={pendingQuotes(quotes).length} tone={pendingQuotes(quotes).length ? "warning" : ""} icon="quote" />
-        <Stat label="Receivables" value={receivables(orders)} format="naira" icon="wallet" />
+        {data.unpaidInvoices !== null && data.unpaidInvoices !== undefined
+          ? <Stat label="Unpaid invoices" value={data.unpaidInvoices} format="naira" icon="wallet" hint="From the ledger" href="/admin/finance/invoices" />
+          : <Stat label="Owed on active orders" value={receivables(orders)} format="naira" icon="wallet" />}
         <Stat label="Cash received, last 30 days" value={revTotal} format="naira" icon="chart" hint="Payments recorded; invoiced income is on Finance" href="/admin/finance" />
         <Stat label="Avg first response" value={sla.avgFirstResponse === null ? "–" : `${sla.avgFirstResponse} min`} icon="clock" />
         <Stat label="Donations, last 30 days" value={donated} format="naira" icon="heart" />
@@ -84,7 +86,7 @@ export function FinanceDash({ data }) {
   return (
     <div className="space-y-5">
       <Grid>
-        <Stat label="Receivables" value={receivables(orders)} format="naira" icon="wallet" />
+        <Stat label={data.unpaidInvoices != null ? "Unpaid invoices" : "Owed on active orders"} value={data.unpaidInvoices ?? receivables(orders)} format="naira" icon="wallet" hint={data.unpaidInvoices != null ? "From the ledger" : undefined} />
         <Stat label="Cash received, last 30 days" value={rev30} format="naira" icon="chart" />
         <Stat label="Awaiting approval" value={pendingQuotes(quotes).length} icon="quote" tone={pendingQuotes(quotes).length ? "warning" : ""} />
         <Stat label="Donations confirmed" value={sum(donated, (d) => d.amount)} format="naira" icon="heart" hint={`${donated.length} gifts (latest 300)`} />
@@ -194,6 +196,18 @@ export function SystemDash({ data }) {
         <Panel title="Switches"><Row><span>Online donations</span><Badge tone={data.settings.donationsEnabled ? "success" : "neutral"}>{data.settings.donationsEnabled ? "Open" : "Closed"}</Badge></Row><Row><span>Email sending</span><Badge tone={failed.length ? "danger" : "success"}>{failed.length ? "Check provider" : "No recent failures"}</Badge></Row><p className="mt-3 text-sm text-muted">Change switches under Settings.</p></Panel>
         <Panel title="Recent activity">{sys.activity.length ? sys.activity.slice(0, 8).map((a) => (<Row key={a.id}><span className="truncate">{a.action}<span className="ml-2 text-muted">{a.actor?.name || a.actor?.email || "system"}</span></span><span className="shrink-0 text-xs text-muted">{fmtDate(a.at)}</span></Row>)) : <p className="text-sm text-muted">No activity yet.</p>}</Panel>
       </div>
+    </div>
+  );
+}
+
+/** Tells people when a dashboard figure may be incomplete, instead of quietly showing zeros. */
+export function DashNotes({ notes = [] }) {
+  if (!notes.length) return null;
+  const errs = notes.filter((n) => n.kind === "error"), lim = notes.filter((n) => n.kind === "limit");
+  return (
+    <div role="status" className="rounded-2xl bg-warning-bg p-3 text-sm text-warning-fg">
+      {errs.length > 0 && <p>Some figures could not be loaded ({errs.map((n) => n.label).join(", ")}). Refresh the page; if it continues, check System health.</p>}
+      {lim.length > 0 && <p>Counts use the most recent {lim[0].limit} records of: {lim.map((n) => n.label).join(", ")}. Older records are not included.</p>}
     </div>
   );
 }

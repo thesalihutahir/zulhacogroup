@@ -1,6 +1,6 @@
 import { requireStaff } from "@/lib/session";
 import { lensesFor, loadDashData } from "@/lib/dash";
-import { GroupDash, FinanceDash, DivisionDash, QueueDash, MyWorkDash, SystemDash } from "@/components/dashboards/dashboards";
+import { DashNotes, GroupDash, FinanceDash, DivisionDash, QueueDash, MyWorkDash, SystemDash } from "@/components/dashboards/dashboards";
 import LensTabs from "@/components/dashboards/LensTabs";
 import { Button } from "@/components/ui/core";
 import { can } from "@/lib/rbac";
@@ -24,6 +24,7 @@ export default async function Dashboard({ searchParams }) {
         {can(staff, "requests:create") && <Button href="/admin/requests/new" icon="plus" size="sm">New request</Button>}
       </div>
       <LensTabs lenses={lenses} current={current} />
+      <DashNotes notes={data.notes} />
       <div key={current} className="animate-fade-up">
         {current === "group" && <GroupDash data={data} />}
         {current === "finance" && <FinanceDash data={data} />}
