@@ -6,7 +6,7 @@ import { getSettings } from "@/lib/settings";
 import WorldImage from "@/components/ui/WorldImage";
 import { Button, Icon } from "@/components/ui/core";
 import { HERO_IMAGE } from "@/components/site/parts";
-import { waLink } from "@/components/ui";
+import { waLink } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 

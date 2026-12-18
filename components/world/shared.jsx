@@ -5,7 +5,6 @@ import PortfolioGrid from "@/components/site/PortfolioGrid";
 import { serviceImage } from "@/lib/images";
 
 /** Section links now live in the division header (desktop) and bottom bar (phone); kept as a no-op for callers. */
-export function WorldBar() { return null; }
 export const svcImg = (s, d, i) => (s.images?.[0] ? <img src={s.images[0]} alt={s.title} className="img-zoom h-full w-full object-cover" loading="lazy" /> : <WorldImage name={serviceImage(d.slug, i)} alt="" ratio="h-full" className="img-zoom" />);
 
 export function WorldPortfolio({ d, work }) {

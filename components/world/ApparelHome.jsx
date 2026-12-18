@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button, Icon } from "@/components/ui/core";
 import WorldImage from "@/components/ui/WorldImage";
-import { WorldBar, svcImg, WorldPortfolio, WorldCTA } from "./shared";
+import { svcImg, WorldPortfolio, WorldCTA } from "./shared";
 
 const STEPS = ["Tell us your needs", "Receive a written quote", "Confirm sizes and sample", "Production", "Delivery or collection"];
 const FIT = [["users", "Send a size list", "Organisations can send names and sizes in one go."], ["edit", "Arrange measurements", "Prefer a fitting? Tell us and we will arrange it."], ["check", "Confirm a sample", "For uniform orders, a sample is approved before production."]];
@@ -9,7 +9,6 @@ const FIT = [["users", "Send a size list", "Organisations can send names and siz
 export default function ApparelHome({ d, services, work }) {
   return (
     <>
-      <WorldBar d={d} links={[["#collection", "Collection"], ["#fit", "Sizes and fit"], ["#process", "Process"], ["#work", "Work"]]} />
       <section className="section"><div className="wrap grid items-end gap-10 md:grid-cols-[1fr_1.1fr] lg:gap-20">
         <div className="hero-in hero-in-3 order-2 md:order-1"><WorldImage name="ap-hero" alt="" ratio="aspect-[4/5]" className="r-card" priority mobile /></div>
         <div className="order-1 pb-4 md:order-2">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button, Icon } from "@/components/ui/core";
 import WorldImage from "@/components/ui/WorldImage";
 import FilmStrip from "@/components/site/FilmStrip";
-import { WorldBar, svcImg, WorldPortfolio, WorldCTA } from "./shared";
+import { svcImg, WorldPortfolio, WorldCTA } from "./shared";
 
 const STEPS = ["Share your brief", "Receive a written quote", "Plan and shoot", "Edit and review", "Final delivery"];
 
@@ -19,7 +19,6 @@ export default function MultimediaHome({ d, services, work }) {
           <div className="hero-in hero-in-4 mt-8 flex flex-col gap-3 sm:flex-row"><Button href="/request-quote?division=multimedia" size="lg" icon="arrow" className="!border-[rgb(var(--c-accent))] !bg-[rgb(var(--c-accent))] !text-deep !rounded-[var(--r-btn)]">Start a project</Button><Button href="#services" size="lg" variant="outline" className="!border-white/70 !text-white hover:!bg-white hover:!text-deep !rounded-[var(--r-btn)]">What we make</Button></div>
         </div>
       </section>
-      <WorldBar d={d} links={[["#services", "Services"], ["#process", "Process"], ["#work", "Work"]]} />
 
       <section className="section"><div className="wrap"><p className="reveal max-w-4xl !text-[clamp(1.6rem,4.2vw,3rem)] !leading-[1.2] text-fg">Stories told with care: for brands, events and the people behind them.</p></div></section>
 

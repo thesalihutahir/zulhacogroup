@@ -2,7 +2,6 @@ import Link from "next/link";
 import site from "@/lib/site.json";
 import { Button, Icon } from "@/components/ui/core";
 import WorldImage from "@/components/ui/WorldImage";
-import { WorldBar } from "./shared";
 
 const FOCUS = [["book", "Educational support", "Support for learning-related initiatives and beneficial educational activities."], ["users", "Community development", "Initiatives that respond to identified local needs."], ["heart", "Humanitarian assistance", "Support for individuals and communities facing hardship."], ["globe", "Charitable initiatives", "Donations, outreach and community assistance programmes."]];
 const WAYS = [["Partnership", "Partner with us", "Work with us to reach more people."], ["Propose an initiative", "Propose an initiative", "Tell us about a need we could help with."], ["Volunteer", "Volunteer", "Offer your time and skills."]];
@@ -11,7 +10,6 @@ export default function AidHome({ d, settings }) {
   const c = site.company;
   return (
     <>
-      <WorldBar d={d} links={[["#focus", "Focus areas"], ["#help", "Ways to help"], ["#trust", "Accountability"]]} />
       <section className="section"><div className="wrap">
         <div className="hero-in hero-in-1 overflow-hidden rounded-[var(--r-card)] bg-tint">
           <div className="grid items-center gap-8 p-6 sm:p-10 md:grid-cols-2 lg:p-14">

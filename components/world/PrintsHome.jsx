@@ -3,7 +3,7 @@ import { Button, Icon } from "@/components/ui/core";
 import WorldImage from "@/components/ui/WorldImage";
 import { Pill } from "@/components/site/parts";
 import { FORM_FIELDS } from "@/lib/forms";
-import { WorldBar, svcImg, WorldPortfolio, WorldCTA } from "./shared";
+import { svcImg, WorldPortfolio, WorldCTA } from "./shared";
 
 const STEPS = ["Tell us what you need", "Receive a written quote", "Approve your proof", "We print and finish", "Delivery or collection"];
 const WHY = ["Print quality", "Consistency", "Clear communication", "Dependable turnaround"];
@@ -12,7 +12,6 @@ export default function PrintsHome({ d, services, work }) {
   const products = FORM_FIELDS.prints[0].options.filter((o) => o !== "Other");
   return (
     <>
-      <WorldBar d={d} links={[["#services", "Services"], ["#products", "Products"], ["#process", "Process"], ["#work", "Work"]]} />
       <section className="section !pb-10"><div className="wrap grid items-center gap-10 md:grid-cols-2 lg:gap-16">
         <div>
           

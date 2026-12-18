@@ -8,7 +8,7 @@ import RevealOnScroll from "@/components/site/RevealOnScroll";
 import AttributionCapture from "@/components/site/AttributionCapture";
 import { WorldSync } from "@/components/theme/WorldSync";
 import { Icon } from "@/components/ui/core";
-import { waLink } from "@/components/ui";
+import { waLink } from "@/lib/format";
 
 async function Footer() {
   const s = await getSettings(), c = site.company;

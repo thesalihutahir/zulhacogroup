@@ -2,7 +2,7 @@ import ContactForm from "@/components/ContactForm";
 import { getSettings } from "@/lib/settings";
 import { Icon, Button } from "@/components/ui/core";
 import { Block, SectionHeading } from "@/components/site/parts";
-import { waLink } from "@/components/ui";
+import { waLink } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contact", description: "Contact Zulhaco Group in Kaduna, Nigeria." };

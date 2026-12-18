@@ -5,7 +5,7 @@ import { FORM_FIELDS } from "@/lib/forms";
 import { HERO_OF } from "@/lib/images";
 import WorldImage from "@/components/ui/WorldImage";
 import { Button, Icon } from "@/components/ui/core";
-import { WorldBar, svcImg } from "@/components/world/shared";
+import { svcImg } from "@/components/world/shared";
 import { WorldMark } from "@/components/theme/WorldSync";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,6 @@ export default async function ServicePage({ params }) {
   const asks = (FORM_FIELDS[s.division] || []).filter((f) => f.type !== "textarea" || f.required).slice(0, 5).map((f) => f.label);
   return (
     <div data-world={s.division}><WorldMark world={s.division} />
-      <WorldBar d={d} links={[["#about", "Overview"], ["#prepare", "What to tell us"], ["#more", "More services"]]} />
       <section id="about" className="section"><div className="wrap grid items-center gap-10 md:grid-cols-2 lg:gap-16">
         <div>
           <Link href={`/divisions/${s.division}`} className="kicker mb-3 inline-flex items-center gap-1 no-underline"><Icon name="left" size={14} />{d.name}</Link>
