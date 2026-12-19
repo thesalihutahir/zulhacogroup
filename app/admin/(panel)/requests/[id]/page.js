@@ -136,7 +136,7 @@ export default async function RequestPage({ params }) {
             )}
             {canWrite && (
               <div className="mt-4 border-t border-ink/10 pt-4">
-                <p className="kicker">Attach a file (proof, deliverable…)</p>
+                <p className="mb-1 text-sm text-muted">Attach a file (proof, deliverable…)</p>
                 <StaffUpload requestId={id} />
               </div>
             )}

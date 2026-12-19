@@ -27,7 +27,7 @@ export default async function Careers() {
               <Link
                 href={`/careers/${j.slug}`}
                 data-world={j.division === "group" ? undefined : j.division}
-                className={`group flex h-full flex-col gap-3 rounded-card bg-card p-6 no-underline shadow-sm transition hover:-translate-y-1 hover:shadow-md`}
+                className={`group flex h-full flex-col gap-3 rounded-card bg-card p-6 no-underline shadow-sm transition hover:shadow-md`}
               >
                 <span className="block h-1 w-10 rounded-full bg-primary" />
                 <h2 className="!text-lg !font-semibold">{j.title}</h2>

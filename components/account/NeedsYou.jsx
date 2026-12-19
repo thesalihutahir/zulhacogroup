@@ -67,9 +67,7 @@ export default function NeedsYou({ todo }) {
           Needs you
         </p>
         {todo.length > 1 && (
-          <span className="rounded-full bg-on-band/15 px-2.5 py-0.5 text-sm tabular-nums">
-            1 of {todo.length}
-          </span>
+          <span className="rounded-full bg-on-band/15 px-2.5 py-0.5 text-sm tabular-nums">1 of {todo.length}</span>
         )}
       </div>
       <p className="mt-2 text-xl font-semibold">{d.title}</p>

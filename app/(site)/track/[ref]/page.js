@@ -26,7 +26,7 @@ export default async function TrackPage({ params, searchParams }) {
           <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-warning-bg text-warning-fg">
             <Icon name="lock" size={28} />
           </span>
-          <h1 className="mb-2 !text-2xl !font-semibold">We couldn’t open that request</h1>
+          <h1 className="mb-2 !text-xl !font-semibold">We couldn’t open that request</h1>
           <p className="mb-6 text-muted">The link may be incomplete or out of date.</p>
           <Button href="/track" icon="arrow">
             Get a new tracking link

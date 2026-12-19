@@ -180,10 +180,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
           </p>
           <ul className="grid gap-3 md:grid-cols-2">
             {staff.map((s) => (
-              <li
-                key={s.uid}
-                className="flex items-center justify-between gap-3 rounded-card bg-card p-4 shadow-sm"
-              >
+              <li key={s.uid} className="flex items-center justify-between gap-3 rounded-card bg-card p-4 shadow-sm">
                 <div className="min-w-0">
                   <p className="truncate">{s.name}</p>
                   <p className="text-sm text-muted">

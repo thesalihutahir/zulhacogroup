@@ -18,9 +18,9 @@ export default async function Insights() {
             <Link
               key={p.id}
               href={`/insights/${p.slug}`}
-              className={`group flex flex-col gap-2 rounded-card bg-card p-6 no-underline shadow-sm transition hover:-translate-y-1 hover:shadow-md`}
+              className={`group flex flex-col gap-2 rounded-card bg-card p-6 no-underline shadow-sm transition hover:shadow-md`}
             >
-              <p className="kicker !mb-0">{fmtDate(p.date).split(",")[0]}</p>
+              <p className="text-sm text-muted">{fmtDate(p.date).split(",")[0]}</p>
               <h2 className="!text-lg !font-semibold">{p.title}</h2>
               {p.excerpt && <p className="text-muted">{p.excerpt}</p>}
               <span className="mt-2 inline-flex items-center gap-2 text-link">

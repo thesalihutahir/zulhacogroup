@@ -29,9 +29,7 @@ export default async function Payments({ searchParams }) {
         <p className="text-sm text-on-band/75">Outstanding</p>
         <Figure value={owed} format="naira" size="xl" />
         <p className="mt-1 text-on-band/80">
-          {due.length
-            ? `${due.length} invoice${due.length > 1 ? "s" : ""} to pay`
-            : "Nothing to pay right now."}
+          {due.length ? `${due.length} invoice${due.length > 1 ? "s" : ""} to pay` : "Nothing to pay right now."}
         </p>
       </HeroCard>
       <FilterChips

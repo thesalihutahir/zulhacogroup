@@ -37,9 +37,9 @@ export default function About() {
               community-impact divisions.
             </p>
             <p className="mt-3 text-muted">
-              Zulhaco began in late 2023, when its founders started developing the business concept. It was
-              incorporated as {c.legal} on {c.incorporated}, and is structured around four complementary divisions that
-              share one standard of professional and ethical conduct.
+              Zulhaco began in late 2023, when its founders started developing the business concept. It was incorporated
+              as {c.legal} on {c.incorporated}, and is structured around four complementary divisions that share one
+              standard of professional and ethical conduct.
             </p>
           </div>
         </section>

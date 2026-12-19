@@ -152,7 +152,7 @@ export default function UserManager({ staff, roles, assignable, divisions, canMa
           <div className="space-y-3">
             <p className="field-label !mb-0">Roles (one person can hold several)</p>
             {form.assignments.map((a, i) => (
-              <div key={i} className="space-y-2 rounded-xl2 bg-panel/60 p-3">
+              <div key={i} className="space-y-2 rounded-row bg-panel/60 p-3">
                 <Select
                   value={a.roleId}
                   onChange={(v) => setA(i, { roleId: v, divisions: byId[v]?.scope === "division" ? a.divisions : [] })}

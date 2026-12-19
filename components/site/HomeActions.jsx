@@ -5,7 +5,12 @@ import { Modal } from "@/components/ui/overlay";
 import CallbackForm from "@/components/site/CallbackForm";
 
 /** Home quick actions. "Call me back" opens the short call-back form in a sheet (no account needed). */
-export default function HomeActions({ whatsapp, division = "group", quoteHref = "/request-quote", trackHref = "/track" }) {
+export default function HomeActions({
+  whatsapp,
+  division = "group",
+  quoteHref = "/request-quote",
+  trackHref = "/track",
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>

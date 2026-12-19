@@ -51,7 +51,12 @@ export default function DonateForm() {
         <p className="field-label">Amount</p>
         <div className="flex flex-wrap gap-2">
           {[1000, 5000, 10000, 50000].map((a) => (
-            <button type="button" key={a} onClick={() => setS({ ...s, amount: a })} className={chip(Number(s.amount) === a)}>
+            <button
+              type="button"
+              key={a}
+              onClick={() => setS({ ...s, amount: a })}
+              className={chip(Number(s.amount) === a)}
+            >
               ₦{a.toLocaleString()}
             </button>
           ))}

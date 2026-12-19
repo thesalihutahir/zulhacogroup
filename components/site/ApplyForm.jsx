@@ -92,7 +92,7 @@ export default function ApplyForm({ job }) {
     );
   return (
     <form onSubmit={submit} noValidate className="space-y-5 rounded-card bg-card p-6 shadow-sm sm:p-8">
-      <h2 className="!text-2xl">Apply for this role</h2>
+      <h2 className="!text-xl !font-semibold">Apply for this role</h2>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Full name" required error={errs.name}>
           {(p) => <TextInput {...p} value={s.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" />}

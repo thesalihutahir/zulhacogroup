@@ -47,7 +47,11 @@ const CONFIG = {
   aid: {
     headline: "Education. Community. Care.",
     focus: [
-      ["book", "Educational support", "Support for learning-related initiatives and beneficial educational activities."],
+      [
+        "book",
+        "Educational support",
+        "Support for learning-related initiatives and beneficial educational activities.",
+      ],
       ["users", "Community development", "Initiatives that respond to identified local needs."],
       ["heart", "Humanitarian assistance", "Support for individuals and communities facing hardship."],
       ["globe", "Charitable initiatives", "Donations, outreach and community assistance programmes."],

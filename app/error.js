@@ -8,8 +8,8 @@ export default function Error({ error, reset }) {
   }, [error]);
   return (
     <main className="grid min-h-screen place-items-center px-5 py-16 text-center">
-      <div className="max-w-md animate-fade-up">
-        <p className="kicker">Something went wrong</p>
+      <div className="max-w-md">
+        <p className="mb-1 text-sm text-muted">Something went wrong</p>
         <h1 className="mb-3 !text-[clamp(2rem,6vw,3rem)]">That didn’t work.</h1>
         <p className="mb-8 text-muted">
           We hit an unexpected problem. Please try again. If it keeps happening, contact us.

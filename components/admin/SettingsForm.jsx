@@ -17,10 +17,7 @@ const lines = (t) =>
     .map((x) => x.trim())
     .filter(Boolean);
 const Section = ({ title, children, locked, note }) => (
-  <fieldset
-    disabled={locked}
-    className="space-y-4 rounded-card bg-card p-5 shadow-sm disabled:opacity-60 sm:p-7"
-  >
+  <fieldset disabled={locked} className="space-y-4 rounded-card bg-card p-5 shadow-sm disabled:opacity-60 sm:p-7">
     <legend className="contents">
       <h2 className="!text-[1.0625rem] !font-semibold">{title}</h2>
     </legend>

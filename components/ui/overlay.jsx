@@ -165,7 +165,7 @@ export function Popover({
               style={
                 pos ? { top: pos.top, left: pos.left, maxHeight: pos.maxH } : { top: 0, left: 0, visibility: "hidden" }
               }
-              className={`fixed z-[60] min-w-[12rem] max-w-[calc(100vw-16px)] overflow-y-auto animate-scale-in rounded-xl2 bg-card text-fg shadow-lg ring-1 ring-line ${pos?.up ? "origin-bottom" : "origin-top"} ${className}`}
+              className={`fixed z-[60] min-w-[12rem] max-w-[calc(100vw-16px)] overflow-y-auto animate-scale-in rounded-row bg-card text-fg shadow-lg ring-1 ring-line ${pos?.up ? "origin-bottom" : "origin-top"} ${className}`}
             >
               {body}
             </div>,

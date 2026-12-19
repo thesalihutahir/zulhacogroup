@@ -231,7 +231,7 @@ export default function QuoteWizard({
         <span className="mx-auto mb-5 grid h-20 w-20 place-items-center rounded-full bg-success-bg text-success-fg">
           <Icon name="check" size={38} />
         </span>
-        <h2 className="mb-2 !text-2xl !font-semibold">Request received</h2>
+        <h2 className="mb-2 !text-xl !font-semibold">Request received</h2>
         <p className="mb-6 text-muted">Your reference number is</p>
         <button
           type="button"

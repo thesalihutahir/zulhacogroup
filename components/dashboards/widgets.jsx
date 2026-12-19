@@ -16,7 +16,11 @@ export const Panel = ({ title, action, children, className = "" }) => (
 );
 export function Stat({ label, value, format = "number", hint, tone = "", href, icon }) {
   const toneCls =
-    tone === "danger" ? "bg-danger-bg text-danger-fg" : tone === "warning" ? "bg-warning-bg text-warning-fg" : "bg-card";
+    tone === "danger"
+      ? "bg-danger-bg text-danger-fg"
+      : tone === "warning"
+        ? "bg-warning-bg text-warning-fg"
+        : "bg-card";
   const body = (
     <div
       className={`flex h-full flex-col justify-between gap-2 rounded-card p-4 shadow-sm transition-shadow sm:p-5 ${toneCls} ${href ? "hover:shadow-md" : ""}`}

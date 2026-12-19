@@ -37,17 +37,14 @@ export default function CallbackForm({
         <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-success-bg text-success-fg">
           <Icon name="check" size={26} />
         </span>
-        <h3 className="mb-2 !text-2xl">Thank you, {s.name.split(" ")[0]}.</h3>
+        <h3 className="mb-2 !text-xl !font-semibold">Thank you, {s.name.split(" ")[0]}.</h3>
         <p className="text-muted">
           We&rsquo;ll {s.contactBy === "whatsapp" ? "message you on WhatsApp" : "call you"} during working hours.
         </p>
       </div>
     );
   return (
-    <form
-      onSubmit={go}
-      className={`space-y-4 rounded-card bg-card p-5 text-fg shadow-sm sm:p-6 ${className}`}
-    >
+    <form onSubmit={go} className={`space-y-4 rounded-card bg-card p-5 text-fg shadow-sm sm:p-6 ${className}`}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Your name" required>
           {(p) => (

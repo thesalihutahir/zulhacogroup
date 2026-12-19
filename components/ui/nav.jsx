@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Icon } from "./core";
 import { useIsoLayoutEffect } from "@/lib/hooks";
 
-/** Tabs with a sliding indicator. tabs: [{id,label,badge?}] */
+/** Segmented tabs with a sliding pill. tabs: [{id,label,badge?}] */
 export function Tabs({ tabs, value, onChange, className = "" }) {
   const wrap = useRef(null),
     [ind, setInd] = useState({ left: 0, width: 0 });
@@ -21,7 +21,7 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
       ref={wrap}
       role="tablist"
       onKeyDown={key}
-      className={`no-scrollbar relative flex gap-1 overflow-x-auto border-b border-line ${className}`}
+      className={`no-scrollbar relative flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 shadow-sm ${className}`}
     >
       {tabs.map((t) => (
         <button
@@ -32,15 +32,21 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
           aria-selected={value === t.id}
           tabIndex={value === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
-          className={`relative min-h-[44px] whitespace-nowrap px-4 transition-colors ${value === t.id ? "text-fg" : "text-muted hover:text-fg"}`}
+          className={`relative z-[1] min-h-[40px] whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-200 ${value === t.id ? "text-on-band" : "text-muted hover:text-fg"}`}
         >
           {t.label}
-          {t.badge ? <span className="ml-2 rounded-full bg-panel px-2 text-xs">{t.badge}</span> : null}
+          {t.badge ? (
+            <span
+              className={`ml-1.5 rounded-full px-1.5 text-xs tabular-nums ${value === t.id ? "bg-on-band/20" : "bg-tint"}`}
+            >
+              {t.badge}
+            </span>
+          ) : null}
         </button>
       ))}
       <span
         aria-hidden="true"
-        className="absolute bottom-0 h-0.5 rounded-full bg-primary transition-all duration-300 ease-out"
+        className="absolute bottom-1 top-1 rounded-full bg-band transition-[left,width] duration-200 ease-out"
         style={{ left: ind.left, width: ind.width }}
       />
     </div>
@@ -49,7 +55,7 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
 export function Accordion({ items, className = "" }) {
   const [open, setOpen] = useState(null);
   return (
-    <div className={`divide-y divide-line rounded-xl2 bg-card ring-1 ring-line ${className}`}>
+    <div className={`divide-y divide-line rounded-card bg-card shadow-sm ${className}`}>
       {items.map((it) => (
         <div key={it.id}>
           <button

@@ -32,26 +32,28 @@ export default async function Account() {
       <NeedsYou todo={todo} />
       {todo.length > 1 && (
         <RowList className="mt-3" label="More things that need you">
-          {todo.slice(1, 4).map((t) =>
-            t.kind === "invoice" ? (
-              <Row
-                key={t.key}
-                href={`/invoice/${encodeURIComponent(t.invoice.number)}`}
-                icon="receipt"
-                title={`Invoice ${t.invoice.number}`}
-                sub={t.invoice.due ? `Due ${t.invoice.due}` : "To pay"}
-                value={`₦${t.invoice.outstanding.toLocaleString("en-NG")}`}
-              />
-            ) : (
-              <Row
-                key={t.key}
-                href={`/track/${t.job.ref}`}
-                icon={t.kind === "quote" ? "quote" : "image"}
-                title={t.kind === "quote" ? "Quote ready" : "Proof to approve"}
-                sub={`${t.job.title} · ${t.job.ref}`}
-              />
-            )
-          )}
+          {todo
+            .slice(1, 4)
+            .map((t) =>
+              t.kind === "invoice" ? (
+                <Row
+                  key={t.key}
+                  href={`/invoice/${encodeURIComponent(t.invoice.number)}`}
+                  icon="receipt"
+                  title={`Invoice ${t.invoice.number}`}
+                  sub={t.invoice.due ? `Due ${t.invoice.due}` : "To pay"}
+                  value={`₦${t.invoice.outstanding.toLocaleString("en-NG")}`}
+                />
+              ) : (
+                <Row
+                  key={t.key}
+                  href={`/track/${t.job.ref}`}
+                  icon={t.kind === "quote" ? "quote" : "image"}
+                  title={t.kind === "quote" ? "Quote ready" : "Proof to approve"}
+                  sub={`${t.job.title} · ${t.job.ref}`}
+                />
+              )
+            )}
         </RowList>
       )}
       <QuickActions

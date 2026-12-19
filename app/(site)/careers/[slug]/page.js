@@ -42,8 +42,8 @@ export default async function Job({ params }) {
           All positions
         </Link>
         <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
-          <div className="animate-fade-up">
-            <p className="kicker">{dn}</p>
+          <div>
+            <p className="mb-1 text-sm text-muted">{dn}</p>
             <h1 className="mb-3 !text-[1.5rem] !font-semibold !tracking-[-0.02em]">{job.title}</h1>
             <div className="mb-6 flex flex-wrap gap-2">
               {job.type && <Badge>{job.type}</Badge>}
