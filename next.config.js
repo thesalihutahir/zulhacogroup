@@ -41,7 +41,7 @@ const nextConfig = {
     return [
       { source: "/:path*", headers: [...secure, { key: "Content-Security-Policy-Report-Only", value: csp }] },
       // service workers must be re-checked on every visit so fixes reach installed apps quickly
-      ...["/admin-sw.js", "/sw.js"].map((source) => ({
+      ...["/admin-sw.js", "/sw.js", "/account-sw.js", "/push-handlers.js"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "no-cache" }],
       })),

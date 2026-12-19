@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/core";
+import { play } from "@/lib/sound";
 
 /** Where a scanned code may take staff: only pages on this website. */
 function target(text) {
@@ -54,6 +55,7 @@ export default function Scanner() {
           if (url) {
             stopped = true;
             stream.getTracks().forEach((t) => t.stop());
+            play("scan", { voice: "admin" });
             router.push(url);
             return;
           }

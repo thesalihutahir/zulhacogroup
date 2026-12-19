@@ -1,4 +1,5 @@
 import { db, snap } from "@/lib/firebase-admin";
+import AlertSettings from "@/components/AlertSettings";
 import { requireCustomer } from "@/lib/session";
 import ProfileForm from "@/components/ProfileForm";
 import DataRights from "@/components/DataRights";
@@ -28,6 +29,9 @@ export default async function Profile() {
           prefs: c.prefs,
         }}
       />
+      <div className="mt-4">
+        <AlertSettings />
+      </div>
       <section className="mt-4 rounded-card bg-card p-5 shadow-sm sm:p-6">
         <h2 className="mb-3 !text-lg !font-semibold">Sign-in</h2>
         <SignInMethod email={me.email} provider={c.provider || "password"} />

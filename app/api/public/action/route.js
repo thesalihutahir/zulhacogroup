@@ -5,7 +5,7 @@ import { mayAct } from "@/lib/core/customer-access.js";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { esc, naira } from "@/lib/format";
-import { startOrder, firstInvoice } from "@/lib/orders";
+import { startOrder, firstInvoice, switchToFull } from "@/lib/orders";
 
 // Customer actions from the tracking page or account: message, accept/reject quote, approve proof / ask for changes.
 export async function POST(req) {
@@ -65,6 +65,19 @@ export async function POST(req) {
         ),
       });
     return json({ ok: true, payUrl, amount: inv?.total ?? null, kind: inv?.kind ?? null });
+  }
+  if (b.action === "pay_in_full") {
+    const s = await db().collection("invoices").where("number", "==", String(b.number || "")).limit(1).get();
+    const inv = s.empty ? null : { id: s.docs[0].id, ...s.docs[0].data() };
+    if (!inv || inv.requestId !== r.id) return bad("Invoice not found.", 404);
+    let full;
+    try {
+      full = await switchToFull(inv.id);
+    } catch (e) {
+      return bad(e.message);
+    }
+    await ping(`Paying in full on ${r.ref}`, `${r.contact.name} chose to pay in full. Deposit invoice ${inv.number} was replaced by ${full.number} (${naira(full.total)}).`);
+    return json({ ok: true, payUrl: `/invoice/${encodeURIComponent(full.number)}/pay?k=${trackKeyFor(r)}` });
   }
   if (b.action === "approve_proof" || b.action === "request_changes") {
     const os = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();

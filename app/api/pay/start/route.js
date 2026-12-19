@@ -12,6 +12,7 @@ import {
   chargeUssd,
   chargeSavedCard,
   planFor,
+  paystackEmail,
 } from "@/lib/paystack";
 
 const schema = z.object({
@@ -57,7 +58,7 @@ export async function POST(req) {
     method: b.method,
     recurring: pay.recurring,
   });
-  const base = { email: pay.email, amountKobo: pay.amountKobo, reference, metadata, split };
+  const base = { email: paystackEmail(pay.email), amountKobo: pay.amountKobo, reference, metadata, split };
   try {
     if (b.method === "transfer") {
       const t = await chargeBankTransfer({ ...base, minutes: 60 });
@@ -94,10 +95,13 @@ export async function POST(req) {
       .collection("paymentAttempts")
       .doc(reference)
       .update({ status: "failed", error: String(e.message).slice(0, 200) });
+    console.error("pay start", b.method, e.status, e.message);
     const msg =
       /transfer|bank_transfer/i.test(e.message) && b.method === "transfer"
         ? "Pay with transfer is not switched on for this account yet. Please choose another option."
-        : "Could not start the payment. Please try again or choose another option.";
+        : /email/i.test(e.message)
+          ? "Our payment partner did not accept the email address on this invoice. Please pay into the bank account on your invoice, or contact us to update it."
+          : "Could not start the payment. Please try again or choose another option.";
     return bad(msg, 502);
   }
 }

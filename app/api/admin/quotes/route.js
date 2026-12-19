@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pushToCustomer } from "@/lib/push";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/api";
 import { evaluateApproval, roleOfApprover, overrideStatus, strictest } from "@/lib/core/approvals.js";
@@ -206,6 +207,11 @@ export async function POST(req) {
         "Your quote is ready",
         `<p>Total: <strong>${naira(q.total)}</strong>${q.notes ? `<br>${esc(q.notes)}` : ""}</p>${button(trackUrl(r), "Review and respond to your quote")}`
       ),
+    });
+    await pushToCustomer(r.customerEmail, {
+      title: "Your quote is ready",
+      body: `${r.ref}: ${naira(q.total)}. Tap to review it.`,
+      href: `/account/jobs/${encodeURIComponent(r.ref)}`,
     });
     await audit(g.staff, "quote.approve_send", { id: q.id, ref: r.ref }, { total: q.total });
     return json({ ok: true });

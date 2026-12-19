@@ -25,7 +25,7 @@ export default function BooksControls({ month, scope, months, scopes, canPrepare
           {prepared ? "Prepare again" : "Prepare now"}
         </Button>
       )}
-      <PrintButton label="Print or save as PDF" />
+      <PrintButton />
     </div>
   );
 }
