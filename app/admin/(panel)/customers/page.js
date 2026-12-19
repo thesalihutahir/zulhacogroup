@@ -27,7 +27,7 @@ export default async function Customers() {
   ];
   return (
     <div className="space-y-5">
-      <h1 className="!text-3xl">Customers</h1>
+      <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Customers</h1>
       <DataTable columns={columns} rows={rows} />
     </div>
   );

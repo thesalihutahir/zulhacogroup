@@ -44,7 +44,7 @@ export default function Board({ columns, items, onMove, cardClick }) {
                     setDrag(null);
                     setOver(null);
                   }}
-                  className={`cursor-grab rounded-2xl bg-card p-3 shadow-sm ring-1 ring-line transition active:cursor-grabbing ${drag === i.id ? "opacity-50" : ""}`}
+                  className={`cursor-grab rounded-row bg-card p-3 shadow-sm ring-1 ring-line transition active:cursor-grabbing ${drag === i.id ? "opacity-50" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     {cardClick ? (

@@ -40,7 +40,7 @@ export default function MyProfile({ me, profile, managerName }) {
         ))}
       </dl>
       <div className="space-y-4 rounded-card bg-card p-5 shadow-sm sm:p-7">
-        <h2 className="!text-xl">Your contact details</h2>
+        <h2 className="!text-[1.0625rem] !font-semibold">Your contact details</h2>
         <Field label="Phone">
           {(p) => <TextInput {...p} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />}
         </Field>

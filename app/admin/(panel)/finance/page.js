@@ -49,7 +49,7 @@ export default async function Finance({ searchParams }) {
   return (
     <div className="space-y-5">
       <div className="space-y-4 print:hidden">
-        <h1 className="!text-3xl">Finance</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Finance</h1>
         <FinanceTabs tabs={tabs} current={view} />
       </div>
       {view === "overview" ? await Overview({ me, q }) : await Statements({ staff: me, q, view })}

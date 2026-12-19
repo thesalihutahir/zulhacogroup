@@ -19,7 +19,7 @@ export default async function NewRequest({ searchParams }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">New request</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">New request</h1>
         <p className="text-muted">
           Record a customer who walked in, phoned or messaged. They can be sent a quote like any other request.
         </p>

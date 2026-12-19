@@ -90,7 +90,7 @@ export default function RoleBuilder({ roles, modules, myCaps, isSuper, canManage
                 setR(x);
                 setOpen(true);
               }}
-              className="flex h-full w-full flex-col gap-2 rounded-xl2 bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              className="flex h-full w-full flex-col gap-2 rounded-row bg-card p-4 text-left shadow-sm transition hover:shadow-md"
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-lg">{x.name}</p>

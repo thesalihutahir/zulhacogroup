@@ -24,7 +24,7 @@ export default async function Broadcasts() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Broadcasts</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Broadcasts</h1>
         <p className="text-muted">News and offers, sent only to customers who agreed to receive them.</p>
       </div>
       <MarketingNav tabs={tabs} />

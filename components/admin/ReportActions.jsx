@@ -25,7 +25,7 @@ export default function ReportActions({
   return (
     <div className="space-y-5 print:hidden">
       <div className="space-y-3 rounded-card bg-card p-5 shadow-sm">
-        <h2 className="!text-xl">Division head’s comments</h2>
+        <h2 className="!text-[1.0625rem] !font-semibold">Division head’s comments</h2>
         {editable ? (
           <Field label="What happened this month, and what is next?">
             {(p) => <Textarea {...p} rows={6} value={comment} onChange={(e) => setComment(e.target.value)} />}
@@ -59,7 +59,7 @@ export default function ReportActions({
       </div>
       {(status === "submitted" || status === "reviewed") && (
         <div className="space-y-3 rounded-card bg-card p-5 shadow-sm">
-          <h2 className="!text-xl">Group review</h2>
+          <h2 className="!text-[1.0625rem] !font-semibold">Group review</h2>
           {canReview && status === "submitted" ? (
             <>
               <Field label="Review comments">

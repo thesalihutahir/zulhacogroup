@@ -211,7 +211,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
             should check a test run against their own figures before paying anyone.
           </p>
           <div className="space-y-3 rounded-card bg-card p-5 shadow-sm">
-            <h2 className="!text-xl">Deductions and employer contributions</h2>
+            <h2 className="!text-[1.0625rem] !font-semibold">Deductions and employer contributions</h2>
             {cfg.deductions.map((d, i) => (
               <div key={d.id} className="space-y-3 rounded-2xl bg-panel/50 p-3">
                 <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr_1fr]">
@@ -324,7 +324,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
             </Button>
           </div>
           <div className="space-y-3 rounded-card bg-card p-5 shadow-sm">
-            <h2 className="!text-xl">Income tax bands</h2>
+            <h2 className="!text-[1.0625rem] !font-semibold">Income tax bands</h2>
             <p className="text-sm text-muted">
               Yearly bands, applied progressively. Leave “up to” empty for the last band. With no bands, no income tax
               is calculated.

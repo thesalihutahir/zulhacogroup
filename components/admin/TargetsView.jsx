@@ -46,7 +46,7 @@ export default function TargetsView({ cards, month, months, canManage }) {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <span className="mb-2 block h-1 w-8 rounded-full bg-primary" />
-                <h2 className="!text-xl">{c.name}</h2>
+                <h2 className="!text-[1.0625rem] !font-semibold">{c.name}</h2>
               </div>
               {canManage && (
                 <Button size="sm" variant="soft" onClick={() => open(c)}>

@@ -54,7 +54,7 @@ export default function BudgetsView({ cards, month, months, canManage }) {
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
                   <span className="mb-2 block h-1 w-8 rounded-full bg-primary" />
-                  <h2 className="!text-xl">{c.name}</h2>
+                  <h2 className="!text-[1.0625rem] !font-semibold">{c.name}</h2>
                   <p className="text-sm text-muted">
                     Spent {naira(totalS)}
                     {totalB ? ` of ${naira(totalB)}` : ""} (approved and paid)

@@ -15,7 +15,7 @@ export default async function Seo() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">SEO health</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">SEO health</h1>
         <p className="text-muted">Published items that would look weak in search results or when shared.</p>
       </div>
       <MarketingNav tabs={tabs} />
@@ -25,7 +25,7 @@ export default async function Seo() {
             <li key={n}>
               <Link
                 href={`/admin/content/${i.type}/${i.id}`}
-                className="flex items-start justify-between gap-3 rounded-2xl bg-card p-4 no-underline shadow-sm transition hover:shadow-md"
+                className="flex items-start justify-between gap-3 rounded-row bg-card p-4 no-underline shadow-sm transition hover:shadow-md"
               >
                 <span>
                   <span className="block">{i.title}</span>

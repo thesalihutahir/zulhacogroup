@@ -44,7 +44,7 @@ export default async function Expenses() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Expenses</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Expenses</h1>
         <p className="text-muted">Request spending, get it approved, and record when it is paid.</p>
       </div>
       <ExpensesView

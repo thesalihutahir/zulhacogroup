@@ -47,7 +47,7 @@ export default async function OrderPage({ params }) {
           <Link href="/admin/orders" className="text-sm underline">
             ← Orders
           </Link>
-          <h1 className="!text-3xl">{o.ref}</h1>
+          <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">{o.ref}</h1>
           <p className="text-slate">
             {o.divisionLabel} · {o.customer?.name} · {o.customer?.phone}
           </p>

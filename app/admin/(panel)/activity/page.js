@@ -23,7 +23,7 @@ export default async function Activity() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Activity log</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Activity log</h1>
         <p className="text-muted">The latest 200 actions. Entries cannot be edited or deleted from the website.</p>
       </div>
       <DataTable columns={columns} rows={rows} />

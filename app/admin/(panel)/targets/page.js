@@ -35,7 +35,7 @@ export default async function Targets({ searchParams }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Targets</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Targets</h1>
         <p className="text-muted">Monthly goals for each division, against what was actually achieved.</p>
       </div>
       <TargetsView cards={cards} month={month} months={months} canManage={can(staff, "reports:manage_targets")} />

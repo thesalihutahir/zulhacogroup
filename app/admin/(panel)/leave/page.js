@@ -65,7 +65,7 @@ export default async function Leave() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Leave</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Leave</h1>
         <p className="text-muted">Request time off and see who is away.</p>
       </div>
       <LeaveView
