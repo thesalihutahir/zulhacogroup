@@ -101,13 +101,16 @@ The public site shows default content before Firebase is set up. Quote requests,
 
 **Firestore emulator (optional, unverified):** `npm run test:emulator` runs the money and rate-limit tests against Google's own Firestore emulator instead of the in-memory stand-in. It needs `firebase-tools` and Java 25. In December 2026 it could not be completed in the development container: current emulators need Java 25, and the older emulator that runs on Java 21 stalled on reads inside transactions. Treat a first successful run as new information, not as a known-good baseline.
 
-**Test logins and fake data (test Firebase project only):** with a separate test project (e.g. `zulhaco-staging`) in your variables:
+**Test logins and fake data, and clearing them at go-live:** signed in as the Super Admin, open **System health → Test data**.
+- **Add test logins and data** creates a sign-in for every role (Staff for each division) and two test clients, all `@zulhaco.test` with one shared password shown on that page, then fake requests, quotes, orders, invoices, payments and tasks made through the site's own API. No email is sent while it runs, `.test` addresses never get email, and no money moves (payments are recorded by hand).
+- **Clear test data** deletes every business record (requests, quotes, orders, invoices, payments, ledger, tasks, activity, clients…) and every client and test sign-in. Kept: your Super Admin account, staff you added yourself, settings, roles, website content, careers posts and company documents.
+- **Clear and go live** does the same and then switches test data off on that project for good.
+
+From a computer, for the test Firebase project only:
 ```
-npm run testdata -- seed     # one login per role, two test clients, fake requests, quotes, orders, invoices, payments, tasks
-npm run testdata -- purge    # delete ALL data and ALL sign-in accounts in the test project
-npm run testdata -- reset    # purge, then seed
+npm run testdata -- seed | purge | reset
 ```
-It refuses to run unless the project is listed in `TEST_FIREBASE_PROJECTS` (default `zulhaco-staging`), so it cannot touch the live project. Never list the live project there. Logins and the shared password are saved to `.testdata-logins.md` (not committed). It starts the site on port 3005 by itself if it is not already running. The live project never receives test data, so going live needs no purge.
+It refuses to run unless the project is listed in `TEST_FIREBASE_PROJECTS` (default `zulhaco-staging`), starts the site on port 3005 with email off, and saves the logins to `.testdata-logins.md` (not committed).
 
 ## 5. How to test on the live Vercel site (private testing)
 
