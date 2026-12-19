@@ -85,7 +85,12 @@ async function handlePOST(req) {
           `<p>${esc(t.title)}</p>${t.dueDate ? `<p>Due ${esc(t.dueDate)}</p>` : ""}${button(`${siteUrl()}/admin/tasks`, "Open my tasks")}`
         ),
       });
-    await audit(me, `task.${b.action}`, { id }, { division: t.division });
+    await audit(
+      me,
+      `task.${b.action}`,
+      { id, label: t.title },
+      { division: t.division, to: a.name || null, reassigned: b.action === "update" && b.prevAssignee !== a.uid }
+    );
     return json({ ok: true, id });
   }
 
@@ -110,7 +115,7 @@ async function handlePOST(req) {
       patch.checklist = c.data;
     }
     await d.ref.update(patch);
-    await audit(me, "task.progress", { id: t.id }, { status: b.status });
+    await audit(me, "task.progress", { id: t.id, label: t.title }, { status: b.status || null });
     return json({ ok: true });
   }
 
@@ -122,7 +127,7 @@ async function handlePOST(req) {
     if (!d.exists) return bad("Task not found", 404);
     if (!can(me, "tasks:assign", d.data().division)) return bad("You cannot delete this task.", 403);
     await d.ref.delete();
-    await audit(me, "task.delete", { id: d.id });
+    await audit(me, "task.delete", { id: d.id, label: d.data().title });
     return json({ ok: true });
   }
   return bad("Unknown action");

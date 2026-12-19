@@ -8,7 +8,7 @@ import ThemeToggle from "@/components/theme/ThemeToggle";
 import WorldLogo from "./WorldLogo";
 import { useWorld } from "@/components/theme/WorldSync";
 import { worldFromUrl, DIVISION_SHORT } from "@/lib/world";
-import { GROUP_TABS, ACCOUNT_TABS, MORE_LINKS, divisionTabs, isActive } from "@/lib/app-nav";
+import { GROUP_TABS, ACCOUNT_TABS, MORE_LINKS, LEGAL_LINKS, divisionTabs, isActive } from "@/lib/app-nav";
 import site from "@/lib/site.json";
 
 /** `hide` lists sections with nothing published yet (portfolio, insights, FAQ), so menus never lead to empty pages. */
@@ -62,6 +62,13 @@ function MoreList({ hide, contact, onPick }) {
             </li>
           )}
         </ul>
+      </nav>
+      <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1 px-2 text-sm">
+        {LEGAL_LINKS.map(([h, l]) => (
+          <Link key={h} href={h} onClick={onPick} className="text-muted no-underline hover:text-fg">
+            {l}
+          </Link>
+        ))}
       </nav>
       <div className="flex items-center justify-between rounded-row bg-tint px-3 py-2">
         <span className="text-sm text-muted">Appearance</span>

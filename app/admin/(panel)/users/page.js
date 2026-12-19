@@ -24,6 +24,7 @@ export default async function Users() {
       name: u.name || "",
       email: u.email || "",
       title: u.title || "",
+      photo: u.photo || u.googlePhoto || null,
       active: u.active,
       protected: !!u.protected,
       assignments: (u.assignments || []).map((a) => ({ roleId: a.roleId, divisions: a.divisions || [] })),

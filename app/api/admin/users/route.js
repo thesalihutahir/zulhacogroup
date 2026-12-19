@@ -105,7 +105,7 @@ export async function POST(req) {
   await audit(
     me,
     isNew ? "user.create" : "user.update",
-    { id: user.uid },
+    { id: user.uid, label: u.name || email },
     { email, roles: u.assignments.map((a) => a.roleId) }
   );
   return json({ ok: true, resetLink });

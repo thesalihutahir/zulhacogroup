@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/session";
 import { roleLabel } from "@/lib/core/roles.js";
 import { fmtISO } from "@/lib/format";
 import MyProfile from "@/components/admin/people/MyProfile";
+import { photoOf } from "@/lib/core/avatar.js";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My profile" };
@@ -22,7 +23,14 @@ export default async function Me() {
     <div className="space-y-5">
       <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">My profile</h1>
       <MyProfile
-        me={{ name: me.name || me.email, email: me.email || "", title: me.title || "", roles }}
+        me={{
+          name: me.name || me.email,
+          email: me.email || "",
+          title: me.title || "",
+          roles,
+          photo: photoOf(me),
+          uploaded: !!me.photo,
+        }}
         profile={{
           phone: p.phone || "",
           emergencyName: p.emergencyName || "",

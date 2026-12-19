@@ -8,6 +8,7 @@ import { statusTone } from "@/lib/status";
 import { fmtDate, naira } from "@/lib/format";
 import { businessMinutesBetween } from "@/lib/hours.js";
 import { daysUntil } from "@/lib/core/reminders.js";
+import { describeActivity } from "@/lib/core/activity-text.js";
 import {
   byDay,
   countBy,
@@ -140,7 +141,7 @@ function NeedsAttention({ items }) {
   );
 }
 
-export function GroupDash({ data }) {
+export function GroupDash({ data, menu }) {
   const { settings: s, requests, orders, quotes, payments, orderDivision, donations } = data,
     may = data.may || {},
     now = Date.now();
@@ -213,6 +214,7 @@ export function GroupDash({ data }) {
         />
         {may.donations && <Stat label="Donations, last 30 days" value={donated} format="naira" icon="heart" />}
       </Grid>
+      {menu}
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="New requests, last 14 days">
           <Bars data={byDay(requests, (r) => r.createdMs)} />
@@ -262,7 +264,7 @@ export function GroupDash({ data }) {
   );
 }
 
-export function FinanceDash({ data }) {
+export function FinanceDash({ data, menu }) {
   const { orders, payments, orderDivision, donations, quotes, settings: s } = data,
     now = Date.now();
   const rev30 = sum(
@@ -313,6 +315,7 @@ export function FinanceDash({ data }) {
           hint={`${donated.length} gifts (latest 300)`}
         />
       </Grid>
+      {menu}
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="Receivables ageing">
           <BarList rows={buckets} format={naira} />
@@ -358,7 +361,7 @@ const STAGE_GROUPS = {
   ],
 };
 
-export function DivisionDash({ data, slug }) {
+export function DivisionDash({ data, menu, slug }) {
   const s = data.settings,
     may = data.may || {};
   const reqs = data.requests.filter((r) => r.division === slug),
@@ -420,6 +423,7 @@ export function DivisionDash({ data, slug }) {
           <Stat label="Due in 7 days" value={dueSoon.length} icon="calendar" tone={dueSoon.length ? "warning" : ""} />
         )}
       </Grid>
+      {menu}
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="New requests, last 14 days">
           <Bars data={byDay(reqs, (r) => r.createdMs)} />
@@ -528,7 +532,7 @@ export function DivisionDash({ data, slug }) {
   );
 }
 
-export function QueueDash({ data, staff }) {
+export function QueueDash({ data, menu, staff }) {
   const s = data.settings,
     mine = data.requests.filter((r) => r.assignedTo === staff.uid && open(r)),
     unassigned = data.requests.filter((r) => r.status === "new" && !r.assignedTo);
@@ -573,6 +577,7 @@ export function QueueDash({ data, staff }) {
           icon="clock"
         />
       </Grid>
+      {menu}
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Unassigned, newest first">
           {unassigned.length ? unassigned.slice(0, 10).map(row) : <p className="text-sm text-muted">All caught up.</p>}
@@ -585,7 +590,7 @@ export function QueueDash({ data, staff }) {
   );
 }
 
-export function MyWorkDash({ data, staff }) {
+export function MyWorkDash({ data, menu, staff }) {
   const reqs = data.requests.filter((r) => r.assignedTo === staff.uid && open(r)),
     orders = data.orders.filter((o) => o.assignedTo === staff.uid && isActiveOrder(o));
   return (
@@ -600,6 +605,7 @@ export function MyWorkDash({ data, staff }) {
           href="/admin/tasks"
         />
       </Grid>
+      {menu}
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="My requests">
           {reqs.length ? (
@@ -658,7 +664,7 @@ export function MyWorkDash({ data, staff }) {
   );
 }
 
-export function SystemDash({ data }) {
+export function SystemDash({ data, menu }) {
   const sys = data.sys || { health: {}, pendingFiles: 0, notifications: [], activity: [] },
     now = Date.now();
   const age = (ms) => (ms ? `${Math.round((now - ms) / 60000)} min ago` : "never");
@@ -694,6 +700,7 @@ export function SystemDash({ data }) {
           icon="mail"
         />
       </Grid>
+      {menu}
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Switches">
           <Row>
@@ -714,10 +721,7 @@ export function SystemDash({ data }) {
           {sys.activity.length ? (
             sys.activity.slice(0, 8).map((a) => (
               <Row key={a.id}>
-                <span className="truncate">
-                  {a.action}
-                  <span className="ml-2 text-muted">{a.actor?.name || a.actor?.email || "system"}</span>
-                </span>
+                <span className="min-w-0">{describeActivity(a)}</span>
                 <span className="shrink-0 text-xs text-muted">{fmtDate(a.at)}</span>
               </Row>
             ))

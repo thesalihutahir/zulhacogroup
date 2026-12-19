@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { post } from "@/lib/api-client";
-import { Avatar, Badge, Button } from "@/components/ui/core";
+import { Badge, Button } from "@/components/ui/core";
+import AvatarPicker from "@/components/AvatarPicker";
 import { Field, TextInput } from "@/components/ui/forms";
 import { useAct } from "../useAct";
 
@@ -14,8 +15,8 @@ export default function MyProfile({ me, profile, managerName }) {
   });
   return (
     <div className="max-w-2xl space-y-5">
-      <div className="flex items-center gap-4 rounded-card bg-card p-5 shadow-sm">
-        <Avatar name={me.name} size={64} />
+      <div className="flex flex-col gap-4 rounded-card bg-card p-5 shadow-sm sm:flex-row sm:items-center">
+        <AvatarPicker name={me.name} src={me.photo} uploaded={me.uploaded} />
         <div>
           <p className="text-xl">{me.name}</p>
           <p className="text-muted">{me.title || "No title set"}</p>

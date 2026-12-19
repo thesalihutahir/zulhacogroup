@@ -133,7 +133,8 @@ test("delegation ceiling: no one can hand out more than they hold", () => {
     },
   ]);
   const hr = staff("hr1", [{ roleId: "hr_lead", divisions: [] }]);
-  assert.ok(canAssignRole(hr, "staff", [], null, map).ok); // staff caps ⊆ hr caps
+  assert.ok(canAssignRole(hr, "staff", ["prints"], null, map).ok); // staff caps ⊆ hr caps
+  assert.ok(!canAssignRole(hr, "staff", [], null, map).ok); // Staff is per division: a division (or All) is required
   assert.ok(!canAssignRole(hr, "cfo", [], null, map).ok); // cfo caps ⊄ hr caps
   assert.ok(!canAssignRole(hr, "super_admin", [], null, map).ok);
 });
@@ -167,4 +168,13 @@ test("creator cannot be an approver above the limit unless allowed", () => {
 });
 test("built-in roles only reference real capabilities", () => {
   for (const r of Object.values(BUILTIN_ROLES)) assert.ok(r.capabilities.length > 0, r.id);
+});
+test("Staff is per division; older group-wide Staff counts as all divisions", () => {
+  assert.equal(BUILTIN_ROLES.staff.scope, "division");
+  const old = normalizeStaff("u9", { assignments: [{ roleId: "staff", divisions: [] }] });
+  assert.deepEqual(old.assignments[0].divisions, ["*"]);
+  assert.ok(can(old, "tasks:view_own", "apparel"));
+  const printsOnly = normalizeStaff("u10", { assignments: [{ roleId: "staff", divisions: ["prints"] }] });
+  assert.ok(can(printsOnly, "tasks:view_own", "prints"));
+  assert.ok(!can(printsOnly, "tasks:view_own", "apparel"));
 });

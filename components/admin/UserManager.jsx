@@ -74,7 +74,7 @@ export default function UserManager({ staff, roles, assignable, divisions, canMa
         <ul className="grid gap-3 lg:grid-cols-2">
           {staff.map((u) => (
             <li key={u.uid} className="flex min-w-0 items-start gap-4 rounded-row bg-card p-4 shadow-sm">
-              <Avatar name={u.name || u.email} size={44} />
+              <Avatar name={u.name || u.email} src={u.photo} size={44} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate">{u.name || u.email}</p>

@@ -47,7 +47,7 @@ function UserMenu({ me, align = "end" }) {
           aria-label="Account menu"
           className="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-tint"
         >
-          <Avatar name={me.name} />
+          <Avatar name={me.name} src={me.photo} />
         </button>
       )}
       items={[

@@ -3,7 +3,7 @@ import { requireCustomer } from "@/lib/session";
 import { loadAccount } from "@/lib/account-data";
 import NeedsYou from "@/components/account/NeedsYou";
 import { PageHeader, QuickActions, Section, RowList, Row } from "@/components/ui/app";
-import { Button, EmptyState, Icon } from "@/components/ui/core";
+import { Avatar, Button, EmptyState, Icon } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My account", robots: { index: false } };
@@ -11,7 +11,7 @@ export const metadata = { title: "My account", robots: { index: false } };
 /** Account home: what needs the customer now, quick actions, recent jobs. */
 export default async function Account() {
   const me = await requireCustomer();
-  const { name, jobs, invoices, todo } = await loadAccount(me);
+  const { name, photo, jobs, invoices, todo } = await loadAccount(me);
   const active = jobs.filter((j) => j.state === "open").length;
   const due = invoices.filter((i) => i.outstanding > 0).length;
   return (
@@ -25,7 +25,7 @@ export default async function Account() {
             aria-label="Profile"
             className="grid h-11 w-11 place-items-center rounded-full bg-card text-fg shadow-sm"
           >
-            <Icon name="user" size={20} />
+            {photo ? <Avatar name={name || me.email} src={photo} size={44} /> : <Icon name="user" size={20} />}
           </Link>
         }
       />

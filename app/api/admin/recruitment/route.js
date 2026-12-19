@@ -34,7 +34,7 @@ export async function POST(req) {
       if (!d.exists) return bad("Job not found", 404);
       await d.ref.update(data);
       refreshPublicSite();
-      await audit(me, "job.update", { id: b.id });
+      await audit(me, "job.update", { id: b.id, label: p.data.title });
       return json({ ok: true, id: b.id });
     }
     let slug = slugify(p.data.title),
@@ -45,7 +45,7 @@ export async function POST(req) {
       .collection("jobs")
       .add({ ...data, slug, createdAt: FieldValue.serverTimestamp(), createdBy: who });
     refreshPublicSite();
-    await audit(me, "job.create", { id: r.id });
+    await audit(me, "job.create", { id: r.id, label: p.data.title });
     return json({ ok: true, id: r.id });
   }
   if (b?.action === "job.delete") {
@@ -67,7 +67,7 @@ export async function POST(req) {
   if (b.action === "app.stage") {
     if (!(b.stage in APP_STAGES)) return bad("Invalid stage");
     await a.ref.update({ stage: b.stage, history: FieldValue.arrayUnion({ at: Date.now(), by: who, to: b.stage }) });
-    await audit(me, "application.stage", { id: a.id }, { to: b.stage });
+    await audit(me, "application.stage", { id: a.id, label: a.data().name || null }, { to: b.stage });
     return json({ ok: true });
   }
   if (b.action === "app.note") {
