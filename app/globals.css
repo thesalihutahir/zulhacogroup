@@ -207,14 +207,18 @@
   .badge-info {
     @apply bg-info-bg text-info-fg;
   }
+  /* Same look as the documents' tables (Profit and Loss): rounded outline, filled header, striped rows. */
   .table {
-    @apply w-full text-left text-sm;
+    @apply w-full border-separate border-spacing-0 overflow-hidden rounded-xl border border-line bg-card text-left text-sm;
   }
   .table th {
-    @apply border-b border-line px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted;
+    @apply bg-band px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wide text-on-band;
   }
   .table td {
-    @apply border-b border-line/60 px-3 py-2 align-top;
+    @apply border-t border-line/70 px-3.5 py-2.5 align-top;
+  }
+  .table tbody tr:nth-child(even) td {
+    @apply bg-tint;
   }
   .safe-b {
     padding-bottom: max(env(safe-area-inset-bottom), 0px);
@@ -313,229 +317,718 @@
   bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom));
 }
 
-/* Documents (invoices, quotes, payslips, statements, reports). Paper is always white and set in the division's ink.
-   Structure comes from outlines, not fills, so a black-and-white printer loses nothing. */
+/* Documents. Layout from the user's final sample: a coloured side panel with a QR code, the logo and a big title,
+   a white box of key numbers, the table (Profit and Loss look), totals, then contacts. Colours are only the brand's
+   (app/tokens.css, light theme): --deep / --accent / --soft / --tint per division, the system's success green and
+   error red. --mark / --on-mark fill the side panel and tell one kind of document from another. */
 .doc {
-  --ink: 12 29 50;
+  --deep: 12 29 50;
   --accent: 0 122 173;
-  --tint: 244 246 248;
-  color: rgb(var(--ink));
-  background: #fff;
-  border-radius: 24px;
-  padding: 24px;
+  --on-accent: 255 255 255;
+  --soft: 217 226 233;
+  --tint: 244 244 246;
+  --mark: var(--deep);
+  --on-mark: 255 255 255;
+  --muted: 56 69 86;
+  position: relative;
+  overflow: hidden;
+  color: rgb(var(--deep));
+  background: rgb(var(--tint));
+  border-radius: 20px;
   box-shadow:
     0 1px 2px rgb(12 29 50 / 0.08),
     0 8px 24px rgb(12 29 50 / 0.08);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13.5px;
+  line-height: 1.5;
   color-scheme: light;
+  font-variant-numeric: tabular-nums;
 }
 .doc[data-doc="prints"] {
-  --ink: 6 79 85;
+  --deep: 6 79 85;
   --accent: 16 130 135;
+  --soft: 208 233 244;
   --tint: 241 248 252;
+  --muted: 51 111 116;
 }
 .doc[data-doc="multimedia"] {
-  --ink: 24 54 48;
-  --accent: 160 128 72;
-  --tint: 247 243 236;
+  --deep: 24 54 48;
+  --accent: 229 198 144;
+  --on-accent: 24 54 48;
+  --soft: 242 238 231;
+  --tint: 248 246 242;
+  --muted: 61 84 76;
 }
 .doc[data-doc="apparel"] {
-  --ink: 47 69 92;
-  --accent: 150 120 92;
-  --tint: 245 243 240;
+  --deep: 47 69 92;
+  --accent: 184 154 125;
+  --on-accent: 47 69 92;
+  --soft: 221 213 203;
+  --tint: 240 238 235;
+  --muted: 83 101 120;
 }
 .doc[data-doc="aid"] {
-  --ink: 0 65 46;
-  --accent: 69 123 89;
-  --tint: 246 248 245;
+  --deep: 0 65 46;
+  --accent: 150 191 138;
+  --on-accent: 0 65 46;
+  --soft: 232 234 229;
+  --tint: 248 249 247;
+  --muted: 46 99 84;
 }
-@media (min-width: 640px) {
-  .doc {
-    padding: 40px;
+.doc[data-type="receipt"] {
+  --mark: 26 127 79;
+}
+.doc[data-type="credit"] {
+  --mark: 198 47 62;
+}
+.doc[data-type="payslip"] {
+  --mark: var(--accent);
+  --on-mark: var(--on-accent);
+}
+.doc[data-type="statement"],
+.doc[data-type="books"],
+.doc[data-type="report"] {
+  --mark: var(--soft);
+  --on-mark: var(--deep);
+}
+.doc p {
+  margin: 0;
+}
+.doc-soft {
+  color: rgb(var(--muted));
+}
+.doc h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--deep));
+}
+.doc-strong {
+  font-weight: 600;
+}
+.doc-ink {
+  color: rgb(var(--deep));
+}
+.doc-top {
+  display: grid;
+  gap: 22px;
+  padding: 24px 18px 0;
+}
+.doc-panelcol {
+  display: flex;
+  flex-direction: column;
+}
+.doc-qr {
+  width: 112px;
+  height: 112px;
+  margin-left: 24px;
+  margin-bottom: -44px;
+  padding: 9px;
+  background: #fff;
+  border-radius: 6px;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 1px 3px rgb(12 29 50 / 0.18);
+}
+.doc-qr span,
+.doc-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.doc-panel {
+  background: rgb(var(--mark));
+  color: rgb(var(--on-mark));
+  border: 2px solid rgb(var(--mark));
+  border-radius: 6px;
+  padding: 60px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.doc-panel.no-qr {
+  padding-top: 20px;
+}
+/* On a phone screen the page itself is already open, so the code is left out (it still prints). */
+@media screen and (max-width: 639px) {
+  .doc-qr,
+  .doc-qronly,
+  .doc-qrcap {
+    display: none;
+  }
+  .doc-panel {
+    padding-top: 20px;
   }
 }
-.doc-head {
+.doc[data-type="quotation"] .doc-panel {
+  background: #fff;
+  color: rgb(var(--deep));
+  border-color: rgb(var(--deep));
+}
+.doc-k {
+  font-weight: 600;
+  font-size: 12px;
+}
+.doc-rule {
+  display: block;
+  width: 28px;
+  border-top: 1.5px solid currentColor;
+  opacity: 0.7;
+}
+.doc-rule.ink {
+  margin-top: 6px;
+  border-top-width: 2px;
+  opacity: 1;
+  color: rgb(var(--deep));
+}
+.doc-qrnote {
+  font-size: 11px;
+  opacity: 0.9;
+}
+.doc-code {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.doc-headcol {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 16px;
-  padding-bottom: 18px;
-  margin-bottom: 22px;
-  border-bottom: 2px solid rgb(var(--ink));
+  min-width: 0;
+}
+.doc-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.doc-logo {
+  height: 44px;
+  width: auto;
+}
+.doc-brandname {
+  font-weight: 600;
+  font-size: 15px;
+}
+.doc-brand .doc-soft {
+  font-size: 11.5px;
 }
 .doc-title {
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  margin: 0;
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: rgb(var(--deep));
+  overflow-wrap: anywhere;
 }
-.doc-number {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--ink) / 0.7);
+.doc-title.mid {
+  font-size: 38px;
+}
+.doc-title.long {
+  font-size: 30px;
 }
 .doc-sub {
-  font-size: 13px;
-  color: rgb(var(--ink) / 0.7);
+  margin-top: 6px;
+  color: rgb(var(--muted));
 }
-.doc-card {
-  border: 1px solid rgb(var(--ink) / 0.16);
-  border-radius: 14px;
-  padding: 12px 16px;
-  break-inside: avoid;
-  page-break-inside: avoid;
+.doc-boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  background: #fff;
+  border-radius: 6px;
+  padding: 14px 0;
+}
+.doc-boxes > div {
+  text-align: center;
+  padding: 0 10px;
+}
+.doc-boxes > div + div {
+  border-left: 1px solid rgb(12 29 50 / 0.14);
+}
+.doc-boxes dt {
+  font-size: 12px;
+  color: rgb(var(--muted));
+}
+.doc-boxes dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.doc-side {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 12.5px;
+}
+.doc-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.doc-kv > span:first-child {
+  color: rgb(var(--muted));
+}
+.doc-kv > span:last-child {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.doc-stamp {
+  position: relative;
+  display: table;
+  margin: 14px 18px 0 auto;
+  transform: rotate(-10deg);
+  border: 3px solid rgb(var(--mark));
+  color: rgb(var(--mark));
+  border-radius: 10px;
+  padding: 2px 14px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.85;
+  background: rgb(255 255 255 / 0.7);
+}
+.doc-body {
+  padding: 22px 18px 18px;
 }
 .doc-label {
   font-size: 12px;
-  font-weight: 500;
-  color: rgb(var(--ink) / 0.6);
-  margin-bottom: 4px;
+  font-weight: 600;
+  color: rgb(var(--deep));
+  margin-bottom: 4px !important;
 }
-.doc-soft {
-  color: rgb(var(--ink) / 0.78);
+.doc-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 14px;
 }
-.doc .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.doc-scroll {
+  overflow-x: auto;
 }
-.doc-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid rgb(var(--ink) / 0.16);
-  border-radius: 14px;
-  overflow: hidden;
-}
-.doc-meta > div {
-  padding: 10px 16px;
-  border-top: 1px solid rgb(var(--ink) / 0.12);
-}
-.doc-meta > div:nth-child(-n + 2) {
-  border-top: 0;
-}
-.doc-meta > div:nth-child(even) {
-  border-left: 1px solid rgb(var(--ink) / 0.12);
-}
-.doc-meta dt {
-  font-size: 12px;
-  color: rgb(var(--ink) / 0.6);
-}
-.doc-meta dd {
-  font-weight: 500;
-}
-@media (min-width: 640px) {
-  .doc-meta {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .doc-meta > div {
-    border-top: 0;
-  }
-  .doc-meta > div + div {
-    border-left: 1px solid rgb(var(--ink) / 0.12);
-  }
-}
+/* Tables everywhere follow the Profit and Loss look: rounded outline, filled header, striped rows. */
 .doc-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid rgb(12 29 50 / 0.12);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
 }
 .doc-table th {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgb(var(--ink) / 0.65);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgb(var(--deep));
   text-align: left;
-  padding: 0 0 8px;
-  border-bottom: 1.5px solid rgb(var(--ink));
+  padding: 11px 14px;
 }
 .doc-table th:not(:first-child) {
   text-align: right;
 }
-.doc-table th + th,
-.doc-table td + td {
-  padding-left: 12px;
-}
 .doc-table td {
-  padding: 10px 0;
-  border-bottom: 1px solid rgb(var(--ink) / 0.14);
+  padding: 10px 12px;
+  border-top: 1px solid rgb(12 29 50 / 0.08);
   vertical-align: top;
+}
+.doc-table tbody tr:nth-child(even) td {
+  background: rgb(var(--tint));
+}
+.doc-table td:last-child {
+  font-weight: 600;
 }
 .doc-table tr {
   break-inside: avoid;
-  page-break-inside: avoid;
 }
 .doc-table tfoot td,
 .doc-table tr.total td {
-  font-weight: 600;
-  border-top: 1.5px solid rgb(var(--ink));
-  border-bottom: 0;
+  font-weight: 700;
+  border-top: 1.5px solid rgb(var(--deep));
+}
+.doc .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.doc-after {
+  display: grid;
+  gap: 16px;
+  break-inside: avoid;
+}
+.doc-notes {
+  font-size: 12.5px;
+  color: rgb(var(--muted));
 }
 .doc-totals {
   margin-left: auto;
   width: 100%;
   max-width: 320px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 12px;
   break-inside: avoid;
 }
 .doc-totals > div {
   display: flex;
   justify-content: space-between;
-  gap: 24px;
-  padding: 4px 0;
+  gap: 16px;
+  padding: 3px 2px;
+}
+.doc-totals > div > span:first-child {
+  color: rgb(var(--muted));
 }
 .doc-totals > div.strong {
   margin-top: 8px;
-  padding: 10px 14px;
-  border: 1.5px solid rgb(var(--ink));
-  border-radius: 12px;
-  background: rgb(var(--tint));
-  font-size: 17px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: rgb(var(--mark));
+  color: rgb(var(--on-mark));
+  font-size: 16px;
+  font-weight: 700;
+}
+.doc[data-type="quotation"] .doc-totals > div.strong,
+.doc[data-type="statement"] .doc-totals > div.strong,
+.doc[data-type="books"] .doc-totals > div.strong,
+.doc[data-type="report"] .doc-totals > div.strong {
+  background: rgb(var(--deep));
+  color: #fff;
+}
+.doc-totals > div.strong > span:first-child {
+  color: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.doc-foot {
+  margin: 0 18px;
+  padding: 18px 0 20px;
+  border-top: 1.5px solid rgb(var(--deep));
+  display: grid;
+  gap: 14px;
+  font-size: 12px;
+  break-inside: avoid;
+}
+.doc-thanks {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px !important;
+}
+.doc-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.doc-contact p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.doc-glyph {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: rgb(var(--deep));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.doc-glyph svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.doc-foot-line {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: rgb(var(--muted));
+}
+/* Phone screens: the same document, re-flowed to fit. Title first, the details panel in two columns, tables as
+   stacked rows (no sideways scrolling). Screen only, so a PDF saved on a phone still comes out as A4. */
+@media screen and (max-width: 639px) {
+  .doc {
+    font-size: 13px;
+    border-radius: 16px;
+  }
+  .doc-top {
+    padding: 20px 16px 0;
+    gap: 18px;
+  }
+  .doc-headcol {
+    order: -1;
+    gap: 14px;
+  }
+  .doc-logo {
+    height: 38px;
+  }
+  .doc-title {
+    font-size: 38px;
+  }
+  .doc-title.mid {
+    font-size: 30px;
+  }
+  .doc-title.long {
+    font-size: 25px;
+  }
+  .doc-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    padding: 16px;
+  }
+  .doc-panel > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .doc-panel > .doc-rule,
+  .doc-panel > .doc-to,
+  .doc-panel > .doc-qrnote {
+    grid-column: 1 / -1;
+  }
+  .doc-boxes dd {
+    font-size: 13.5px;
+    letter-spacing: 0;
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+  .doc-boxes > div {
+    padding: 0 8px;
+  }
+  .doc .doc-stamp {
+    display: block;
+    width: fit-content;
+    margin: 18px 22px 0 auto;
+  }
+  .doc-side {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .doc-kv {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .doc-body {
+    padding: 18px 16px 16px;
+  }
+  .doc-foot {
+    margin: 0 16px;
+  }
+  .doc-scroll {
+    overflow: visible;
+  }
+  .doc-totals {
+    max-width: none;
+  }
+  /* A wide table becomes one small card per row: the first cell as its heading, the rest as label and value. */
+  .doc-table.stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .doc-table.stack,
+  .doc-table.stack tbody {
+    display: block;
+  }
+  .doc-table.stack tr {
+    display: block;
+    padding: 10px 14px;
+    border-top: 1px solid rgb(12 29 50 / 0.08);
+  }
+  .doc-table.stack tbody tr:first-child {
+    border-top: 0;
+  }
+  .doc-table.stack tbody tr:nth-child(even) {
+    background: rgb(var(--tint));
+  }
+  .doc-table.stack td,
+  .doc-table.stack tbody tr:nth-child(even) td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    text-align: right;
+    white-space: normal;
+  }
+  .doc-table.stack td::before {
+    content: attr(data-label);
+    color: rgb(var(--muted));
+    font-weight: 400;
+    text-align: left;
+  }
+  .doc-table.stack td:first-child {
+    display: block;
+    padding-bottom: 4px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .doc-table.stack td:first-child::before,
+  .doc-table.stack td[colspan]::before {
+    content: none;
+  }
+  .doc-table.stack td:empty {
+    display: none;
+  }
+  .doc-table.stack tr.total {
+    border-top: 1.5px solid rgb(var(--deep));
+  }
+}
+/* The full A4 layout: wide screens, and every print or PDF, even one made on a phone. */
+@media print, screen and (min-width: 640px) {
+  .doc-top {
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 34px;
+    padding: 36px 40px 0;
+  }
+  .doc-headcol {
+    padding-top: 4px;
+  }
+  .doc-logo {
+    height: 50px;
+  }
+  .doc-title {
+    font-size: 56px;
+  }
+  .doc-title.mid {
+    font-size: 46px;
+  }
+  .doc-title.long {
+    font-size: 34px;
+  }
+  .doc-body {
+    padding: 26px 40px 20px;
+  }
+  .doc-foot {
+    margin: 0 40px;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 14px 28px;
+  }
+  /* Beside the totals, in the empty space under the note, so it never covers a figure. */
+  .doc-stamp {
+    position: absolute;
+    margin: 0;
+    left: 64px;
+    bottom: 170px;
+    font-size: 30px;
+  }
+  .doc-after {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}
+/* Job label: a small card stuck on finished work. 100 x 150 mm when printed. */
+.job-label {
+  max-width: 380px;
+  padding: 24px;
+  background: #fff;
+  border: 2px solid rgb(var(--deep));
+}
+.job-label-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
 }
-.doc h3 {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  margin-bottom: 6px;
+.job-label-ref {
+  margin-top: 14px !important;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
-
+.job-label dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 14px 0 0;
+}
+.job-label dt {
+  color: rgb(var(--muted));
+}
+.job-label dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.job-label-qr {
+  width: 150px;
+  margin: 18px auto 0;
+}
+.job-label-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.job-label-note {
+  margin-top: 6px !important;
+  text-align: center;
+  font-size: 12px;
+  color: rgb(var(--muted));
+}
+@media print {
+  @page label {
+    size: 100mm 150mm;
+    margin: 6mm;
+  }
+  .job-label {
+    page: label;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+}
 @media print {
   @page {
     size: A4;
-    margin: 14mm 14mm 16mm;
+    margin: 10mm;
   }
   html,
   body {
     background: #fff !important;
   }
+  .doc-scroll {
+    overflow: visible;
+  }
+  /* A page that shows a document prints only the document: menus, bars, buttons and everything else are hidden. */
+  body:has(.doc) :not(:has(.doc)):not(.doc):not(.doc *) {
+    display: none !important;
+  }
+  body:has(.doc) :has(.doc) {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: auto !important;
+    background: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
   .doc {
     max-width: none;
-    padding: 0;
     border-radius: 0;
     box-shadow: none;
-    font-size: 11pt;
+    font-size: 10.5pt;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  /* Faint lines disappear on many printers: make every rule a clear grey or full ink. */
-  .doc-card,
-  .doc-meta {
-    border-color: rgb(var(--ink) / 0.45);
+  .doc h3 {
+    break-after: avoid;
   }
-  .doc-meta > div,
-  .doc-meta > div + div {
-    border-color: rgb(var(--ink) / 0.35);
-  }
-  .doc-table td {
-    border-bottom-color: rgb(var(--ink) / 0.35);
-  }
-  .doc-label,
-  .doc-meta dt,
-  .doc-table th,
-  .doc-number,
-  .doc-sub {
-    color: rgb(var(--ink) / 0.8);
-  }
-  .doc-soft {
-    color: rgb(var(--ink));
+  .doc + .doc {
+    break-before: page;
   }
 }

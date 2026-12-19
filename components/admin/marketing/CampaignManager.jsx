@@ -30,6 +30,23 @@ export default function CampaignManager({ campaigns, divisions, siteUrl, canEdit
   const [f, setF] = useState(null);
   const set = (patch) => setF({ ...f, ...patch });
   const link = (c) => `${siteUrl}/?c=${c.code}&utm_source=${slugify(c.channel)}&utm_campaign=${c.code}`;
+  // A QR for printed flyers. Scans are counted under this campaign as "flyer" visits.
+  const flyerQr = async (c) => {
+    const { default: QRCode } = await import("qrcode");
+    const url = `${siteUrl}/?c=${c.code}&utm_source=flyer&utm_medium=print&utm_campaign=${c.code}`;
+    const svg = await QRCode.toString(url, {
+      type: "svg",
+      margin: 2,
+      errorCorrectionLevel: "M",
+      color: { dark: "#0C1D32", light: "#FFFFFF" },
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    a.download = `qr-${c.code}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast.success("QR code saved. Put it on the flyer.");
+  };
   const copy = (c) => {
     navigator.clipboard?.writeText(link(c));
     toast.success("Campaign link copied.");
@@ -98,6 +115,9 @@ export default function CampaignManager({ campaigns, divisions, siteUrl, canEdit
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="soft" icon="file" onClick={() => copy(c)}>
                   Copy link
+                </Button>
+                <Button size="sm" variant="soft" icon="qr" onClick={() => flyerQr(c)}>
+                  Flyer QR code
                 </Button>
                 {canEdit && (
                   <Button size="sm" variant="outline" onClick={() => setF({ ...c, isNew: false })}>

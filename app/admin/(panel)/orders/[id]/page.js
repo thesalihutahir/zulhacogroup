@@ -66,6 +66,9 @@ export default async function OrderPage({ params }) {
           <Button href={`/admin/requests/${o.requestId}`} size="sm" variant="outline">
             Open request
           </Button>
+          <Button href={`/admin/orders/${o.id}/label`} size="sm" variant="outline" icon="qr">
+            Job label
+          </Button>
         </div>
       </div>
       <div className="rounded-card bg-card p-5 shadow-sm">

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { waLink } from "@/lib/format";
 import site from "@/lib/site.json";
 import { LEGAL_LINKS } from "@/lib/app-nav";
+import { qrSvg } from "@/lib/qr";
+import { siteUrl } from "@/lib/api";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -48,6 +50,25 @@ export default async function Contact() {
     ],
   ];
   const wa = waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.");
+  // A contact card the phone camera offers to save. Kept short so the code stays easy to scan.
+  const esc = (v = "") => String(v).replace(/([,;\\])/g, "\\$1");
+  const vcard = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    "FN:Zulhaco Group",
+    `ORG:${esc(site.company.legal)}`,
+    ...(s.phones || []).slice(0, 2).map((p) => `TEL;TYPE=WORK:${p}`),
+    s.email && `EMAIL:${s.email}`,
+    s.address && `ADR;TYPE=WORK:;;${esc(s.address)};;;;Nigeria`,
+    `URL:${siteUrl()}`,
+    "END:VCARD",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const codes = [
+    wa && ["Chat on WhatsApp", "Scan to open a chat with us.", await qrSvg(wa)],
+    ["Save our contact", "Scan to add us to your phone's contacts.", await qrSvg(vcard)],
+  ].filter(Boolean);
   return (
     <div className="wrap pb-10 pt-4">
       <PageHeader title="Contact us" sub="Need a price? A quote request gets you a faster, more precise reply." />
@@ -72,6 +93,15 @@ export default async function Contact() {
               </li>
             ))}
           </ul>
+          <div className="hidden gap-4 lg:grid lg:grid-cols-2">
+            {codes.map(([t, n, svg]) => (
+              <div key={t} className="rounded-card bg-card p-4 text-sm shadow-sm">
+                <div className="mx-auto w-28 rounded-lg bg-white p-1.5" dangerouslySetInnerHTML={{ __html: svg }} />
+                <p className="mt-3 font-semibold">{t}</p>
+                <p className="text-muted">{n}</p>
+              </div>
+            ))}
+          </div>
           <Button href="/request-quote" className="w-full">
             Request a quote
           </Button>

@@ -1,14 +1,16 @@
 import { db, snap } from "@/lib/firebase-admin";
-import { customerAuth, loadRequest } from "@/lib/api";
+import { customerAuth, loadRequest, siteUrl } from "@/lib/api";
 import { getSession } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
+import { banksFor } from "@/lib/doc-parts";
 import { paystackOn } from "@/lib/paystack";
 import { savedCards } from "@/lib/payments";
 import { WorldMark } from "@/components/theme/WorldSync";
 import Checkout from "@/components/pay/Checkout";
 import { Block } from "@/components/site/parts";
 import { Button, Icon } from "@/components/ui/core";
+import PhoneQr from "@/components/site/PhoneQr";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pay invoice", robots: { index: false, follow: false } };
@@ -66,7 +68,7 @@ export default async function PayInvoice({ params, searchParams }) {
               methods={methods}
               cards={cards}
               canSaveCard={signedIn}
-              manualBanks={settings.bankDetails || []}
+              manualBanks={banksFor(settings, inv.division)}
               doneHref={back}
               doneLabel="Back to invoice"
             />
@@ -106,6 +108,11 @@ export default async function PayInvoice({ params, searchParams }) {
             Zulhaco Horizon Ltd · RC 7960361. Your receipt comes from Paystack; the invoice updates as soon as the
             payment is confirmed.
           </p>
+          <PhoneQr
+            className="mt-4 !bg-card"
+            url={`${siteUrl()}/invoice/${encodeURIComponent(inv.number)}/pay${k ? `?k=${encodeURIComponent(k)}` : ""}`}
+            note="Scan to pay from your phone or bank app."
+          />
         </aside>
       </div>
     </Block>

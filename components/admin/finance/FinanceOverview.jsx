@@ -52,21 +52,21 @@ function MonthTable({ data }) {
       <h2 className="mb-3 !text-[1rem] !font-semibold">Month by month</h2>
       {rows.length ? (
         <div className="-mx-5 overflow-x-auto px-5">
-          <table className="w-full min-w-[420px] text-base">
+          <table className="table min-w-[420px]">
             <thead>
-              <tr className="text-left text-sm text-muted">
-                <th className="py-2 font-normal">Month</th>
-                <th className="py-2 text-right font-normal">Income</th>
-                <th className="py-2 text-right font-normal">Expenses</th>
-                <th className="py-2 text-right font-normal">Profit</th>
+              <tr>
+                <th>Month</th>
+                <th className="text-right">Income</th>
+                <th className="text-right">Expenses</th>
+                <th className="text-right">Profit</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody>
               {rows.map((r) => (
                 <tr key={r.month}>
-                  <td className="py-2.5">{monYear(r.month)}</td>
-                  <td className="num py-2.5 text-right">{fmt(r.income)}</td>
-                  <td className="num py-2.5 text-right">{fmt(r.expenses)}</td>
+                  <td>{monYear(r.month)}</td>
+                  <td className="num text-right">{fmt(r.income)}</td>
+                  <td className="num text-right">{fmt(r.expenses)}</td>
                   <td className={`num py-2.5 text-right font-medium ${r.profit < 0 ? "text-danger-fg" : ""}`}>
                     {fmt(r.profit)}
                   </td>

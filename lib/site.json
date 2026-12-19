@@ -8,6 +8,13 @@
     "email": "zulhacogroup@gmail.com",
     "phones": ["09061753717", "07036030662"],
     "tagline": "Ethics at Heart, Value in Hand.",
+    "bankAccounts": {
+      "prints": {
+        "bank": "Moniepoint MFB",
+        "accountName": "Zulhaco Horizon Ltd - Prints",
+        "accountNumber": "6754617812"
+      }
+    },
     "hours": ["Mon–Thu & Sat: 9:00am–5:00pm", "Fri: 9:00am–12:30pm"]
   },
   "divisions": [

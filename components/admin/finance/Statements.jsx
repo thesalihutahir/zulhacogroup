@@ -8,6 +8,7 @@ import { naira } from "@/lib/format";
 import ReportFilters from "@/components/admin/finance/ReportFilters";
 import { Badge } from "@/components/ui/core";
 import { DocSheet, DocTotals } from "@/components/docs/DocumentLayout";
+import { siteUrl } from "@/lib/api";
 
 // Negative figures in brackets as well as red, so they still read as negative on a black-and-white print.
 const Money = ({ n }) => (
@@ -15,8 +16,14 @@ const Money = ({ n }) => (
     {n < 0 ? `(${naira(-n / 100)})` : naira(n / 100)}
   </span>
 );
-const Table = ({ rows, total, label }) => (
+const Table = ({ head, rows, total, label }) => (
   <table className="doc-table">
+    <thead>
+      <tr>
+        <th>{head}</th>
+        <th className="text-right">Amount</th>
+      </tr>
+    </thead>
     <tbody>
       {rows.map((r) => (
         <tr key={r.code}>
@@ -78,25 +85,57 @@ export default async function Statements({ staff, q, view: asked }) {
       <DocSheet
         division={division || "group"}
         title={title}
-        subtitle={`${scope} · ${
-          view === "bs" || view === "tb" ? `as at ${monthLabel(to)}` : `${monthLabel(from)} to ${monthLabel(to)}`
-        }`}
+        type="statement"
+        subtitle={
+          view === "bs" || view === "tb"
+            ? `As at the end of ${monthLabel(to)}`
+            : `${monthLabel(from)} to ${monthLabel(to)}`
+        }
+        panel={[
+          ["Scope", scope],
+          ["Period", view === "pl" ? `${monthLabel(from)} to ${monthLabel(to)}` : `To ${monthLabel(to)}`],
+          ["Prepared", `${new Date(Date.now() + 3600000).toISOString().slice(0, 10)}, live from the ledger`],
+        ]}
+        to={{ label: "For", lines: ["Directors", "Accountant"] }}
+        boxes={
+          pl
+            ? [
+                ["Income", naira(pl.totalIncome / 100)],
+                [pl.profit >= 0 ? "Profit" : "Loss", naira(Math.abs(pl.profit) / 100)],
+              ]
+            : tb
+              ? [
+                  ["Total debits", naira(tb.debit / 100)],
+                  ["Total credits", naira(tb.credit / 100)],
+                ]
+              : bs
+                ? [
+                    ["Total assets", naira(bs.totalAssets / 100)],
+                    ["Total equity", naira(bs.totalEquity / 100)],
+                  ]
+                : []
+        }
+        side={{ label: "Prepared by", lines: ["Finance, from the system", "Reviewed by: ____________"] }}
+        qr={{
+          url: `${siteUrl()}/admin/finance?${new URLSearchParams({ view, from, to, ...(division ? { division } : {}) })}`,
+          caption: "Scan to open the live report (staff sign-in)",
+        }}
+        thanks={title}
+        terms="Prepared from postings in the system. Revenue is recognised when an invoice is issued, and expenses when they are marked paid. Your accountant should review it before it is used for statutory reporting."
       >
         {pl && (
           <div className="space-y-5">
             <div>
-              <h3>Income</h3>
-              <Table rows={pl.income} total={pl.totalIncome} label="Total income" />
+              <Table head="Income" rows={pl.income} total={pl.totalIncome} label="Total income" />
             </div>
             <div>
-              <h3>Expenses</h3>
-              <Table rows={pl.expenses} total={pl.totalExpenses} label="Total expenses" />
+              <Table head="Expenses" rows={pl.expenses} total={pl.totalExpenses} label="Total expenses" />
             </div>
             <DocTotals totals={[[pl.profit >= 0 ? "Profit" : "Loss", <Money key="p" n={pl.profit} />, true]]} />
             {canGroup && !division && (
               <div>
                 <h3>By division</h3>
-                <table className="doc-table">
+                <table className="doc-table stack">
                   <thead>
                     <tr>
                       <th>Division</th>
@@ -111,13 +150,13 @@ export default async function Statements({ staff, q, view: asked }) {
                       return x.totalIncome || x.totalExpenses ? (
                         <tr key={d}>
                           <td>{divisions.find((y) => y.slug === d)?.name || "Head office (no division)"}</td>
-                          <td className="num">
+                          <td className="num" data-label="Income">
                             <Money n={x.totalIncome} />
                           </td>
-                          <td className="num">
+                          <td className="num" data-label="Expenses">
                             <Money n={x.totalExpenses} />
                           </td>
-                          <td className="num">
+                          <td className="num" data-label="Profit">
                             <Money n={x.profit} />
                           </td>
                         </tr>
@@ -131,7 +170,7 @@ export default async function Statements({ staff, q, view: asked }) {
         )}
         {tb && (
           <div>
-            <table className="doc-table">
+            <table className="doc-table stack">
               <thead>
                 <tr>
                   <th>Account</th>
@@ -145,16 +184,20 @@ export default async function Statements({ staff, q, view: asked }) {
                     <td>
                       {r.code} {r.name}
                     </td>
-                    <td className="num">{r.debit ? <Money n={r.debit} /> : ""}</td>
-                    <td className="num">{r.credit ? <Money n={r.credit} /> : ""}</td>
+                    <td className="num" data-label="Debit">
+                      {r.debit ? <Money n={r.debit} /> : ""}
+                    </td>
+                    <td className="num" data-label="Credit">
+                      {r.credit ? <Money n={r.credit} /> : ""}
+                    </td>
                   </tr>
                 ))}
                 <tr className="total">
                   <td>Total</td>
-                  <td className="num">
+                  <td className="num" data-label="Debit">
                     <Money n={tb.debit} />
                   </td>
-                  <td className="num">
+                  <td className="num" data-label="Credit">
                     <Money n={tb.credit} />
                   </td>
                 </tr>
@@ -170,16 +213,14 @@ export default async function Statements({ staff, q, view: asked }) {
         {bs && (
           <div className="space-y-5">
             <div>
-              <h3>Assets</h3>
-              <Table rows={bs.assets} total={bs.totalAssets} label="Total assets" />
+              <Table head="Assets" rows={bs.assets} total={bs.totalAssets} label="Total assets" />
             </div>
             <div>
-              <h3>Liabilities</h3>
-              <Table rows={bs.liabilities} total={bs.totalLiabilities} label="Total liabilities" />
+              <Table head="Liabilities" rows={bs.liabilities} total={bs.totalLiabilities} label="Total liabilities" />
             </div>
             <div>
-              <h3>Equity</h3>
               <Table
+                head="Equity"
                 rows={[...bs.equity, { code: "", name: "Profit to date", amount: bs.earnings }]}
                 total={bs.totalEquity}
                 label="Total equity"
@@ -190,11 +231,6 @@ export default async function Statements({ staff, q, view: asked }) {
             </Badge>
           </div>
         )}
-        <p className="doc-label">
-          Prepared from postings in the system. Revenue is recognised when an invoice is issued, and expenses when they
-          are marked paid. Your accountant should review the chart of accounts and these policies before you rely on
-          them for statutory reporting.
-        </p>
       </DocSheet>
     </div>
   );

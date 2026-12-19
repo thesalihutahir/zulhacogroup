@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { AccountLogin } from "@/components/AccountAuth";
 import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/app";
+import { siteUrl } from "@/lib/api";
+import PhoneQr from "@/components/site/PhoneQr";
 
 export const metadata = { title: "Sign in", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -17,6 +19,11 @@ export default async function Login({ searchParams }) {
         sub="Request quotes, accept them, approve proofs, pay invoices and follow every order in one place."
       />
       <AccountLogin next={next} verified={q?.verified === "1"} startWith={q?.mode === "signup" ? "signup" : "signin"} />
+      <PhoneQr
+        className="mt-6"
+        url={`${siteUrl()}/account/login${next !== "/account" ? `?next=${encodeURIComponent(next)}` : ""}`}
+        note="Scan to sign in on your phone. Your jobs, quotes and invoices are there too."
+      />
     </div>
   );
 }

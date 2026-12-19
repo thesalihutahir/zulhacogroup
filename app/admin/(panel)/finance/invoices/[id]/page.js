@@ -5,16 +5,18 @@ import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
-import { fromLines, bankFooter, itemRows, docDate } from "@/lib/doc-parts";
+import { invoiceDoc, receiptDoc, creditDoc } from "@/lib/doc-parts";
+import { verifyUrl, shortCode } from "@/lib/verify";
+import { loadRequest, trackKeyFor, siteUrl } from "@/lib/api";
 import { fmtDate, naira } from "@/lib/format";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
-import { Icon } from "@/components/ui/core";
+import { Button, Icon } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Invoice" };
 const LABEL = { issued: "Unpaid", part_paid: "Part paid", paid: "Paid", void: "Void" };
-export default async function InvoiceAdmin({ params }) {
+export default async function InvoiceAdmin({ params, searchParams }) {
   const staff = await requireStaff("invoices:view");
   const { id } = await params,
     d = await db().collection("invoices").doc(id).get();
@@ -25,15 +27,14 @@ export default async function InvoiceAdmin({ params }) {
     db().collection("payments").where("invoiceId", "==", id).get(),
     db().collection("creditNotes").where("invoiceId", "==", id).get(),
   ]);
-  const out = outstandingMinor(inv) / 100,
-    totals = [
-      ["Subtotal", inv.net],
-      ...(inv.vat ? [[`VAT (${inv.vatRate}%)`, inv.vat]] : []),
-      ["Total", inv.total],
-      ...(inv.paid ? [["Paid", inv.paid]] : []),
-      ...(inv.credited ? [["Credit notes", inv.credited]] : []),
-      ["Amount due", out, true],
-    ];
+  const sp = (await searchParams) || {};
+  const receipt = sp.view === "receipt" && inv.paid > 0;
+  const cns = cs.docs.map(snap),
+    cn = sp.view === "credit" ? cns.find((c) => c.id === sp.cn) : null;
+  const payments = ps.docs.map(snap).sort((x, y) => (x.at || 0) - (y.at || 0));
+  const out = outstandingMinor(inv) / 100;
+  const r = inv.requestId ? await loadRequest(inv.requestId) : null;
+  const payUrl = r ? `${siteUrl()}/invoice/${encodeURIComponent(inv.number)}/pay?k=${trackKeyFor(r)}` : null;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -41,34 +42,46 @@ export default async function InvoiceAdmin({ params }) {
           <Icon name="left" size={14} />
           Back to order {inv.ref}
         </Link>
-        <PrintButton />
+        <div className="flex flex-wrap gap-2">
+          {(receipt || cn) && (
+            <Button href="?" variant="outline" size="sm" icon="receipt">
+              Show the invoice
+            </Button>
+          )}
+          {inv.paid > 0 && !receipt && (
+            <Button href="?view=receipt" variant="outline" size="sm" icon="receipt">
+              Show the receipt
+            </Button>
+          )}
+          {cns
+            .filter((c) => c.id !== cn?.id)
+            .map((c) => (
+              <Button key={c.id} href={`?view=credit&cn=${c.id}`} variant="outline" size="sm" icon="receipt">
+                Credit note {c.number}
+              </Button>
+            ))}
+          <PrintButton />
+        </div>
       </div>
-      <DocumentLayout
-        division={inv.division}
-        title="Invoice"
-        number={inv.number}
-        from={fromLines(settings)}
-        to={{
-          lines: [inv.customer?.name, inv.customer?.organisation, inv.customer?.phone, inv.customerEmail].filter(
-            Boolean
-          ),
-        }}
-        meta={[
-          ["Order", inv.ref],
-          ["Issued", fmtDate(inv.createdMs).split(",")[0]],
-          ["Due", docDate(inv.dueDate) || "On receipt"],
-          ["Status", LABEL[inv.status]],
-        ]}
-        rows={itemRows(inv.items)}
-        totals={totals}
-        notes={inv.notes}
-        footer={bankFooter(settings)}
-      />
+      {cn ? (
+        <DocumentLayout
+          {...creditDoc(cn, inv, settings, { url: verifyUrl("c", cn.number), code: shortCode("c", cn.number) })}
+        />
+      ) : receipt ? (
+        <DocumentLayout
+          {...receiptDoc(inv, payments, settings, out, {
+            url: verifyUrl("r", inv.number),
+            code: shortCode("r", inv.number),
+          })}
+        />
+      ) : (
+        <DocumentLayout {...invoiceDoc(inv, settings, { outstanding: out, status: LABEL[inv.status], payUrl })} />
+      )}
       <div className="mx-auto grid max-w-3xl gap-4 print:hidden sm:grid-cols-2">
         <div className="rounded-card bg-card p-5 shadow-sm">
           <h3 className="mb-2 !text-lg">Payments</h3>
-          {ps.docs.length ? (
-            ps.docs.map(snap).map((p) => (
+          {payments.length ? (
+            payments.map((p) => (
               <p key={p.id} className="flex justify-between border-b border-line/60 py-2 text-sm last:border-0">
                 <span>
                   {p.method}
@@ -83,8 +96,8 @@ export default async function InvoiceAdmin({ params }) {
         </div>
         <div className="rounded-card bg-card p-5 shadow-sm">
           <h3 className="mb-2 !text-lg">Credit notes</h3>
-          {cs.docs.length ? (
-            cs.docs.map(snap).map((c) => (
+          {cns.length ? (
+            cns.map((c) => (
               <p key={c.id} className="flex justify-between border-b border-line/60 py-2 text-sm last:border-0">
                 <span>
                   {c.number} · {c.reason}

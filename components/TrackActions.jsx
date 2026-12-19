@@ -15,9 +15,11 @@ export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn
   async function act(action, extra = {}, ok = "Done.") {
     setBusy(true);
     try {
-      await post("/api/public/action", { ref: refCode, k, action, ...extra });
+      const r = await post("/api/public/action", { ref: refCode, k, action, ...extra });
       toast.success(ok);
       setMsg("");
+      // Accepting a quote raises the first bill: go straight to paying it.
+      if (r?.payUrl) return router.push(r.payUrl);
       router.refresh();
     } catch (e) {
       toast.error(e.message);
@@ -43,7 +45,7 @@ export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn
           <Button
             loading={busy}
             icon="check"
-            onClick={() => act("accept_quote", { quoteId }, "Quote accepted. We will be in touch.")}
+            onClick={() => act("accept_quote", { quoteId }, "Quote accepted. Taking you to payment…")}
           >
             Accept this quote
           </Button>

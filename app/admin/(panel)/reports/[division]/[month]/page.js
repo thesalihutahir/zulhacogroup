@@ -11,7 +11,8 @@ import { METRICS, fmtMetric, monthLabel } from "@/lib/kpis";
 import { progress } from "@/lib/core/metrics.js";
 import ReportActions from "@/components/admin/ReportActions";
 import { Badge, Icon } from "@/components/ui/core";
-import { DocSheet, DocCard } from "@/components/docs/DocumentLayout";
+import { DocSheet, DocCard, DocTable } from "@/components/docs/DocumentLayout";
+import { siteUrl } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Division report" };
@@ -50,25 +51,38 @@ export default async function Report({ params }) {
       <DocSheet
         division={division}
         title="Monthly report"
+        type="report"
         subtitle={`${monthLabel(month)} · ${
           r?.status === "reviewed" ? "Reviewed" : r?.status === "submitted" ? "Submitted" : "Draft, numbers live"
         }`}
+        panel={[
+          ["Division", d.name],
+          ["Month", monthLabel(month)],
+          ["Status", r?.status === "reviewed" ? "Reviewed" : r?.status === "submitted" ? "Submitted" : "Draft"],
+          ["Numbers", frozen ? "Frozen as submitted" : "Live"],
+        ]}
+        to={{ label: "For", lines: ["CEO", "Directors"] }}
+        boxes={METRICS.slice(0, 2).map((m) => [m.label, fmtMetric(m, stats[m.key])])}
+        qr={{
+          url: `${siteUrl()}/admin/reports/${division}/${month}`,
+          caption: "Scan to open this report (staff sign-in)",
+        }}
+        thanks="Division monthly report"
+        terms="For internal use. Numbers stay live until the division submits the report."
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
-          {METRICS.map((m) => {
-            const pr = progress(stats[m.key], targets?.[m.key], m.lowerIsBetter);
-            return (
-              <DocCard key={m.key} label={m.label}>
-                <p className="text-2xl font-semibold tabular-nums">{fmtMetric(m, stats[m.key])}</p>
-                <p className="doc-label !mb-0 !mt-1">
-                  {targets?.[m.key] !== undefined && targets?.[m.key] !== null
-                    ? `Target ${fmtMetric(m, targets[m.key])}${pr !== null ? ` · ${pr}%` : ""}`
-                    : "No target set"}
-                </p>
-              </DocCard>
-            );
+        <DocTable
+          columns={["Measure", "Result", "Target", "Progress"]}
+          rows={METRICS.map((m) => {
+            const t = targets?.[m.key],
+              pr = progress(stats[m.key], t, m.lowerIsBetter);
+            return [
+              m.label,
+              fmtMetric(m, stats[m.key]),
+              t !== undefined && t !== null ? fmtMetric(m, t) : "No target",
+              pr !== null ? `${pr}%` : "–",
+            ];
           })}
-        </div>
+        />
         {r?.comment && (
           <DocCard label="Division comment">
             <p className="whitespace-pre-wrap">{r.comment}</p>

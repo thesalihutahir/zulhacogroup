@@ -8,6 +8,8 @@ import { lastMonths, monthLabel } from "@/lib/kpis";
 import { fmtDate } from "@/lib/format";
 import { BOOKS } from "@/lib/core/books.js";
 import { liveBooks, preparedBooks } from "@/lib/books";
+import { siteUrl } from "@/lib/api";
+import { fingerprint } from "@/lib/verify";
 import { DocSheet, DocCard, DocTable } from "@/components/docs/DocumentLayout";
 import BooksControls from "@/components/admin/finance/BooksControls";
 import { Badge } from "@/components/ui/core";
@@ -41,6 +43,7 @@ export default async function Books({ searchParams }) {
   const frozen = await preparedBooks(month, scope);
   const b = frozen?.detailKept ? frozen.pack : await liveBooks(month, scope);
   const scopeName = scopes.find((s) => s.value === scope)?.label;
+  const check = frozen ? fingerprint(frozen.pack || frozen) : null;
   const dl = (book) => `/api/admin/books?${new URLSearchParams({ month, scope, book })}`;
   const pl = (x) => (
     <DocTable
@@ -89,7 +92,41 @@ export default async function Books({ searchParams }) {
           ))}
         </div>
       </div>
-      <DocSheet division={scope} title="Monthly books" subtitle={`${scopeName} · ${monthLabel(month)}`}>
+      {frozen && (
+        <p className="text-sm text-muted print:hidden">
+          Check code for this frozen copy: <strong className="text-fg">{check}</strong>. A printed copy with the same
+          code matches these books.
+        </p>
+      )}
+      <DocSheet
+        division={scope}
+        title="Monthly books"
+        subtitle={`${monthLabel(month)} · ${frozen ? "prepared at month end" : "live, not yet prepared"}`}
+        panel={[
+          ["Scope", scopeName],
+          ["Prepared", frozen ? `${day(frozen.preparedMs)} by ${frozen.preparedBy}` : "Not yet (live figures)"],
+          ["Status", frozen ? "Frozen" : "Live"],
+          ["Trial balance", b.balanced ? "Agrees" : "Does not agree"],
+        ]}
+        to={{ label: "For", lines: ["Directors", "Accountant"] }}
+        boxes={[
+          ["Income this month", k(b.profitMonth.totalIncome)],
+          [b.profitMonth.profit >= 0 ? "Profit this month" : "Loss this month", signed(b.profitMonth.profit)],
+        ]}
+        side={{
+          label: "Inside",
+          lines: ["Cash and bank books", "Sales, expenses, ledgers", "Profit and loss, trial balance"],
+        }}
+        qr={{
+          url: `${siteUrl()}/admin/finance/books?${new URLSearchParams({ month, scope })}`,
+          caption: frozen
+            ? "Scan to open these books. The check code must match the admin."
+            : "Scan to open these books (staff sign-in)",
+          code: frozen ? `Check code ${check}` : undefined,
+        }}
+        thanks="Monthly books pack"
+        terms="Frozen at month end. Later corrections appear as new entries, never as edits."
+      >
         <div className="grid gap-3 sm:grid-cols-3 print:grid-cols-3">
           <DocCard label="Income this month">
             <p className="text-xl font-semibold tabular-nums">{k(b.profitMonth.totalIncome)}</p>

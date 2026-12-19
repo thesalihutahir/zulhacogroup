@@ -3,8 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
-import { getSettings } from "@/lib/settings";
-import { fromLines } from "@/lib/doc-parts";
+import { verifyUrl, shortCode } from "@/lib/verify";
 import { fmtDate, naira } from "@/lib/format";
 import DocumentLayout, { DocTable, DocTotals } from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
@@ -22,8 +21,7 @@ export default async function Payslip({ params }) {
   if (!d.exists) notFound();
   const p = snap(d);
   if (p.uid !== staff.uid && !can(staff, "payroll:view_all")) redirect("/admin?denied=1");
-  const settings = await getSettings(),
-    c = p.calc;
+  const c = p.calc;
   const earnings = [
     ["Basic pay", k(c.basic)],
     ...(p.allowances || []).map((a) => [a.label, a.amount]),
@@ -44,21 +42,32 @@ export default async function Payslip({ params }) {
       <DocumentLayout
         division={p.division}
         title="Payslip"
-        number={p.label}
-        from={fromLines(settings)}
-        to={{ label: "Employee", lines: [p.name] }}
-        meta={[
-          ["Pay period", p.label],
+        subtitle={p.label}
+        panel={[
+          ["Pay date", p.paidAt ? fmtDate(p.paidAt).split(",")[0] : "Pending"],
           ["Status", p.status === "paid" ? "Paid" : "Approved"],
-          ["Paid on", p.paidAt ? fmtDate(p.paidAt).split(",")[0] : "Pending"],
           [
             "Charged to",
-            p.division === "group" ? "Head office" : p.division.charAt(0).toUpperCase() + p.division.slice(1),
+            p.division === "group" || !p.division
+              ? "Head office"
+              : p.division.charAt(0).toUpperCase() + p.division.slice(1),
           ],
         ]}
+        to={{ label: "Employee", lines: [p.name] }}
+        boxes={[
+          ["Gross pay", naira(k(c.gross))],
+          ["Net pay", naira(k(c.net))],
+        ]}
+        qr={{
+          url: verifyUrl("p", p.id),
+          caption: "Scan to check this payslip is genuine (amounts are not shown)",
+          code: shortCode("p", p.id).split(" · ")[1],
+        }}
         columns={["Earnings", "Amount"]}
         rows={earnings.map(([l, v]) => [l, naira(v)])}
         totals={[["Gross pay", k(c.gross), true]]}
+        thanks="Private and confidential"
+        terms="Keep this payslip for your records. Speak to Finance if anything looks wrong."
       >
         <DocTable columns={["Deductions", "Amount"]} rows={c.deductions.map((x) => [x.label, naira(k(x.amount))])} />
         <DocTotals totals={[["Net pay", k(c.net), true]]} />
