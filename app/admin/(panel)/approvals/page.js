@@ -73,6 +73,13 @@ export default async function Approvals() {
                   ))}
                 </ul>
                 {q.notes && <p className="mt-2 text-sm text-muted">{q.notes}</p>}
+                {q.overrideNeed && q.overrideNeed !== "none" && (
+                  <p className="mt-2 rounded-row bg-warning-bg px-3 py-2 text-sm text-warning-fg">
+                    {q.overrideNeed === "both"
+                      ? `Priced below the lowest price. Both directors must approve. Reason: ${q.overrideReason || "none given"}`
+                      : "Priced below the list price. A director must approve."}
+                  </p>
+                )}
                 <div className="mt-3">
                   {chk.ok ? (
                     <ApproveQuote id={q.id} completes={chk.completes} />

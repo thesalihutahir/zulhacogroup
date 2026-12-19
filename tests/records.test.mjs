@@ -54,7 +54,7 @@ test("an asset sold above its book value books a gain; scrapped, a loss", () => 
   const gain = assetDisposed({ division: "prints", cost: 350_000_00, depreciated: 100_000_00, proceeds: 300_000_00 });
   assert.deepEqual(gain.find((l) => l.account === "4900").credit, 50_000_00);
   const loss = assetDisposed({ division: "prints", cost: 350_000_00, depreciated: 100_000_00, proceeds: 0 });
-  assert.deepEqual(loss.find((l) => l.account === "5900").debit, 250_000_00);
+  assert.deepEqual(loss.find((l) => l.account === "6900").debit, 250_000_00);
 });
 
 test("straight-line depreciation starts the month after purchase and stops at cost less residual", () => {

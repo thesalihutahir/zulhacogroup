@@ -48,7 +48,7 @@ test("group books for a month: cash, sales, expenses, debtors and balanced trial
     100000_00
   );
   assert.equal(b.expenses[0].amount, 47000_00);
-  const bank = b.cash.find((c) => c.account === "1010");
+  const bank = b.cash.find((c) => c.account === "1000");
   assert.equal(bank.opening, 0);
   assert.equal(bank.totalIn, 70000_00);
   assert.equal(bank.closing, 23000_00);

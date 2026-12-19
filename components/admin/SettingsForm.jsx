@@ -57,6 +57,10 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
           notifyEmails: lines(s.notifyT),
           divisionEmails: Object.fromEntries(Object.entries(s.divisionEmails || {}).filter(([, v]) => v)),
           quoteTier1Limit: Number(String(s.quoteTier1Limit).replace(/,/g, "")),
+          spendLimits: {
+            eitherDirectorUpTo: Number(String(s.spendLimits?.eitherDirectorUpTo ?? 50000).replace(/,/g, "")),
+            cfoUpTo: Number(String(s.spendLimits?.cfoUpTo ?? 250000).replace(/,/g, "")),
+          },
           allowSelfApproval: !!s.allowSelfApproval,
           donationsEnabled: !!s.donationsEnabled,
           responseTargetMinutes: Number(s.responseTargetMinutes),
@@ -191,6 +195,28 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
             />
           )}
         </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Spending either director may approve, up to (₦)" hint="Once directors are marked on Users.">
+            {(p) => (
+              <TextInput
+                {...p}
+                inputMode="numeric"
+                value={s.spendLimits?.eitherDirectorUpTo ?? 50000}
+                onChange={(e) => set("spendLimits", { ...(s.spendLimits || {}), eitherDirectorUpTo: e.target.value })}
+              />
+            )}
+          </Field>
+          <Field label="Spending the CFO approves, up to (₦)" hint="The CEO is told. Above this, both directors approve.">
+            {(p) => (
+              <TextInput
+                {...p}
+                inputMode="numeric"
+                value={s.spendLimits?.cfoUpTo ?? 250000}
+                onChange={(e) => set("spendLimits", { ...(s.spendLimits || {}), cfoUpTo: e.target.value })}
+              />
+            )}
+          </Field>
+        </div>
         <Switch
           checked={!!s.allowSelfApproval}
           onChange={(v) => set("allowSelfApproval", v)}

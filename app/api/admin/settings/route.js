@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/settings";
 // Who may change what. Money and policy settings are business settings; switches and sign-in rules are technical.
 const BUSINESS = [
   "quoteTier1Limit",
+  "spendLimits",
   "allowSelfApproval",
   "donationsEnabled",
   "vatRate",
@@ -31,6 +32,10 @@ const schema = z.object({
   notifyEmails: z.array(z.string().email()).max(10),
   divisionEmails: z.record(z.string(), z.string().email()).default({}),
   quoteTier1Limit: z.number().min(0).max(1e12),
+  spendLimits: z
+    .object({ eitherDirectorUpTo: z.number().min(0).max(1e12), cfoUpTo: z.number().min(0).max(1e12) })
+    .refine((l) => l.cfoUpTo >= l.eitherDirectorUpTo)
+    .optional(),
   allowSelfApproval: z.boolean(),
   donationsEnabled: z.boolean(),
   responseTargetMinutes: z.number().int().min(5).max(1440),

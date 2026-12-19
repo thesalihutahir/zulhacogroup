@@ -16,8 +16,8 @@ export const nn = (n) =>
 /** A date that never breaks across lines in a table. */
 export const Day = ({ v }) => <span className="whitespace-nowrap">{v}</span>;
 export const METHODS = [
-  { value: "transfer", label: "Bank" },
-  { value: "cash", label: "Cash on hand" },
+  { value: "transfer", label: "Moniepoint" },
+  { value: "jaiz", label: "Jaiz" },
   { value: "petty", label: "Petty cash" },
   { value: "paystack", label: "Paystack balance" },
 ];

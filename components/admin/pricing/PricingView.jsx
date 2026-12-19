@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { post } from "@/lib/api-client";
-import { price } from "@/lib/core/pricing.js";
+import { price, pricingRules } from "@/lib/core/pricing.js";
 import { naira } from "@/lib/format";
 import { Button, EmptyState, Icon } from "@/components/ui/core";
 import { Drawer, Modal } from "@/components/ui/overlay";
@@ -10,6 +10,28 @@ import { useAct } from "../useAct";
 import PriceCalculator from "./PriceCalculator";
 
 const num = (v) => Number(String(v ?? "").replace(/,/g, "")) || 0;
+const opt = (v) => (String(v ?? "").trim() === "" ? null : num(v));
+/** Rules form: every field as text, tiers as three rows. */
+const RULE_FIELDS = [
+  ["overheadPct", "Overheads (%)", "Added on top of the job cost for rent, power and data."],
+  ["profitPct", "Profit (%)", "Added on top of cost plus overheads."],
+  ["floorPct", "Lowest price: job cost plus (%)", "Either director may lower a price down to this. Below it needs both directors and a reason."],
+  ["marketFlagPct", "Warn when above market by (%)", "The price is flagged, never cut automatically."],
+  ["minMarginPct", "Warn when profit is below (% of price)", "Leave empty for no warning."],
+  ["roundTotalTo", "Round the job total up to (₦)", "0 rounds the unit price by the steps below instead."],
+  ["urgentPct", "Urgent jobs, under 48 hours (+%)", ""],
+  ["designMin", "Smallest design fee (₦)", "Design is always its own line."],
+  ["quoteValidDays", "Quotes are valid for (days)", ""],
+  ["depositPct", "Deposit before any supplier is paid (%)", ""],
+  ["fullUpfrontUnder", "Paid in full first when the job is under (₦)", ""],
+];
+const rulesForm = (saved) => {
+  const r = pricingRules(saved);
+  return {
+    ...Object.fromEntries(RULE_FIELDS.map(([k]) => [k, r[k] === null ? "" : String(r[k])])),
+    tiers: r.unitTiers.map((t) => ({ under: t.under === null ? "" : String(t.under), step: String(t.step) })),
+  };
+};
 const blank = (division) => ({
   name: "",
   division,
@@ -34,8 +56,8 @@ const asItem = (f) => ({
   materialPerUnit: num(f.materialPerUnit),
   labourPerUnit: num(f.labourPerUnit),
   setupCost: num(f.setupCost),
-  overheadPct: num(f.overheadPct),
-  profitPct: num(f.profitPct),
+  overheadPct: opt(f.overheadPct),
+  profitPct: opt(f.profitPct),
   marketPerUnit: String(f.marketPerUnit ?? "").trim() === "" ? null : num(f.marketPerUnit),
   minQty: Math.round(num(f.minQty)),
   options: f.options
@@ -55,7 +77,8 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
     [tryOpts, setTryOpts] = useState([]),
     [calc, setCalc] = useState(null),
     [rulesOpen, setRulesOpen] = useState(false),
-    [rf, setRf] = useState({ minMarginPct: rules.minMarginPct ?? "", unitRoundTo: String(rules.unitRoundTo || 1) });
+    [rf, setRf] = useState(() => rulesForm(rules));
+  const R = pricingRules(rules);
   const canEdit = (d) => editDivisions === null || editDivisions.includes(d);
   const shown = useMemo(
     () =>
@@ -143,7 +166,7 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
                     </span>
                     <span className="block text-sm text-muted">
                       {it.category ? `${it.category} · ` : ""}cost {naira(p.perUnitCost)} per {it.unit} · profit{" "}
-                      {it.profitPct || 0}%
+                      {p.profitPct}%
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
@@ -229,8 +252,8 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
               )}
               {money("labourPerUnit", "Labour per unit (₦)")}
               {money("setupCost", "Setup per job (₦)", "Design, plates, delivery: paid once per job")}
-              {money("overheadPct", "Overheads (%)", "Rent, power, data: added on top of direct costs")}
-              {money("profitPct", "Profit (%)", "Added on top of total cost")}
+              {money("overheadPct", "Overheads (%)", `Leave empty to use the rule (${R.overheadPct}%)`)}
+              {money("profitPct", "Profit (%)", `Leave empty to use the rule (${R.profitPct}%)`)}
               {money("marketPerUnit", "Market price per unit (₦)", "What others charge; for comparison only")}
               {money("minQty", "Smallest order")}
             </div>
@@ -325,8 +348,10 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
                     post("/api/admin/pricing", {
                       action: "rules.save",
                       rules: {
-                        minMarginPct: String(rf.minMarginPct).trim() === "" ? null : num(rf.minMarginPct),
-                        unitRoundTo: Math.max(1, Math.round(num(rf.unitRoundTo))),
+                        ...Object.fromEntries(RULE_FIELDS.map(([k]) => [k, num(rf[k])])),
+                        minMarginPct: opt(rf.minMarginPct),
+                        quoteValidDays: Math.max(1, Math.round(num(rf.quoteValidDays))),
+                        unitTiers: rf.tiers.map((t) => ({ under: opt(t.under), step: Math.max(1, num(t.step)) })),
                       },
                     }),
                   "Rules saved."
@@ -339,32 +364,46 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
         }
       >
         <div className="space-y-4">
-          <Field
-            label="Lowest acceptable margin (%)"
-            hint="Quotes below this show a warning. Leave empty for no minimum."
-          >
-            {(a) => (
-              <TextInput
-                {...a}
-                inputMode="decimal"
-                value={rf.minMarginPct}
-                onChange={(e) => setRf({ ...rf, minMarginPct: e.target.value })}
-              />
-            )}
-          </Field>
-          <Field
-            label="Round unit prices up to the nearest (₦)"
-            hint="1 keeps exact prices; 10 or 50 gives rounder figures."
-          >
-            {(a) => (
-              <TextInput
-                {...a}
-                inputMode="numeric"
-                value={rf.unitRoundTo}
-                onChange={(e) => setRf({ ...rf, unitRoundTo: e.target.value })}
-              />
-            )}
-          </Field>
+          <p className="text-sm text-muted">
+            These start as the directors&apos; draft rules. Price = job cost + overheads, then profit on top. A
+            product&apos;s own overheads or profit, when filled in, win over these.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            {RULE_FIELDS.map(([k, label, hint]) => (
+              <Field key={k} label={label} hint={hint || undefined}>
+                {(a) => (
+                  <TextInput
+                    {...a}
+                    inputMode="decimal"
+                    value={rf[k]}
+                    onChange={(e) => setRf({ ...rf, [k]: e.target.value })}
+                  />
+                )}
+              </Field>
+            ))}
+          </div>
+          <div className="space-y-2">
+            <p className="field-label">Unit price steps (used when the total is not rounded)</p>
+            {rf.tiers.map((t, i) => (
+              <div key={i} className="flex items-center gap-2 text-sm">
+                <span className="shrink-0 text-muted">Under ₦</span>
+                <TextInput
+                  aria-label="Under"
+                  inputMode="numeric"
+                  value={t.under}
+                  placeholder="any price"
+                  onChange={(e) => setRf({ ...rf, tiers: rf.tiers.map((x, n) => (n === i ? { ...x, under: e.target.value } : x)) })}
+                />
+                <span className="shrink-0 text-muted">round to ₦</span>
+                <TextInput
+                  aria-label="Step"
+                  inputMode="numeric"
+                  value={t.step}
+                  onChange={(e) => setRf({ ...rf, tiers: rf.tiers.map((x, n) => (n === i ? { ...x, step: e.target.value } : x)) })}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </Modal>
     </div>

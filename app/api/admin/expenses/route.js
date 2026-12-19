@@ -11,6 +11,11 @@ import { addJournal, assertPeriodOpen } from "@/lib/ledger";
 import { expensePaid, toMinor } from "@/lib/core/ledger.js";
 import { esc, naira } from "@/lib/format";
 import { idempotent } from "@/lib/idempotency";
+import { evaluateSpend } from "@/lib/core/approvals.js";
+
+const activeDirectors = async () =>
+  (await db().collection("staff").where("director", "==", true).get()).docs.filter((d) => d.data().active !== false)
+    .length;
 
 const submit = z.object({
   division: z.string().refine((d) => d in DIVISION_CODES),
@@ -82,12 +87,50 @@ async function handlePOST(req) {
   const x = snap(d);
 
   if (b.action === "approve" || b.action === "reject") {
-    if (!can(me, "finance:expenses_approve", x.division))
-      return bad("You cannot approve expenses for this division.", 403);
-    if (x.submittedBy === me.uid) return bad("You cannot approve your own expense request.", 403);
     if (x.status !== "pending") return bad("This expense has already been decided.");
+    const dirs = await activeDirectors();
+    const settings = await getSettings();
+    const chk = evaluateSpend({
+      expense: x,
+      actor: me,
+      activeDirectors: dirs,
+      limits: settings.spendLimits,
+      canApprove: can(me, "finance:expenses_approve", x.division),
+    });
+    // Anyone who could approve may also turn it down.
+    if (!chk.ok) return bad(chk.reason, 403);
+    const approval = { uid: me.uid, name: who, director: me.director === true, at: now };
+    if (b.action === "approve" && !chk.completes) {
+      await d.ref.update({
+        approvals: FieldValue.arrayUnion(approval),
+        history: FieldValue.arrayUnion({ at: now, by: who, to: "pending", note: "First director approval" }),
+      });
+      await notifyCapability(
+        "finance:expenses_approve",
+        null,
+        { title: `Second director needed: ${naira(x.amount)}`, body: x.description, href: "/admin/finance/expenses", type: "approval" },
+        { excludeUid: me.uid }
+      );
+      await audit(me, "expense.approve_partial", { id: x.id, label: x.description }, { amount: x.amount });
+      return json({ ok: true, waiting: true, message: "Your approval is recorded. The other director must approve too." });
+    }
     const to = b.action === "approve" ? "approved" : "rejected";
+    if (to === "approved" && chk.step === "cfo") {
+      // The CFO approves; the CEO is told.
+      const ceos = (await db().collection("staff").where("active", "==", true).get()).docs.filter((s) =>
+        (s.data().assignments || []).some((a) => a.roleId === "ceo")
+      );
+      for (const c of ceos)
+        if (c.id !== me.uid)
+          await notifyUser(c.id, {
+            title: `CFO approved ${naira(x.amount)}`,
+            body: x.description,
+            href: "/admin/finance/expenses",
+            type: "money",
+          });
+    }
     await d.ref.update({
+      ...(to === "approved" ? { approvals: FieldValue.arrayUnion(approval) } : {}),
       status: to,
       decidedBy: who,
       decidedAt: FieldValue.serverTimestamp(),
@@ -108,6 +151,9 @@ async function handlePOST(req) {
       return bad("You cannot record payments for this division.", 403);
     if (x.status !== "approved") return bad("Only approved expenses can be marked as paid.");
     const method = String(b.method || "transfer").slice(0, 20);
+    // Money leaves the Jaiz reserve account only with both directors' approval.
+    if (method === "jaiz" && (await activeDirectors()) >= 2 && (x.approvals || []).filter((a) => a.director).length < 2)
+      return bad("Paying from the Jaiz account needs both directors' approval on this expense.", 403);
     // journal and status in one transaction: a retry after a failure can't post twice or leave them out of step
     try {
       await assertPeriodOpen();

@@ -13,3 +13,4 @@ serviceAccount*.json
 .wrangler
 public/images/_sized
 .testdata-logins.md
+/shots/

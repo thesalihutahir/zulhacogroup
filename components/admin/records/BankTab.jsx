@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ACCOUNTS } from "@/lib/core/ledger.js";
+import { ACCOUNTS, BANK_ACCOUNTS } from "@/lib/core/ledger.js";
 import { parseCsv, detectColumns, statementLines } from "@/lib/core/records.js";
 import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
@@ -9,8 +9,8 @@ import { Field, TextInput, Select, FileDropzone } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 import { useRecords, kn, nn, Day } from "./parts";
 
-const POSTABLE = ["4000", "4900", "1100", "2000", "2400", "2500", "1000", "1050", "1020", "5290", "3000"];
-const ACCOUNT_OPTS = ACCOUNTS.filter((a) => POSTABLE.includes(a.code) || a.type === "expense").map((a) => ({
+const POSTABLE = ["4000", "4010", "4020", "4030", "4040", "4050", "4060", "4900", "1100", "1150", "2000", "2400", "2500", "2600", "1000", "1010", "1050", "1020", "3000"];
+const ACCOUNT_OPTS = ACCOUNTS.filter((a) => !a.retired && (POSTABLE.includes(a.code) || a.type === "expense")).map((a) => ({
   value: a.code,
   label: `${a.code} ${a.name}`,
 }));
@@ -63,24 +63,32 @@ export default function BankTab({ bank, divisions }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-        <Select
-          value={bank.month}
-          onChange={(m) => router.push(`/admin/finance/records?tab=bank&month=${m}`)}
-          options={bank.months}
-          ariaLabel="Month"
-        />
+        <div className="grid grid-cols-2 gap-3">
+          <Select
+            value={bank.account}
+            onChange={(a) => router.push(`/admin/finance/records?tab=bank&month=${bank.month}&bank=${a}`)}
+            options={BANK_ACCOUNTS}
+            ariaLabel="Bank account"
+          />
+          <Select
+            value={bank.month}
+            onChange={(m) => router.push(`/admin/finance/records?tab=bank&month=${m}&bank=${bank.account}`)}
+            options={bank.months}
+            ariaLabel="Month"
+          />
+        </div>
         <Button
           variant="soft"
           size="sm"
           disabled={busy || !unmatched.length}
-          onClick={() => call("bank.match", { month: bank.month }, "Done.")}
+          onClick={() => call("bank.match", { month: bank.month, account: bank.account }, "Done.")}
         >
           Match automatically
         </Button>
         <Button
           size="sm"
           disabled={busy || !bank.statement.length}
-          onClick={() => call("bank.close", { month: bank.month }, "Reconciliation saved.")}
+          onClick={() => call("bank.close", { month: bank.month, account: bank.account }, "Reconciliation saved.")}
         >
           {bank.rec ? "Save again" : "Mark as reconciled"}
         </Button>
@@ -88,7 +96,7 @@ export default function BankTab({ bank, divisions }) {
       <div className="grid gap-3 sm:grid-cols-4">
         {[
           ["Bank statement closing", closing === null ? "No balance column" : nn(closing)],
-          ["Books closing (bank)", kn(bank.booksClosingKobo)],
+          [`Books closing (${bank.account === "1010" ? "Jaiz" : "Moniepoint"})`, kn(bank.booksClosingKobo)],
           ["On the statement, not in the books", String(unmatched.length)],
           ["In the books, not on the statement", String(onlyBooks.length)],
         ].map(([l, v]) => (
@@ -153,7 +161,7 @@ export default function BankTab({ bank, divisions }) {
                     onClick={() =>
                       setPost({
                         line: s,
-                        account: s.amount < 0 ? "5290" : "4900",
+                        account: s.amount < 0 ? "6160" : "4900",
                         division: "group",
                         memo: s.description,
                       })
@@ -205,7 +213,7 @@ export default function BankTab({ bank, divisions }) {
                 loading={busy}
                 disabled={!lines.length || !imp.bank}
                 onClick={async () => {
-                  if (await call("bank.import", { statement: { bank: imp.bank, lines } }, "Imported.")) setImp(null);
+                  if (await call("bank.import", { statement: { bank: imp.bank, account: bank.account, lines } }, "Imported.")) setImp(null);
                 }}
               >
                 Import {lines.length} line(s)

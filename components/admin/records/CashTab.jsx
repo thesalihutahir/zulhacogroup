@@ -13,9 +13,10 @@ export default function CashTab({ moves, balances, divisions, today }) {
     [sp, setSp] = useState(null);
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         {[
-          ["Cash on hand (in the books)", kn(balances?.cash)],
+          ["Moniepoint (in the books)", kn(balances?.moniepoint)],
+          ["Jaiz (in the books)", kn(balances?.jaiz)],
           ["Petty cash (in the books)", kn(balances?.petty)],
         ].map(([l, v]) => (
           <div key={l} className="rounded-2xl bg-card p-4 shadow-sm">
@@ -106,7 +107,7 @@ export default function CashTab({ moves, balances, divisions, today }) {
         {mv && (
           <div className="space-y-4">
             <p className="text-sm text-muted">
-              For example: cash taken from the bank to top up petty cash, or shop cash paid into the bank.
+              For example: cash taken from Moniepoint to top up petty cash, or a profit share moved to Jaiz.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="From">

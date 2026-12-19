@@ -85,9 +85,12 @@ export default function ExpensesView({ rows, divisions, me, canApprove, canPay, 
       key: "status",
       label: "Status",
       render: (r) => (
-        <Badge tone={tone[r.status]} dot>
-          {EXPENSE_STATUS[r.status]}
-        </Badge>
+        <span>
+          <Badge tone={tone[r.status]} dot>
+            {EXPENSE_STATUS[r.status]}
+          </Badge>
+          {r.needs && <span className="mt-1 block max-w-[16rem] text-xs text-muted">{r.needs}</span>}
+        </span>
       ),
     },
     {

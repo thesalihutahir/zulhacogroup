@@ -10,7 +10,7 @@ import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "../useAct";
 
 const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
-const accOpts = ACCOUNTS.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }));
+const accOpts = ACCOUNTS.filter((a) => !a.retired).map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }));
 
 export default function LedgerView({ journals, divisions, canPost, canClose, lockedThrough, months }) {
   const { busy, run } = useAct(),
@@ -22,8 +22,8 @@ export default function LedgerView({ journals, divisions, canPost, canClose, loc
     date: new Date().toISOString().slice(0, 10),
     memo: "",
     lines: [
-      { account: "1010", debit: "", credit: "", division: "" },
-      { account: "4000", debit: "", credit: "", division: "" },
+      { account: "1000", debit: "", credit: "", division: "" },
+      { account: "4900", debit: "", credit: "", division: "" },
     ],
   });
   const dTot = (form?.lines || []).reduce((s, l) => s + toMinor(num(l.debit)), 0),
@@ -271,7 +271,7 @@ export default function LedgerView({ journals, divisions, canPost, canClose, loc
                 size="sm"
                 icon="plus"
                 onClick={() =>
-                  setForm({ ...form, lines: [...form.lines, { account: "1010", debit: "", credit: "", division: "" }] })
+                  setForm({ ...form, lines: [...form.lines, { account: "1000", debit: "", credit: "", division: "" }] })
                 }
               >
                 Add a line

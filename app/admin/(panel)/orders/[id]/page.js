@@ -11,8 +11,15 @@ import { getSettings } from "@/lib/settings";
 import { moduleOn } from "@/lib/modules";
 import OrderProgress from "@/components/site/OrderProgress";
 import { statusTone } from "@/lib/status";
+import { pricingRules } from "@/lib/core/pricing.js";
 import { Badge, Button } from "@/components/ui/core";
 
+/** The deposit to suggest: Settings first, then the pricing rules (70%, or the full amount for small jobs). */
+const depositPctFor = (total, settings) => {
+  if (settings.depositPercent) return settings.depositPercent;
+  const r = pricingRules(settings.pricingRules);
+  return Number(total) < r.fullUpfrontUnder ? null : r.depositPct;
+};
 export const metadata = { title: "Order" };
 export default async function OrderPage({ params }) {
   const staff = await requireStaff("orders:view");
@@ -90,7 +97,7 @@ export default async function OrderPage({ params }) {
               canCreate={can(staff, "invoices:create", o.division)}
               canVoid={can(staff, "invoices:void", o.division)}
               canPay={can(staff, "payments:record")}
-              defaults={{ depositPercent: settings.depositPercent, vatRate: settings.vatRate }}
+              defaults={{ depositPercent: depositPctFor(o.total, settings), vatRate: settings.vatRate }}
             />
           )}
           <div className="rounded-card bg-card p-5 shadow-sm">

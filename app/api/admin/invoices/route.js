@@ -16,6 +16,7 @@ import {
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { naira, esc } from "@/lib/format";
+import { pricingRules } from "@/lib/core/pricing.js";
 import { idempotent } from "@/lib/idempotency";
 
 const create = z.object({
@@ -56,7 +57,7 @@ async function handlePOST(req) {
       if (!quote) return bad("No quote found for this order.");
       items = quote.items;
     } else if (p.data.kind === "deposit") {
-      const pct = p.data.percent ?? s.depositPercent;
+      const pct = p.data.percent ?? s.depositPercent ?? pricingRules(s.pricingRules).depositPct;
       if (!pct) return bad("Enter a deposit percentage.");
       items = [{ description: `Deposit (${pct}%) for ${order.ref}`, qty: 1, unitPrice: depositNet(order.total, pct) }];
     } else if (p.data.kind === "balance") {
