@@ -72,7 +72,7 @@ export default async function Job({ params }) {
               </section>
             )}
           </div>
-          <div className="reveal">
+          <div>
             <ApplyForm job={{ slug: job.slug, title: job.title }} />
           </div>
         </div>

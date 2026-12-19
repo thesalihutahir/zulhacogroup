@@ -5,7 +5,6 @@ import { getSettings } from "@/lib/settings";
 import { getPortfolio, getPosts, getFaqs } from "@/lib/content";
 import PublicNav from "./PublicNav";
 import WorldLogo from "./WorldLogo";
-import RevealOnScroll from "@/components/site/RevealOnScroll";
 import AttributionCapture from "@/components/site/AttributionCapture";
 import { WorldSync } from "@/components/theme/WorldSync";
 import { Icon } from "@/components/ui/core";
@@ -86,7 +85,6 @@ export default async function PublicShell({ children }) {
         <WorldSync />
       </Suspense>
       <PublicNav hide={hide} />
-      <RevealOnScroll />
       <AttributionCapture />
       <main id="main" tabIndex={-1} className="outline-none">
         {children}

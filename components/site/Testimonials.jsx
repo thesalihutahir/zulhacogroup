@@ -9,7 +9,7 @@ export default function Testimonials({ items, world }) {
       <SectionHeading kicker="Kind words" title="What customers say." />
       <div className="grid gap-4 md:grid-cols-3">
         {items.slice(0, 3).map((t, i) => (
-          <figure key={t.id} className={`reveal reveal-d${i + 1} border-t-2 border-primary pt-5`}>
+          <figure key={t.id} className={`border-t-2 border-primary pt-5`}>
             <div className="mb-3 flex gap-0.5 text-primary" aria-label={`${t.rating} out of 5`}>
               {Array.from({ length: t.rating }).map((_, n) => (
                 <Icon key={n} name="star" size={18} className="fill-current" />

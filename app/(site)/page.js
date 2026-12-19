@@ -111,7 +111,7 @@ export default async function Home() {
       {/* Prints quick start: the division most visitors come for, one tap from a quote or a call back */}
       <section data-world="prints" className="section bg-tint">
         <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-          <div className="reveal">
+          <div>
             <h2 className="mb-4">Need something printed?</h2>
             <p className="mb-6 max-w-md text-lg text-muted">
               Pick what you need to start a quote, or leave your number and we&rsquo;ll get back to you.
@@ -129,7 +129,7 @@ export default async function Home() {
               ))}
             </div>
           </div>
-          <div className="reveal reveal-d2">
+          <div>
             <CallbackForm division="prints" />
           </div>
         </div>
@@ -138,7 +138,7 @@ export default async function Home() {
       {/* The standard */}
       <section className="section">
         <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
-          <div className="reveal">
+          <div>
             <h2 className="mb-4">Four divisions. One standard.</h2>
             <p className="max-w-md text-lg text-muted">
               Honesty, fairness and commitments kept: how we deal with customers, staff, suppliers and partners in every
@@ -147,7 +147,7 @@ export default async function Home() {
           </div>
           <ul className="divide-y divide-line border-y border-line">
             {PRINCIPLES.map(([icon, t, d], i) => (
-              <li key={t} className={`reveal reveal-d${i + 1} flex gap-4 py-5 sm:gap-5 sm:py-6`}>
+              <li key={t} className={`flex gap-4 py-5 sm:gap-5 sm:py-6`}>
                 <Icon name={icon} size={26} className="mt-0.5 text-link" />
                 <div>
                   <h3 className="mb-1">{t}</h3>
@@ -162,10 +162,10 @@ export default async function Home() {
       {/* Process: the order matters, so the steps are numbered */}
       <section className="band">
         <div className="wrap section">
-          <h2 className="reveal mb-10 max-w-2xl sm:mb-14">From request to delivery.</h2>
+          <h2 className="mb-10 max-w-2xl sm:mb-14">From request to delivery.</h2>
           <ol className="grid gap-x-8 gap-y-7 md:grid-cols-4">
             {site.steps.map((st, i) => (
-              <li key={st.t} className={`reveal reveal-d${i + 1} grid grid-cols-[auto_1fr] gap-x-4 md:block`}>
+              <li key={st.t} className={`grid grid-cols-[auto_1fr] gap-x-4 md:block`}>
                 <span className="mb-3 inline-grid h-9 w-9 place-items-center rounded-full bg-on-band font-semibold text-band">
                   {i + 1}
                 </span>
@@ -176,7 +176,7 @@ export default async function Home() {
               </li>
             ))}
           </ol>
-          <div className="reveal mt-12">
+          <div className="mt-12">
             <Button
               href="/request-quote"
               variant="outline"
@@ -193,7 +193,7 @@ export default async function Home() {
       {shots.length > 0 && (
         <section className="section">
           <div className="wrap mb-6 flex items-end justify-between gap-4">
-            <h2 className="reveal">Recent work.</h2>
+            <h2>Recent work.</h2>
             <Link
               href="/portfolio"
               className="flex items-center gap-1.5 font-medium text-link no-underline hover:underline"
@@ -261,7 +261,7 @@ export default async function Home() {
 
       {/* Final call */}
       <section className="section">
-        <div className="wrap reveal max-w-3xl">
+        <div className="wrap max-w-3xl">
           <h2 className="mb-4 !text-[clamp(2.2rem,6vw,3.6rem)]">Tell us what you need.</h2>
           <p className="mb-8 max-w-xl text-lg text-muted">
             Create your free account, send a request and receive a written quotation.

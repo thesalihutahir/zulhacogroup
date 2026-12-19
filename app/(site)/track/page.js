@@ -11,7 +11,7 @@ export default function Track() {
         title="Where is my request?"
         lead="Use the link in your confirmation email, or enter your details to have it sent again."
       />
-      <div className="reveal">
+      <div>
         <TrackLookup />
       </div>
     </Block>

@@ -78,7 +78,7 @@ export default async function ServicePage({ params }) {
       {asks.length > 0 && (
         <section id="prepare" className="section !pt-0">
           <div className="wrap">
-            <div className="reveal r-card bg-tint p-6 sm:p-10">
+            <div className="r-card bg-tint p-6 sm:p-10">
               <h2 className="mb-5 !text-2xl">What to tell us</h2>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {asks.map((a) => (
@@ -101,7 +101,7 @@ export default async function ServicePage({ params }) {
                 <Link
                   key={r.id}
                   href={`/services/${r.slug}`}
-                  className="group reveal block overflow-hidden r-card bg-card no-underline shadow-sm ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md"
+                  className="group block overflow-hidden r-card bg-card no-underline shadow-sm ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md"
                 >
                   <div className="aspect-[16/10] overflow-hidden">{svcImg(r, d, i + idx + 1)}</div>
                   <p className="p-4">{r.title}</p>

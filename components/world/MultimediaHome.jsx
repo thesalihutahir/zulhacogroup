@@ -48,7 +48,7 @@ export default function MultimediaHome({ d, services, work }) {
 
       <section className="section">
         <div className="wrap">
-          <p className="reveal max-w-4xl !text-[clamp(1.6rem,4.2vw,3rem)] !leading-[1.2] text-fg">
+          <p className="max-w-4xl !text-[clamp(1.6rem,4.2vw,3rem)] !leading-[1.2] text-fg">
             Stories told with care: for brands, events and the people behind them.
           </p>
         </div>
@@ -56,7 +56,7 @@ export default function MultimediaHome({ d, services, work }) {
 
       <section id="services" className="section !pt-4">
         <div className="wrap">
-          <div className="reveal mb-8 flex items-end justify-between gap-4">
+          <div className="mb-8 flex items-end justify-between gap-4">
             <div>
               <h2>What we make.</h2>
             </div>
@@ -90,12 +90,12 @@ export default function MultimediaHome({ d, services, work }) {
 
       <section id="process" className="section">
         <div className="wrap grid gap-10 md:grid-cols-[1fr_1.4fr]">
-          <div className="reveal">
+          <div>
             <h2>Calm, planned, delivered.</h2>
           </div>
           <ol className="divide-y divide-line">
             {STEPS.map((s, i) => (
-              <li key={s} className={`reveal reveal-d${Math.min(i + 1, 4)} flex items-baseline gap-6 py-5`}>
+              <li key={s} className={`flex items-baseline gap-6 py-5`}>
                 <span className="w-12 text-3xl text-muted/60">{String(i + 1).padStart(2, "0")}</span>
                 <span className="text-xl">{s}</span>
               </li>

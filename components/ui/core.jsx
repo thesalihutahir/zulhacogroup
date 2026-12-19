@@ -21,14 +21,14 @@ export const Icon = ({ name, size = 24, className = "", label }) => (
 
 const VARIANTS = {
   primary: "bg-primary text-on-primary border-primary hover:bg-primary-hover hover:border-primary-hover",
-  outline: "bg-transparent text-fg border-fg/80 hover:bg-fg hover:text-page",
-  soft: "bg-panel text-fg border-transparent hover:bg-line",
+  outline: "bg-card text-fg border-line hover:border-fg/40",
+  soft: "bg-tint text-fg border-transparent hover:bg-line",
   ghost: "bg-transparent text-fg border-transparent hover:bg-panel",
   danger: "bg-danger-solid text-danger-on border-danger-solid hover:opacity-90",
 };
 const SIZES = { sm: "min-h-[38px] px-4 text-sm", md: "min-h-[48px] px-6", lg: "min-h-[56px] px-8 text-lg" };
 export function buttonClass({ variant = "primary", size = "md", block = false, className = "" } = {}) {
-  return `inline-flex select-none items-center justify-center gap-2 rounded-xl2 border-2 no-underline transition duration-200 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${block ? "w-full" : ""} ${className}`;
+  return `inline-flex select-none items-center justify-center gap-2 rounded-full border-2 font-medium no-underline transition-[background-color,border-color,color,transform] duration-200 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${block ? "w-full" : ""} ${className}`;
 }
 /** Button or link (when href is given). */
 export function Button({ href, variant, size, block, className, children, icon, loading, ...rest }) {
@@ -112,7 +112,7 @@ export const Avatar = ({ name = "?", size = 36, className = "" }) => {
   );
 };
 export const EmptyState = ({ icon = "box", title, children, action }) => (
-  <div className="grid place-items-center rounded-3xl border border-dashed border-line px-6 py-12 text-center">
+  <div className="grid place-items-center rounded-card bg-card px-6 py-12 text-center shadow-sm">
     <span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-tint text-link">
       <Icon name={icon} size={26} />
     </span>
@@ -142,7 +142,7 @@ export function DataTable({ columns, rows, rowKey = "id", empty, onRowHref }) {
   const cell = (c, r) => (c.render ? c.render(r) : (r[c.key] ?? "–"));
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-xl2 bg-card ring-1 ring-line sm:block">
+      <div className="hidden overflow-x-auto rounded-card bg-card shadow-sm sm:block">
         <table className="table">
           <thead>
             <tr>
@@ -168,7 +168,7 @@ export function DataTable({ columns, rows, rowKey = "id", empty, onRowHref }) {
       </div>
       <ul className="grid gap-3 sm:hidden">
         {rows.map((r) => (
-          <li key={r[rowKey]} className="rounded-xl2 bg-card p-4 shadow-sm ring-1 ring-line">
+          <li key={r[rowKey]} className="rounded-row bg-card p-4 shadow-sm">
             {columns.map((c, i) => (
               <div key={c.key} className={i === 0 ? "mb-2 text-base" : "flex justify-between gap-4 py-1 text-sm"}>
                 {i === 0 ? (

@@ -12,7 +12,7 @@ export const Block = ({ children, className = "", id, world }) => (
 );
 /** Section title and optional lead. (`kicker` is accepted for older callers but no longer shown.) Pass as="h1" when it is the page's main title. */
 export const SectionHeading = ({ kicker, title, lead, className = "", as: H = "h2" }) => (
-  <div className={`reveal mb-8 max-w-2xl sm:mb-12 ${className}`}>
+  <div className={`mb-8 max-w-2xl sm:mb-12 ${className}`}>
     <H className={H === "h1" ? "h2-size" : undefined}>{title}</H>
     {lead && <p className="mt-4 text-lg text-muted">{lead}</p>}
   </div>
@@ -29,7 +29,7 @@ export function DivisionCard({ d, index = 0, className = "" }) {
     <Link
       href={`/divisions/${d.slug}`}
       data-world={d.slug}
-      className={`group reveal block overflow-hidden rounded-3xl bg-card text-fg no-underline shadow-md ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lg reveal-d${Math.min(index + 1, 4)} ${className}`}
+      className={`group block overflow-hidden rounded-3xl bg-card text-fg no-underline shadow-md ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lg ${className}`}
     >
       <div className="relative overflow-hidden">
         <WorldImage

@@ -35,7 +35,7 @@ export default function About() {
       <Block id="story">
         <div className="grid gap-10 md:grid-cols-2">
           <SectionHeading kicker="Our story" title="From idea to company." className="!mb-0" />
-          <p className="reveal text-lg text-muted">
+          <p className="text-lg text-muted">
             Zulhaco began in late 2023, when its founders started developing the business concept. It was incorporated
             as {c.legal} on {c.incorporated}, and is structured around four complementary divisions that share one
             standard of professional and ethical conduct.
@@ -45,13 +45,13 @@ export default function About() {
 
       <Block className="!pt-0">
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="reveal rounded-3xl bg-tint p-8">
+          <div className="rounded-3xl bg-tint p-8">
             <p className="text-lg">
               To build and nurture a business that delivers top-notch products and services while contributing to the
               growth of other businesses and positively impacting society through adherence to Islamic principles.
             </p>
           </div>
-          <div className="reveal reveal-d1 rounded-3xl bg-band p-8 text-on-band">
+          <div className="rounded-3xl bg-band p-8 text-on-band">
             <p className="text-lg">
               To become a leading conglomerate recognised for its ethical practices, quality services and positive
               societal impact.
@@ -64,7 +64,7 @@ export default function About() {
         <SectionHeading kicker="Values" title="What we stand for." />
         <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {VALUES.map(([icon, t, d], i) => (
-            <div key={t} className={`reveal reveal-d${(i % 3) + 1}`}>
+            <div key={t} className={``}>
               <span className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-tint text-link">
                 <Icon name={icon} size={22} />
               </span>
@@ -76,7 +76,7 @@ export default function About() {
       </Block>
 
       <Block className="!pt-0">
-        <div className="reveal grid items-center gap-8 rounded-3xl bg-panel/60 p-8 sm:p-12 md:grid-cols-2">
+        <div className="grid items-center gap-8 rounded-3xl bg-panel/60 p-8 sm:p-12 md:grid-cols-2">
           <div>
             <h2 className="mb-4">Islamic business principles, in practice.</h2>
           </div>
@@ -97,7 +97,7 @@ export default function About() {
           ].map(([n, r], i) => (
             <div
               key={n}
-              className={`reveal reveal-d${i + 1} flex items-center gap-5 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line`}
+              className={`flex items-center gap-5 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line`}
             >
               <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary text-xl text-on-primary">
                 {n
@@ -117,7 +117,7 @@ export default function About() {
 
       <Block id="company" className="!pt-0">
         <SectionHeading kicker="Company information" title="The details." />
-        <dl className="reveal grid max-w-3xl gap-px overflow-hidden rounded-3xl bg-line ring-1 ring-line">
+        <dl className="grid max-w-3xl gap-px overflow-hidden rounded-3xl bg-line ring-1 ring-line">
           {[
             ["Registered name", c.legal],
             ["Registration", `${c.rc} (Corporate Affairs Commission, Nigeria)`],
@@ -135,7 +135,7 @@ export default function About() {
       </Block>
 
       <Block className="!pt-0">
-        <div className="reveal flex flex-col items-start justify-between gap-6 rounded-3xl bg-band p-8 text-on-band sm:flex-row sm:items-center sm:p-12">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-band p-8 text-on-band sm:flex-row sm:items-center sm:p-12">
           <h2 className="max-w-md">Let’s work together.</h2>
           <Button href="/request-quote" icon="arrow" className="!border-on-band !bg-on-band !text-band">
             Request a Quote

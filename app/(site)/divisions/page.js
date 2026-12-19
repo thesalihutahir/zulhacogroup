@@ -52,7 +52,7 @@ export default function Divisions() {
         </section>
       ))}
       <Block>
-        <div className="reveal flex flex-col items-start justify-between gap-5 border-y border-line py-8 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-5 border-y border-line py-8 sm:flex-row sm:items-center">
           <h3 className="text-2xl">Not sure which division you need?</h3>
           <Button href="/contact" variant="outline">
             Talk to us

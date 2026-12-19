@@ -23,7 +23,7 @@ export function WorldPortfolio({ d, work }) {
   return (
     <section id="work" className="section">
       <div className="wrap">
-        <div className="reveal mb-8 max-w-2xl">
+        <div className="mb-8 max-w-2xl">
           <h2>Recent work from {d.name}.</h2>
         </div>
         <PortfolioGrid items={work} divisions={[{ slug: d.slug, name: d.name }]} hideTabs />
@@ -35,7 +35,7 @@ export function WorldCTA({ d, title, text, label }) {
   return (
     <section className="section">
       <div className="wrap">
-        <div className="reveal r-card bg-band p-8 text-on-band sm:p-14">
+        <div className="r-card bg-band p-8 text-on-band sm:p-14">
           <h2 className="mb-3 max-w-xl">{title}</h2>
           <p className="mb-8 max-w-xl text-on-band/75">{text}</p>
           <Button
@@ -55,7 +55,7 @@ export function Steps({ steps, className = "" }) {
   return (
     <ol className={`grid gap-6 ${className}`}>
       {steps.map((s, i) => (
-        <li key={s} className={`reveal reveal-d${Math.min(i + 1, 4)} flex items-center gap-4`}>
+        <li key={s} className={`flex items-center gap-4`}>
           <span className="grid h-11 w-11 shrink-0 place-items-center r-btn bg-primary text-on-primary">{i + 1}</span>
           <span className="text-lg">{s}</span>
         </li>

@@ -8,6 +8,7 @@ module.exports = {
     extend: {
       colors: {
         page: v("page"),
+        canvas: v("canvas"),
         card: v("card"),
         panel: v("panel"),
         fg: v("fg"),
@@ -35,7 +36,7 @@ module.exports = {
         cta: v("primary"),
       },
       fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
-      borderRadius: { xl2: "16px", "3xl": "24px" },
+      borderRadius: { xl2: "16px", "3xl": "24px", row: "16px", card: "20px", hero: "24px" },
       maxWidth: { site: "1180px" },
       boxShadow: { sm: "var(--shadow-sm)", md: "var(--shadow-md)", lg: "var(--shadow-lg)" },
       transitionTimingFunction: { out: "cubic-bezier(.22,1,.36,1)" },

@@ -11,18 +11,18 @@ export default function Page() {
             Draft text. To be reviewed by legal counsel before launch.
           </p>
         </header>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Essential cookies only</h2>
           <p className="text-muted">
             This website uses cookies that are necessary for it to work, for example to keep you signed in to your
             account or to remember your light or dark theme choice.
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">What we do not do</h2>
           <p className="text-muted">We do not use advertising or tracking cookies.</p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Changes</h2>
           <p className="text-muted">
             If we add analytics in future, we will update this notice and ask where required.

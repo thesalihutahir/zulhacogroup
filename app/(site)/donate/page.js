@@ -21,12 +21,12 @@ export default async function Donate() {
           title="Support our work."
           lead="Donations support Zulhaco Aid’s educational, community and humanitarian initiatives."
         />
-        <p className="reveal mb-8 max-w-xl text-sm text-muted">
+        <p className="mb-8 max-w-xl text-sm text-muted">
           Zulhaco Aid is a division of {site.company.legal} ({site.company.rc}); it is not a separately registered
           non-governmental organisation. Payments are processed securely by Paystack.
         </p>
         {s.donationsEnabled ? (
-          <div className="reveal">
+          <div>
             <DonateForm />
           </div>
         ) : (

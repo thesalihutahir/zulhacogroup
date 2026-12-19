@@ -11,21 +11,21 @@ export default function Page() {
             Draft text. To be reviewed by legal counsel before launch.
           </p>
         </header>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">What we collect</h2>
           <p className="text-muted">
             The details you give us: your name, phone number, email, organisation, the content of your request and any
             files you upload. If you create an account, we also keep your email address and your request history.
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Why we collect it</h2>
           <p className="text-muted">
             To respond to your requests, prepare quotations and invoices, deliver work, keep records, and improve our
             service.
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Where it is stored</h2>
           <p className="text-muted">
             Your data is stored with trusted providers: Google Firebase (database and file storage), Cloudflare
@@ -33,20 +33,20 @@ export default function Page() {
             before our team opens them.
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Who can see it</h2>
           <p className="text-muted">
             Only the staff who need it to handle your request. We do not sell your personal data.
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">How long we keep it</h2>
           <p className="text-muted">
             We keep records for as long as needed for the purposes above and for our legal and accounting obligations.
             [Retention periods to be confirmed.]
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Your choices</h2>
           <p className="text-muted">
             You can ask us to show, correct or delete your personal data, or to stop contacting you. Contact us using
@@ -54,7 +54,7 @@ export default function Page() {
             law.
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Call-back requests</h2>
           <p className="text-muted">
             If you ask us to call you back, we keep your name, phone number and message only until we have contacted
@@ -62,14 +62,14 @@ export default function Page() {
             not handled after 30 days.
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Job applications</h2>
           <p className="text-muted">
             If you apply for a job, we keep your application, CV and notes from the hiring process so we can assess you
             and contact you. Only the people involved in hiring can see them. [Retention period to be confirmed.]
           </p>
         </section>
-        <section className="reveal">
+        <section>
           <h2 className="mb-2 !text-2xl">Cookies</h2>
           <p className="text-muted">
             We use only essential cookies, for example to keep you signed in. See the Cookie Notice.

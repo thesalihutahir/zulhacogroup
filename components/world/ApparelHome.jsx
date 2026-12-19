@@ -62,7 +62,7 @@ export default function ApparelHome({ d, services, work }) {
 
       <section id="collection" className="section">
         <div className="wrap">
-          <div className="reveal mb-10">
+          <div className="mb-10">
             <h2 className="!font-light">What we make.</h2>
           </div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3">
@@ -70,7 +70,7 @@ export default function ApparelHome({ d, services, work }) {
               <Link
                 key={s.id}
                 href={`/services/${s.slug}`}
-                className={`group reveal reveal-d${(i % 3) + 1} block no-underline ${i % 3 === 1 ? "lg:mt-10" : ""}`}
+                className={`group block no-underline ${i % 3 === 1 ? "lg:mt-10" : ""}`}
               >
                 <div className="relative aspect-[3/4] overflow-hidden r-card bg-panel ring-1 ring-line">
                   {svcImg(s, d, i)}
@@ -88,12 +88,12 @@ export default function ApparelHome({ d, services, work }) {
 
       <section id="fit" className="section bg-panel/50">
         <div className="wrap">
-          <div className="reveal mb-10 max-w-xl">
+          <div className="mb-10 max-w-xl">
             <h2 className="!font-light">Sizing, made simple.</h2>
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             {FIT.map(([icon, t, x], i) => (
-              <div key={t} className={`reveal reveal-d${i + 1} border-t border-fg/40 pt-5`}>
+              <div key={t} className={`border-t border-fg/40 pt-5`}>
                 <Icon name={icon} className="mb-3 text-link" />
                 <h3 className="mb-1.5 !font-light">{t}</h3>
                 <p className="text-muted">{x}</p>
@@ -105,12 +105,12 @@ export default function ApparelHome({ d, services, work }) {
 
       <section id="process" className="section">
         <div className="wrap">
-          <div className="reveal mb-8">
+          <div className="mb-8">
             <h2 className="!font-light">From brief to wardrobe.</h2>
           </div>
           <ol className="grid gap-px overflow-hidden bg-line ring-1 ring-line md:grid-cols-5">
             {STEPS.map((s, i) => (
-              <li key={s} className={`reveal reveal-d${Math.min(i + 1, 4)} bg-card p-5`}>
+              <li key={s} className={`bg-card p-5`}>
                 <p className="mb-6 text-sm text-muted">{String(i + 1).padStart(2, "0")}</p>
                 <p className="text-lg">{s}</p>
               </li>

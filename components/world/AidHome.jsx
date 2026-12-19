@@ -57,14 +57,14 @@ export default function AidHome({ d, settings }) {
 
       <section id="focus" className="section">
         <div className="wrap">
-          <div className="reveal mb-10 max-w-2xl">
+          <div className="mb-10 max-w-2xl">
             <h2>Where we put our effort.</h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {FOCUS.map(([icon, t, x], i) => (
               <div
                 key={t}
-                className={`reveal reveal-d${(i % 2) + 1} flex items-start gap-5 rounded-[var(--r-card)] bg-card p-6 shadow-sm ring-1 ring-line`}
+                className={`flex items-start gap-5 rounded-[var(--r-card)] bg-card p-6 shadow-sm ring-1 ring-line`}
               >
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-tint text-link">
                   <Icon name={icon} size={26} />
@@ -81,14 +81,14 @@ export default function AidHome({ d, settings }) {
 
       <section id="help" className="section !pt-4">
         <div className="wrap">
-          <div className="reveal mb-8 max-w-2xl">
+          <div className="mb-8 max-w-2xl">
             <h2>Join the work.</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {settings.donationsEnabled && (
               <Link
                 href="/donate"
-                className="reveal group flex flex-col gap-2 rounded-[var(--r-card)] bg-primary p-6 text-on-primary no-underline transition hover:-translate-y-1 hover:shadow-md"
+                className="group flex flex-col gap-2 rounded-[var(--r-card)] bg-primary p-6 text-on-primary no-underline transition hover:-translate-y-1 hover:shadow-md"
               >
                 <Icon name="heart" size={26} />
                 <h3>Donate</h3>
@@ -102,7 +102,7 @@ export default function AidHome({ d, settings }) {
               <Link
                 key={t}
                 href={`/request-quote?division=aid&type=${encodeURIComponent(type)}`}
-                className={`reveal reveal-d${i + 1} group flex flex-col gap-2 rounded-[var(--r-card)] bg-card p-6 no-underline shadow-sm ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md`}
+                className={`group flex flex-col gap-2 rounded-[var(--r-card)] bg-card p-6 no-underline shadow-sm ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md`}
               >
                 <h3>{t}</h3>
                 <p className="text-muted">{x}</p>
@@ -118,7 +118,7 @@ export default function AidHome({ d, settings }) {
 
       <section id="trust" className="section">
         <div className="wrap">
-          <div className="reveal grid gap-6 rounded-[var(--r-card)] bg-band p-8 text-on-band md:grid-cols-2 sm:p-12">
+          <div className="grid gap-6 rounded-[var(--r-card)] bg-band p-8 text-on-band md:grid-cols-2 sm:p-12">
             <div>
               <h2>Properly authorised. Properly recorded.</h2>
             </div>

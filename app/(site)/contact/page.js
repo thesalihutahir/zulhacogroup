@@ -53,7 +53,7 @@ export default async function Contact() {
         lead="Need a price? A quote request gets you a faster, more precise reply."
       />
       <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
-        <div className="reveal space-y-6">
+        <div className="space-y-6">
           {rows.map(([icon, k, v]) => (
             <div key={k} className="flex items-start gap-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tint text-link">
@@ -74,7 +74,7 @@ export default async function Contact() {
             </Button>
           </div>
         </div>
-        <div className="reveal reveal-d1">
+        <div>
           <ContactForm />
         </div>
       </div>
