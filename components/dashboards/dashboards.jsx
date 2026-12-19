@@ -142,6 +142,7 @@ function NeedsAttention({ items }) {
 
 export function GroupDash({ data }) {
   const { settings: s, requests, orders, quotes, payments, orderDivision, donations } = data,
+    may = data.may || {},
     now = Date.now();
   const sla = slaStats(requests, s.schedule, s.responseTargetMinutes, now);
   const rev = revenueByDivision(payments, orderDivision, now - 30 * DAY),
@@ -157,7 +158,7 @@ export function GroupDash({ data }) {
         items={[
           { label: "Requests past the response target", n: sla.overdue, href: "/admin/requests?status=new" },
           { label: "Quotes awaiting approval", n: pendingQuotes(quotes).length, href: "/admin/requests" },
-          { label: "Overdue orders", n: overdueOrders(orders).length, href: "/admin/orders" },
+          ...(may.orders ? [{ label: "Overdue orders", n: overdueOrders(orders).length, href: "/admin/orders" }] : []),
         ]}
       />
       <Grid cols="grid-cols-2 xl:grid-cols-4">
@@ -174,7 +175,9 @@ export function GroupDash({ data }) {
           icon="clock"
           hint={`Target ${s.responseTargetMinutes} working minutes`}
         />
-        <Stat label="Active orders" value={orders.filter(isActiveOrder).length} icon="box" href="/admin/orders" />
+        {may.orders && (
+          <Stat label="Active orders" value={orders.filter(isActiveOrder).length} icon="box" href="/admin/orders" />
+        )}
         <Stat
           label="Awaiting approval"
           value={pendingQuotes(quotes).length}
@@ -188,25 +191,27 @@ export function GroupDash({ data }) {
             format="naira"
             icon="wallet"
             hint="From the ledger"
-            href="/admin/finance/invoices"
+            href={may.invoices ? "/admin/finance/invoices" : undefined}
           />
         ) : (
-          <Stat label="Owed on active orders" value={receivables(orders)} format="naira" icon="wallet" />
+          may.orders && <Stat label="Owed on active orders" value={receivables(orders)} format="naira" icon="wallet" />
         )}
-        <Stat
-          label="Cash received, last 30 days"
-          value={revTotal}
-          format="naira"
-          icon="chart"
-          hint="Payments recorded; invoiced income is on Finance"
-          href="/admin/finance"
-        />
+        {may.payments && (
+          <Stat
+            label="Cash received, last 30 days"
+            value={revTotal}
+            format="naira"
+            icon="chart"
+            hint={may.finance ? "Payments recorded; invoiced income is on Finance" : "Payments recorded"}
+            href={may.finance ? "/admin/finance" : undefined}
+          />
+        )}
         <Stat
           label="Avg first response"
           value={sla.avgFirstResponse === null ? "–" : `${sla.avgFirstResponse} min`}
           icon="clock"
         />
-        <Stat label="Donations, last 30 days" value={donated} format="naira" icon="heart" />
+        {may.donations && <Stat label="Donations, last 30 days" value={donated} format="naira" icon="heart" />}
       </Grid>
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="New requests, last 14 days">
@@ -215,16 +220,18 @@ export function GroupDash({ data }) {
         <Panel title="Open requests by division">
           <BarList rows={Object.entries(openByDiv).map(([k, v]) => ({ label: DIV[k] || k, value: v }))} />
         </Panel>
-        <Panel title="Cash received by division (30 days)">
-          <BarList
-            rows={Object.entries(rev).map(([k, v]) => ({ label: DIV[k] || k, value: v }))}
-            format={naira}
-            empty="No payments recorded."
-          />
-        </Panel>
+        {may.payments && (
+          <Panel title="Cash received by division (30 days)">
+            <BarList
+              rows={Object.entries(rev).map(([k, v]) => ({ label: DIV[k] || k, value: v }))}
+              format={naira}
+              empty="No payments recorded."
+            />
+          </Panel>
+        )}
         <Funnel requests={requests} quotes={quotes} />
         <ApprovalList quotes={quotes} limit={Number(s.quoteTier1Limit)} />
-        <OverdueList orders={orders} />
+        {may.orders && <OverdueList orders={orders} />}
         {(data.filings || []).length > 0 && (
           <Panel
             title="Upcoming deadlines"
@@ -352,7 +359,8 @@ const STAGE_GROUPS = {
 };
 
 export function DivisionDash({ data, slug }) {
-  const s = data.settings;
+  const s = data.settings,
+    may = data.may || {};
   const reqs = data.requests.filter((r) => r.division === slug),
     orders = data.orders.filter((o) => o.division === slug),
     quotes = data.quotes.filter((q) => q.division === slug);
@@ -400,24 +408,30 @@ export function DivisionDash({ data, slug }) {
           icon="clock"
           hint={sla.avgFirstResponse === null ? undefined : `Average response ${sla.avgFirstResponse} min`}
         />
-        <Stat
-          label="Active orders"
-          value={orders.filter(isActiveOrder).length}
-          icon="box"
-          href={`/admin/orders?division=${slug}`}
-        />
-        <Stat label="Due in 7 days" value={dueSoon.length} icon="calendar" tone={dueSoon.length ? "warning" : ""} />
+        {may.orders && (
+          <Stat
+            label="Active orders"
+            value={orders.filter(isActiveOrder).length}
+            icon="box"
+            href={`/admin/orders?division=${slug}`}
+          />
+        )}
+        {may.orders && (
+          <Stat label="Due in 7 days" value={dueSoon.length} icon="calendar" tone={dueSoon.length ? "warning" : ""} />
+        )}
       </Grid>
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="New requests, last 14 days">
           <Bars data={byDay(reqs, (r) => r.createdMs)} />
         </Panel>
-        <Panel title="Orders by stage">
-          <BarList rows={stages} empty="No active orders." />
-        </Panel>
+        {may.orders && (
+          <Panel title="Orders by stage">
+            <BarList rows={stages} empty="No active orders." />
+          </Panel>
+        )}
         <Funnel requests={reqs} quotes={quotes} />
         <ApprovalList quotes={quotes} limit={Number(s.quoteTier1Limit)} />
-        <Panel title="Due this week">{list(dueSoon, "Nothing due this week.", orderRow)}</Panel>
+        {may.orders && <Panel title="Due this week">{list(dueSoon, "Nothing due this week.", orderRow)}</Panel>}
         {slug === "prints" && (
           <>
             <Panel title="Artwork waiting">
@@ -434,17 +448,19 @@ export function DivisionDash({ data, slug }) {
                 )
               )}
             </Panel>
-            <Panel title="Production stages">
-              <BarList
-                rows={STAGE_GROUPS.prints.map(([label, sts]) => ({
-                  label,
-                  value: orders.filter((o) => sts.includes(o.status)).length,
-                }))}
-              />
-            </Panel>
+            {may.orders && (
+              <Panel title="Production stages">
+                <BarList
+                  rows={STAGE_GROUPS.prints.map(([label, sts]) => ({
+                    label,
+                    value: orders.filter((o) => sts.includes(o.status)).length,
+                  }))}
+                />
+              </Panel>
+            )}
           </>
         )}
-        {slug === "multimedia" && (
+        {slug === "multimedia" && may.orders && (
           <>
             <Panel title="Shoot calendar">
               {list(
@@ -459,7 +475,7 @@ export function DivisionDash({ data, slug }) {
             </Panel>
           </>
         )}
-        {slug === "apparel" && (
+        {slug === "apparel" && may.orders && (
           <>
             <Panel title="Production queue">{list(by("in_production"), "Nothing in production.", orderRow)}</Panel>
             <Panel title="Sizes still to confirm">
@@ -470,24 +486,26 @@ export function DivisionDash({ data, slug }) {
         )}
         {slug === "aid" && (
           <>
-            <Panel title="Donations">
-              {(() => {
-                const ok = data.donations.filter((d) => d.status === "success");
-                return ok.length ? (
-                  <>
-                    <p className="mb-3 text-2xl">{naira(sum(ok, (d) => d.amount))}</p>
-                    {ok.slice(0, 5).map((d) => (
-                      <Row key={d.id}>
-                        <span>{d.anonymous ? "Anonymous" : d.name || d.email}</span>
-                        <span>{naira(d.amount)}</span>
-                      </Row>
-                    ))}
-                  </>
-                ) : (
-                  <p className="text-sm text-muted">No confirmed donations yet.</p>
-                );
-              })()}
-            </Panel>
+            {may.donations && (
+              <Panel title="Donations">
+                {(() => {
+                  const ok = data.donations.filter((d) => d.status === "success");
+                  return ok.length ? (
+                    <>
+                      <p className="mb-3 text-2xl">{naira(sum(ok, (d) => d.amount))}</p>
+                      {ok.slice(0, 5).map((d) => (
+                        <Row key={d.id}>
+                          <span>{d.anonymous ? "Anonymous" : d.name || d.email}</span>
+                          <span>{naira(d.amount)}</span>
+                        </Row>
+                      ))}
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted">No confirmed donations yet.</p>
+                  );
+                })()}
+              </Panel>
+            )}
             <Panel title="Partnership and volunteer leads">
               {list(
                 reqs.filter((r) => ["new", "contacted"].includes(r.status)),

@@ -73,7 +73,7 @@ export default function UserManager({ staff, roles, assignable, divisions, canMa
       {staff.length ? (
         <ul className="grid gap-3 lg:grid-cols-2">
           {staff.map((u) => (
-            <li key={u.uid} className="flex items-start gap-4 rounded-row bg-card p-4 shadow-sm">
+            <li key={u.uid} className="flex min-w-0 items-start gap-4 rounded-row bg-card p-4 shadow-sm">
               <Avatar name={u.name || u.email} size={44} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -91,7 +91,7 @@ export default function UserManager({ staff, roles, assignable, divisions, canMa
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {u.assignments.map((a, i) => (
-                    <Badge key={i}>
+                    <Badge key={i} className="max-w-full !whitespace-normal">
                       {byId[a.roleId]?.name || a.roleId}
                       {a.divisions?.length ? ` · ${a.divisions.map((d) => (d === "*" ? "All" : d)).join(", ")}` : ""}
                     </Badge>
