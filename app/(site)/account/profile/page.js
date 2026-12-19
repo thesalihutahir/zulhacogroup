@@ -4,6 +4,7 @@ import ProfileForm from "@/components/ProfileForm";
 import DataRights from "@/components/DataRights";
 import { SignInMethod, SignOutEverywhere, SignOutButton } from "@/components/AccountAuth";
 import { PageHeader } from "@/components/ui/app";
+import AvatarPicker from "@/components/AvatarPicker";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile", robots: { index: false } };
@@ -14,6 +15,9 @@ export default async function Profile() {
   return (
     <div className="wrap max-w-3xl pb-10 pt-4">
       <PageHeader title="Profile" sub={me.email} back="/account" backLabel="My account" />
+      <section className="mb-4 rounded-card bg-card p-5 shadow-sm sm:p-6">
+        <AvatarPicker name={c.name || me.email} src={c.photo || c.googlePhoto || null} uploaded={!!c.photo} />
+      </section>
       <ProfileForm
         initial={{
           name: c.name,

@@ -77,7 +77,7 @@ export default function PeopleView({ people, divisions, canEdit }) {
                 onClick={() => start(p)}
                 className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-sm transition hover:shadow-md"
               >
-                <Avatar name={p.name || p.email} size={46} />
+                <Avatar name={p.name || p.email} src={p.photo} size={46} />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="truncate">{p.name || p.email}</span>
@@ -122,7 +122,7 @@ export default function PeopleView({ people, divisions, canEdit }) {
         {open && (
           <div className="space-y-5">
             <div className="flex items-center gap-4">
-              <Avatar name={open.name || open.email} size={56} />
+              <Avatar name={open.name || open.email} src={open.photo} size={56} />
               <div>
                 <p className="text-lg">{open.name}</p>
                 <p className="text-sm text-muted">{open.title || "No title set"}</p>

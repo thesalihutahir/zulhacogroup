@@ -94,7 +94,21 @@ export const CountBadge = ({ n }) =>
 export const Skeleton = ({ className = "h-4 w-full" }) => (
   <div className={`skeleton ${className}`} aria-hidden="true" />
 );
-export const Avatar = ({ name = "?", size = 36, className = "" }) => {
+export const Avatar = ({ name = "?", size = 36, className = "", src = null }) => {
+  if (src)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- small profile photos from Storage or Google; next/image adds nothing here
+      <img
+        src={src}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        style={{ width: size, height: size }}
+        className={`shrink-0 rounded-full bg-tint object-cover ${className}`}
+      />
+    );
   const ini = name
     .split(/\s+/)
     .filter(Boolean)

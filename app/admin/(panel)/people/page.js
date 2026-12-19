@@ -31,6 +31,7 @@ export default async function People() {
         name: u.name || "",
         email: u.email || "",
         title: u.title || "",
+        photo: u.photo || u.googlePhoto || null,
         active: u.active,
         protected: !!u.protected,
         roles: [...new Set((u.assignments || []).map((a) => roleLabel(a.roleId, me.map)))],

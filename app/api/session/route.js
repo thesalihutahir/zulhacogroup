@@ -29,6 +29,12 @@ export async function POST(req) {
       const [sec, settings] = await Promise.all([getSecurity(decoded.uid, { strict: true }), getSettings()]);
       const me = normalizeStaff(decoded.uid, { email: decoded.email, ...(sdoc || {}) }, protectedUid());
       mfa = sec?.enabled ? "pending" : requiresMfa(settings.require2fa, me) ? "enroll" : "ok";
+      if (decoded.picture && sdoc)
+        await db()
+          .collection("staff")
+          .doc(decoded.uid)
+          .set({ googlePhoto: String(decoded.picture).slice(0, 500) }, { merge: true })
+          .catch(() => {});
     } else {
       if (decoded.firebase?.sign_in_provider === "anonymous" || !decoded.email || !decoded.email_verified)
         return bad("Verified email required", 403);
@@ -51,6 +57,8 @@ export async function POST(req) {
           uid: decoded.uid,
           provider: decoded.firebase?.sign_in_provider || null,
           lastLoginAt: FieldValue.serverTimestamp(),
+          // The Google account's photo is shown until the customer uploads their own (lib/core/avatar.js).
+          ...(decoded.picture ? { googlePhoto: String(decoded.picture).slice(0, 500) } : {}),
           ...(!have.name && name.length >= 2 ? { name } : {}),
           ...(!have.phone && phone.length >= 7 ? { phone } : {}),
           ...(!cur.exists ? { createdAt: FieldValue.serverTimestamp() } : {}),
