@@ -37,7 +37,7 @@ export default async function Reports() {
                   <li key={m}>
                     <Link
                       href={`/admin/reports/${d.slug}/${m}`}
-                      className="flex items-center justify-between gap-3 rounded-2xl bg-card p-4 no-underline shadow-sm ring-1 ring-line transition hover:shadow-md"
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-card p-4 no-underline shadow-sm transition hover:shadow-md"
                     >
                       <span>{monthLabel(m)}</span>
                       <Badge tone={tone[r?.status] || "neutral"} dot>

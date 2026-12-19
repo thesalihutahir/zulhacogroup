@@ -19,7 +19,7 @@ const lines = (t) =>
 const Section = ({ title, children, locked, note }) => (
   <fieldset
     disabled={locked}
-    className="space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line disabled:opacity-60 sm:p-7"
+    className="space-y-4 rounded-card bg-card p-5 shadow-sm disabled:opacity-60 sm:p-7"
   >
     <legend className="contents">
       <h2 className="!text-xl">{title}</h2>

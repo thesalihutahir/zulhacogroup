@@ -63,7 +63,7 @@ export default function ContentForm({ type, id, initial, canPublish, divisions }
     { value: "group", label: "Group (general)" },
   ];
   return (
-    <div className="max-w-2xl space-y-5 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-8">
+    <div className="max-w-2xl space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-8">
       {schema.fields.map((f) =>
         f.type === "checkbox" ? (
           <div key={f.key}>

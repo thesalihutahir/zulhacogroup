@@ -11,7 +11,7 @@ import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "./useAct";
 
 const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
-const card = "space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line";
+const card = "space-y-4 rounded-card bg-card p-5 shadow-sm";
 
 export function RequestActions({ id, status, assignedTo, staffList }) {
   const { busy, run } = useAct();

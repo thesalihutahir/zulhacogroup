@@ -61,7 +61,7 @@ export default async function RequestPage({ params }) {
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
-          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div className="rounded-card bg-card p-5 shadow-sm">
             <h3 className="mb-2">Customer</h3>
             <p>
               {r.contact.name}
@@ -73,7 +73,7 @@ export default async function RequestPage({ params }) {
             </p>
             {r.city && <p className="text-slate">{r.city}</p>}
           </div>
-          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div className="rounded-card bg-card p-5 shadow-sm">
             <h3 className="mb-2">Request details</h3>
             <dl className="grid gap-2 text-sm">
               {Object.entries(r.answers || {})
@@ -104,7 +104,7 @@ export default async function RequestPage({ params }) {
               )}
             </dl>
           </div>
-          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div className="rounded-card bg-card p-5 shadow-sm">
             <h3 className="mb-2">Files</h3>
             {files.length ? (
               <ul className="space-y-2 text-sm">
@@ -162,7 +162,7 @@ export default async function RequestPage({ params }) {
               canCreate={can(staff, "quotes:create", r.division)}
             />
           )}
-          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div className="rounded-card bg-card p-5 shadow-sm">
             <h3 className="mb-2">Conversation and notes</h3>
             {messages.length ? (
               <ul className="space-y-3 text-sm">
@@ -185,7 +185,7 @@ export default async function RequestPage({ params }) {
               <p className="text-slate">Nothing yet.</p>
             )}
           </div>
-          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div className="rounded-card bg-card p-5 shadow-sm">
             <h3 className="mb-2">History</h3>
             <ul className="space-y-1 text-sm">
               {[...(r.history || [])].reverse().map((h, i) => (

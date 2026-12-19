@@ -2,13 +2,12 @@ import Link from "next/link";
 import site from "@/lib/site.json";
 import { getPortfolio, getTestimonials } from "@/lib/content";
 import Testimonials from "@/components/site/Testimonials";
+import HomeActions from "@/components/site/HomeActions";
+import WorldLogo from "@/components/shell/WorldLogo";
 import { getSettings } from "@/lib/settings";
-import WorldImage from "@/components/ui/WorldImage";
-import { Button, Icon } from "@/components/ui/core";
-import { HERO_IMAGE } from "@/components/site/parts";
+import { Icon } from "@/components/ui/core";
+import { HeroCard, Section, IconCircle } from "@/components/ui/app";
 import { waLink } from "@/lib/format";
-import { FORM_FIELDS } from "@/lib/forms";
-import CallbackForm from "@/components/site/CallbackForm";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -16,11 +15,16 @@ export const revalidate = 60;
 const PRINCIPLES = [
   ["quote", "Written quotations", "Clear scope and price in writing before any work starts."],
   ["shield", "Confirmed specifications", "Proofs, sizes and details are approved before production begins."],
-  ["truck", "Honest delivery", "Realistic timelines, nationwide delivery or collection from Kaduna."],
+  ["truck", "Honest delivery", "Realistic timelines, delivery nationwide or collection from Kaduna."],
 ];
-const PRINT_PRODUCTS = FORM_FIELDS.prints[0].options.filter((o) => o !== "Other");
+const LINE = {
+  multimedia: "Design, photography, video and social content",
+  apparel: "Tailoring, uniforms and branded merchandise",
+  aid: "Education, community and humanitarian support",
+};
 const SHORT = { prints: "Prints", multimedia: "Multimedia", apparel: "Apparel", aid: "Aid" };
 
+/** Home: the only screen that introduces the company. Short, app-like: hero, quick actions, divisions, how we work. */
 export default async function Home() {
   const [work, s, kind] = await Promise.all([getPortfolio(), getSettings(), getTestimonials()]);
   const c = site.company;
@@ -40,246 +44,142 @@ export default async function Home() {
     },
   };
   const shots = work.filter((w) => w.images?.[0]).slice(0, 8);
+  const [prints, ...others] = site.divisions;
   return (
-    <>
+    <div className="wrap pb-10 pt-2 lg:pt-4">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }}
       />
 
-      {/* Hero */}
-      <section className="relative isolate flex min-h-[78svh] items-end overflow-hidden bg-deep text-white lg:min-h-[82svh]">
-        <WorldImage name="group-hero" alt="" ratio="absolute inset-0 -z-20 h-full" priority mobile />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-deep via-deep/60 to-deep/10" aria-hidden="true" />
-        <div className="wrap w-full pb-12 pt-24 sm:pb-16 lg:pb-24">
-          <h1 className="hero-in hero-in-1 max-w-4xl !text-[clamp(2.7rem,9.5vw,5.75rem)] !leading-[0.98]">
-            {c.tagline}
-          </h1>
-          <p className="hero-in hero-in-2 mt-5 max-w-xl text-lg text-white/85 sm:text-xl">
-            Printing, multimedia, apparel and community support from Kaduna, under one ethical standard.
-          </p>
-          <div className="hero-in hero-in-3 mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button
-              href="/request-quote"
-              size="lg"
-              icon="arrow"
-              className="!border-white !bg-white !text-deep hover:!bg-white/90"
-            >
-              Request a Quote
-            </Button>
-            <Button
-              href="#divisions"
-              size="lg"
-              variant="outline"
-              className="!border-white/60 !text-white hover:!bg-white hover:!text-deep"
-            >
-              Our divisions
-            </Button>
-          </div>
-          <p className="hero-in hero-in-4 mt-6 flex items-center gap-2 text-sm text-white/75">
-            <Icon name="clock" size={16} />
-            We aim to reply within {s.responseTargetMinutes} minutes in working hours.
-          </p>
-        </div>
-      </section>
-
-      {/* The four divisions as four colour bands: the group's own palette, one doorway each */}
-      <nav id="divisions" aria-label="Divisions" className="scroll-mt-16">
-        {site.divisions.map((d) => (
+      <HeroCard className="relative overflow-hidden !p-7 sm:!p-10 lg:!p-14">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-6 hidden aspect-[2616/2544] h-[120%] bg-on-band/[0.06] sm:block"
+          style={{
+            WebkitMask: "url(/brand/logo-group.svg) center / contain no-repeat",
+            mask: "url(/brand/logo-group.svg) center / contain no-repeat",
+          }}
+        />
+        <h1 className="relative max-w-3xl !text-[clamp(2.4rem,8vw,4.5rem)] !leading-[1] !tracking-[-0.035em]">
+          {c.tagline}
+        </h1>
+        <p className="relative mt-4 max-w-lg text-lg text-on-band/80">
+          Printing, multimedia, apparel and community support from Kaduna, under one ethical standard.
+        </p>
+        <div className="relative mt-7 flex flex-col gap-3 sm:flex-row">
           <Link
-            key={d.slug}
-            href={`/divisions/${d.slug}`}
-            data-world={d.slug}
-            className="group block bg-band text-on-band no-underline"
+            href="/request-quote"
+            className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-on-band px-7 font-semibold text-band no-underline transition-transform active:scale-[0.98]"
           >
-            <div className="wrap grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-7 sm:py-9 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] lg:py-11">
-              <h2 className="!text-[clamp(2.1rem,7vw,4.25rem)] !font-bold !leading-none !tracking-[-0.04em]">
-                <span className="mr-2 text-[0.42em] font-semibold tracking-normal text-on-band/65 align-middle">
-                  Zulhaco
-                </span>
-                {SHORT[d.slug]}
-              </h2>
-              <span className="row-span-2 grid h-12 w-12 place-items-center rounded-full bg-on-band/10 transition duration-300 group-hover:translate-x-1 group-hover:bg-on-band group-hover:text-band md:order-3 md:row-span-1 lg:h-14 lg:w-14">
-                <Icon name="arrow" size={24} />
-              </span>
-              <p className="max-w-md text-[15px] text-on-band/80 md:order-2 md:text-base">{d.summary}</p>
-            </div>
+            <Icon name="plus" size={20} />
+            Request a quote
           </Link>
-        ))}
-      </nav>
-
-      {/* Prints quick start: the division most visitors come for, one tap from a quote or a call back */}
-      <section data-world="prints" className="section bg-tint">
-        <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-          <div>
-            <h2 className="mb-4">Need something printed?</h2>
-            <p className="mb-6 max-w-md text-lg text-muted">
-              Pick what you need to start a quote, or leave your number and we&rsquo;ll get back to you.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {PRINT_PRODUCTS.map((p) => (
-                <Link
-                  key={p}
-                  href={`/request-quote?division=prints&product=${encodeURIComponent(p)}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-card px-4 text-fg no-underline transition hover:border-primary"
-                >
-                  {p}
-                  <Icon name="arrow" size={14} className="text-link" />
-                </Link>
-              ))}
-            </div>
-          </div>
-          <div>
-            <CallbackForm division="prints" />
-          </div>
+          <Link
+            href="/track"
+            className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border-2 border-on-band/30 px-7 font-semibold text-on-band no-underline transition-colors hover:border-on-band/60"
+          >
+            <Icon name="truck" size={20} />
+            Track an order
+          </Link>
         </div>
-      </section>
+        <p className="relative mt-6 flex items-center gap-2 text-sm text-on-band/70">
+          <Icon name="clock" size={16} />
+          We aim to reply within {s.responseTargetMinutes} minutes in working hours.
+        </p>
+      </HeroCard>
 
-      {/* The standard */}
-      <section className="section">
-        <div className="wrap grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
-          <div>
-            <h2 className="mb-4">Four divisions. One standard.</h2>
-            <p className="max-w-md text-lg text-muted">
-              Honesty, fairness and commitments kept: how we deal with customers, staff, suppliers and partners in every
-              division.
-            </p>
-          </div>
-          <ul className="divide-y divide-line border-y border-line">
-            {PRINCIPLES.map(([icon, t, d], i) => (
-              <li key={t} className={`flex gap-4 py-5 sm:gap-5 sm:py-6`}>
-                <Icon name={icon} size={26} className="mt-0.5 text-link" />
-                <div>
-                  <h3 className="mb-1">{t}</h3>
-                  <p className="text-muted">{d}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <div className="mt-3">
+        <HomeActions whatsapp={waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.")} />
+      </div>
 
-      {/* Process: the order matters, so the steps are numbered */}
-      <section className="band">
-        <div className="wrap section">
-          <h2 className="mb-10 max-w-2xl sm:mb-14">From request to delivery.</h2>
-          <ol className="grid gap-x-8 gap-y-7 md:grid-cols-4">
-            {site.steps.map((st, i) => (
-              <li key={st.t} className={`grid grid-cols-[auto_1fr] gap-x-4 md:block`}>
-                <span className="mb-3 inline-grid h-9 w-9 place-items-center rounded-full bg-on-band font-semibold text-band">
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="mb-1">{st.t}</h3>
-                  <p className="text-on-band/75">{st.d}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-12">
-            <Button
-              href="/request-quote"
-              variant="outline"
-              className="!border-on-band/50 !text-on-band hover:!bg-on-band hover:!text-band"
-              icon="arrow"
-            >
-              Start a request
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* Real work only: a scrolling strip of images, no boxes */}
-      {shots.length > 0 && (
-        <section className="section">
-          <div className="wrap mb-6 flex items-end justify-between gap-4">
-            <h2>Recent work.</h2>
+      <Section title="Our divisions" id="divisions">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <li className="col-span-2">
             <Link
-              href="/portfolio"
-              className="flex items-center gap-1.5 font-medium text-link no-underline hover:underline"
+              href="/divisions/prints"
+              data-world="prints"
+              className="group flex h-full min-h-[168px] flex-col justify-between gap-6 rounded-card bg-band p-5 text-on-band no-underline shadow-sm sm:p-6"
             >
-              Portfolio
-              <Icon name="arrow" size={16} />
+              <span className="flex items-center justify-between">
+                <WorldLogo world="prints" className="h-10 self-start" label="" />
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-on-band/10 transition-transform group-hover:translate-x-0.5">
+                  <Icon name="arrow" size={20} />
+                </span>
+              </span>
+              <span>
+                <span className="block text-2xl font-semibold tracking-[-0.02em]">Zulhaco Prints</span>
+                <span className="mt-1 block max-w-sm text-[15px] text-on-band/80">{prints.summary}</span>
+              </span>
             </Link>
-          </div>
-          <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 sm:px-8 lg:px-[max(2rem,calc((100vw-1180px)/2+2rem))]">
+          </li>
+          {others.map((d) => (
+            <li key={d.slug} className={d.slug === "aid" ? "col-span-2 lg:col-span-1" : undefined}>
+              <Link
+                href={`/divisions/${d.slug}`}
+                data-world={d.slug}
+                className="flex h-full min-h-[168px] flex-col justify-between gap-6 rounded-card bg-band p-5 text-on-band no-underline shadow-sm"
+              >
+                <WorldLogo world={d.slug} className="h-9 self-start" label="" />
+                <span>
+                  <span className="block text-lg font-semibold leading-tight">{SHORT[d.slug]}</span>
+                  <span className="mt-1 block text-[13px] leading-snug text-on-band/75">{LINE[d.slug]}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="How we work" id="how">
+        <ul className="grid gap-3 md:grid-cols-3">
+          {PRINCIPLES.map(([icon, t, d]) => (
+            <li key={t} className="flex gap-4 rounded-card bg-card p-4 shadow-sm md:block md:p-5">
+              <IconCircle icon={icon} />
+              <div>
+                <h3 className="!text-[17px] !font-semibold md:mt-4">{t}</h3>
+                <p className="mt-1 text-[15px] text-muted">{d}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {shots.length > 0 && (
+        <Section title="Recent work" action={{ href: "/portfolio", label: "See all" }} id="work">
+          <ul className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 sm:mx-0 sm:px-0">
             {shots.map((w) => (
-              <li key={w.id} className="w-[72vw] max-w-[380px] shrink-0 snap-start">
+              <li key={w.id} className="w-[64vw] max-w-[300px] shrink-0 snap-start">
                 <img
                   src={w.images[0]}
                   alt={w.title}
                   loading="lazy"
-                  className="aspect-[4/5] w-full rounded-2xl object-cover"
+                  className="aspect-[4/5] w-full rounded-card object-cover"
                 />
                 <p className="mt-2 text-sm font-medium">{w.title}</p>
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
 
       <Testimonials items={kind} />
 
-      {/* Aid */}
-      <section data-world="aid" className="bg-tint">
-        <div className="grid items-stretch md:grid-cols-2">
-          <WorldImage
-            name="aid-donate"
-            alt=""
-            ratio="aspect-[4/3] md:aspect-auto md:h-full"
-            sizes="(min-width: 768px) 50vw, 100vw"
-          />
-          <div className="wrap section !max-w-xl md:!mx-0 md:px-12 lg:px-16">
-            <h2 className="mb-4">{site.divisions[3].summary}</h2>
-            <p className="mb-7 text-muted">
-              Educational support, community development and humanitarian assistance, run as a division of {c.legal}.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button href="/divisions/aid" icon="arrow">
-                Zulhaco Aid
-              </Button>
-              {s.donationsEnabled && (
-                <Button href="/donate" variant="outline">
-                  Donate
-                </Button>
-              )}
+      <section aria-label="Company details" className="mt-6 rounded-card bg-card p-5 text-sm shadow-sm">
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Company", c.legal],
+            ["Registration", `${c.rc} · incorporated ${c.incorporated} · SMEDAN-registered`],
+            ["Office", "Rafin Guza, Kaduna"],
+            ["Hours", (c.hours || []).join(" · ")],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-muted">{k}</dt>
+              <dd className="mt-0.5 font-medium">{v}</dd>
             </div>
-          </div>
-        </div>
+          ))}
+        </dl>
       </section>
-
-      {/* Credentials */}
-      <section className="border-b border-line">
-        <div className="wrap flex flex-wrap gap-x-6 gap-y-2 py-6 text-sm text-muted">
-          <span className="font-medium text-fg">{c.legal}</span>
-          <span>{c.rc}</span>
-          <span>Incorporated {c.incorporated}</span>
-          <span>SMEDAN-registered</span>
-          <span>Kaduna, Nigeria</span>
-        </div>
-      </section>
-
-      {/* Final call */}
-      <section className="section">
-        <div className="wrap max-w-3xl">
-          <h2 className="mb-4 !text-[clamp(2.2rem,6vw,3.6rem)]">Tell us what you need.</h2>
-          <p className="mb-8 max-w-xl text-lg text-muted">
-            Create your free account, send a request and receive a written quotation.
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button href="/request-quote" size="lg" icon="arrow">
-              Request a Quote
-            </Button>
-            <Button
-              href={waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.")}
-              size="lg"
-              variant="outline"
-            >
-              Chat on WhatsApp
-            </Button>
-          </div>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }

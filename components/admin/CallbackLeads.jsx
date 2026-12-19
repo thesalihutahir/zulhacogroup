@@ -18,7 +18,7 @@ export default function CallbackLeads({ leads, names }) {
   const { busy, run } = useAct();
   if (!leads.length) return null;
   return (
-    <section id="callbacks" className="space-y-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+    <section id="callbacks" className="space-y-3 rounded-card bg-card p-5 shadow-sm">
       <div>
         <h2 className="!text-xl">
           Call-back requests{" "}

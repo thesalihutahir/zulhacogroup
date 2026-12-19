@@ -31,7 +31,7 @@ export default function PortfolioGrid({ items, divisions, hideTabs = false, init
             <article
               key={w.id}
               data-world={w.division}
-              className="group r-card overflow-hidden bg-card shadow-sm ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-md"
+              className="group r-card overflow-hidden bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md"
             >
               {w.images?.[0] && (
                 <button

@@ -25,7 +25,7 @@ export default async function Seo() {
             <li key={n}>
               <Link
                 href={`/admin/content/${i.type}/${i.id}`}
-                className="flex items-start justify-between gap-3 rounded-2xl bg-card p-4 no-underline shadow-sm ring-1 ring-line transition hover:shadow-md"
+                className="flex items-start justify-between gap-3 rounded-2xl bg-card p-4 no-underline shadow-sm transition hover:shadow-md"
               >
                 <span>
                   <span className="block">{i.title}</span>

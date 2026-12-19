@@ -73,7 +73,7 @@ export default function RunView({ run, canPrepare, canApprove, canDisburse, requ
           ["Net pay", run.totals.net],
           ["Employer cost on top", run.totals.employer],
         ].map(([l, v]) => (
-          <div key={l} className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div key={l} className="rounded-card bg-card p-5 shadow-sm">
             <p className="text-sm text-muted">{l}</p>
             <p className="text-2xl">{naira(k(v))}</p>
           </div>

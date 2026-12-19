@@ -42,7 +42,7 @@ export default function PrivacyView({ requests }) {
   };
   return (
     <div className="max-w-3xl space-y-6">
-      <section className="space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-7">
+      <section className="space-y-4 rounded-card bg-card p-5 shadow-sm sm:p-7">
         <h2 className="!text-xl">Look up a customer</h2>
         <Field label="Customer email">
           {(p) => <TextInput {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
@@ -63,7 +63,7 @@ export default function PrivacyView({ requests }) {
             {requests.map((r) => (
               <li
                 key={r.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-card p-5 shadow-sm"
               >
                 <div>
                   <p>{r.email}</p>

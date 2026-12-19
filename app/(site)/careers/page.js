@@ -27,10 +27,10 @@ export default async function Careers() {
               <Link
                 href={`/careers/${j.slug}`}
                 data-world={j.division === "group" ? undefined : j.division}
-                className={`group flex h-full flex-col gap-3 rounded-3xl bg-card p-6 no-underline shadow-sm ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md`}
+                className={`group flex h-full flex-col gap-3 rounded-card bg-card p-6 no-underline shadow-sm transition hover:-translate-y-1 hover:shadow-md`}
               >
                 <span className="block h-1 w-10 rounded-full bg-primary" />
-                <h2 className="!text-2xl">{j.title}</h2>
+                <h2 className="!text-lg !font-semibold">{j.title}</h2>
                 <p className="text-sm text-muted">
                   {dn(j.division)}
                   {j.location ? ` · ${j.location}` : ""}
@@ -51,7 +51,7 @@ export default async function Careers() {
           You can still introduce yourself. We keep general applications on file.
         </EmptyState>
       )}
-      <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-3xl bg-panel/60 p-6 sm:flex-row sm:items-center">
+      <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-card bg-panel/60 p-6 sm:flex-row sm:items-center">
         <div>
           <h3 className="text-xl">Don’t see your role?</h3>
           <p className="text-muted">Send a general application.</p>

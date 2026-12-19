@@ -246,7 +246,7 @@ export default function GovernanceView({ filings, resolutions, docs, canFilings,
               {docs.map((d) => {
                 const st = docState(d);
                 return (
-                  <li key={d.id} className="space-y-2 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+                  <li key={d.id} className="space-y-2 rounded-card bg-card p-5 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="text-lg">{d.title}</p>

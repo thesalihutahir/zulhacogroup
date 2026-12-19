@@ -18,7 +18,7 @@ export default async function System() {
         </p>
       </div>
       <SystemDash data={data} />
-      <section className="rounded-3xl bg-card p-5 ring-1 ring-line sm:p-6">
+      <section className="rounded-card bg-card p-5 ring-1 ring-line sm:p-6">
         <h2 className="mb-3 !text-xl">Configuration</h2>
         <ul className="divide-y divide-line">
           {cfg.map((c) => (

@@ -97,7 +97,7 @@ export default function CommandPalette({ items, trigger, open: cOpen, onOpenChan
           >
             <div
               ref={panel}
-              className="flex max-h-full w-full flex-col overflow-hidden bg-card shadow-lg animate-scale-in sm:max-w-xl sm:rounded-3xl sm:ring-1 sm:ring-line"
+              className="flex max-h-full w-full flex-col overflow-hidden bg-card shadow-lg animate-scale-in sm:max-w-xl sm:rounded-card sm:ring-1 sm:ring-line"
             >
               <div className="flex items-center gap-3 border-b border-line px-4 safe-t">
                 <Icon name="search" size={20} className="text-muted" />

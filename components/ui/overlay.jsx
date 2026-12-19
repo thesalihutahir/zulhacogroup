@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, children, footer, size = "md", dis
         aria-modal="true"
         aria-labelledby={title ? tid : undefined}
         tabIndex={-1}
-        className={`relative flex max-h-[90dvh] w-full flex-col bg-card text-fg shadow-lg outline-none ${SIZES[size]} ${phone ? "animate-slide-up rounded-t-3xl safe-b" : "animate-scale-in rounded-3xl"}`}
+        className={`relative flex max-h-[90dvh] w-full flex-col bg-card text-fg shadow-lg outline-none ${SIZES[size]} ${phone ? "animate-slide-up rounded-t-3xl safe-b" : "animate-scale-in rounded-card"}`}
       >
         {phone && <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />}
         {(title || dismissible) && (

@@ -11,7 +11,7 @@ export default function TestimonialQueue({ items, canEdit, divisionNames }) {
   const pending = items.filter((t) => t.status === "pending"),
     rest = items.filter((t) => t.status !== "pending");
   const Card = ({ t, actions }) => (
-    <li data-world={t.division} className="space-y-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+    <li data-world={t.division} className="space-y-3 rounded-card bg-card p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div className="flex gap-0.5 text-primary" aria-label={`${t.rating} out of 5`}>
           {Array.from({ length: t.rating }).map((_, n) => (

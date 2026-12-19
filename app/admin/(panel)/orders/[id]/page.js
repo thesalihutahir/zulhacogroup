@@ -61,13 +61,13 @@ export default async function OrderPage({ params }) {
           </Button>
         </div>
       </div>
-      <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+      <div className="rounded-card bg-card p-5 shadow-sm">
         <h3 className="mb-4">Progress</h3>
         <OrderProgress division={o.division} status={o.status} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
-          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div className="rounded-card bg-card p-5 shadow-sm">
             <h3 className="mb-2">Money</h3>
             <p>
               Total {naira(o.total)} · Paid {naira(o.paid)} · <strong>Balance {naira(o.total - o.paid)}</strong>
@@ -93,7 +93,7 @@ export default async function OrderPage({ params }) {
               defaults={{ depositPercent: settings.depositPercent, vatRate: settings.vatRate }}
             />
           )}
-          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div className="rounded-card bg-card p-5 shadow-sm">
             <h3 className="mb-2">History</h3>
             <ul className="space-y-1 text-sm">
               {[...(o.history || [])].reverse().map((h, i) => (

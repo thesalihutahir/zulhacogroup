@@ -73,7 +73,7 @@ export default function UserManager({ staff, roles, assignable, divisions, canMa
       {staff.length ? (
         <ul className="grid gap-3 lg:grid-cols-2">
           {staff.map((u) => (
-            <li key={u.uid} className="flex items-start gap-4 rounded-xl2 bg-card p-4 shadow-sm ring-1 ring-line">
+            <li key={u.uid} className="flex items-start gap-4 rounded-xl2 bg-card p-4 shadow-sm">
               <Avatar name={u.name || u.email} size={44} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

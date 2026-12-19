@@ -28,7 +28,7 @@ function ToastItem({ t, onClose }) {
       role={t.tone === "error" ? "alert" : "status"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="pointer-events-auto flex w-full animate-toast-in items-start gap-3 rounded-xl2 bg-card p-4 text-fg shadow-lg ring-1 ring-line sm:w-[22rem]"
+      className="pointer-events-auto flex w-full animate-toast-in items-start gap-3 rounded-xl2 bg-card p-4 text-fg shadow-lg sm:w-[22rem]"
     >
       <Icon name={icon} size={22} className={`mt-0.5 ${color}`} />
       <div className="min-w-0 flex-1">

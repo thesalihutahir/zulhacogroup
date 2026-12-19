@@ -24,7 +24,7 @@ export default function ReportActions({
   const editable = canSubmit && (!status || status === "draft");
   return (
     <div className="space-y-5 print:hidden">
-      <div className="space-y-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+      <div className="space-y-3 rounded-card bg-card p-5 shadow-sm">
         <h2 className="!text-xl">Division head’s comments</h2>
         {editable ? (
           <Field label="What happened this month, and what is next?">
@@ -58,7 +58,7 @@ export default function ReportActions({
         )}
       </div>
       {(status === "submitted" || status === "reviewed") && (
-        <div className="space-y-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+        <div className="space-y-3 rounded-card bg-card p-5 shadow-sm">
           <h2 className="!text-xl">Group review</h2>
           {canReview && status === "submitted" ? (
             <>

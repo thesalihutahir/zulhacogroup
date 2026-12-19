@@ -70,7 +70,7 @@ export default function CampaignManager({ campaigns, divisions, siteUrl, canEdit
             <li
               key={c.code}
               data-world={c.division}
-              className="space-y-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line"
+              className="space-y-3 rounded-card bg-card p-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

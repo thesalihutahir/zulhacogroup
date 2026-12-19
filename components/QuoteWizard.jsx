@@ -6,13 +6,16 @@ import { uploadTo, currentToken } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
 import { getAttribution } from "@/lib/attribution";
 import { Button, Icon, Progress } from "@/components/ui/core";
-import { Stepper } from "@/components/ui/nav";
+import { StickyBar } from "@/components/ui/app";
+import { AccountLogin } from "@/components/AccountAuth";
 import { Field, TextInput, Textarea, Select, DatePicker, Checkbox, FileDropzone } from "@/components/ui/forms";
 import { fmtISO } from "@/lib/format";
 import { useToast } from "@/components/ui/feedback";
 import { WorldMark } from "@/components/theme/WorldSync";
 
 const STEPS = ["Service", "Details", "Files", "Contact", "Review"];
+const DRAFT = "zg_quote"; // kept on this device so a visitor can sign in (or verify their email) and come back to it
+const DRAFT_HOURS = 24;
 const blank = {
   division: "",
   serviceSlug: "",
@@ -55,7 +58,14 @@ function Dyn({ f, value, onChange, error }) {
   );
 }
 
-export default function QuoteWizard({ divisions, services, initial = {}, responseMinutes = 30, account = "" }) {
+export default function QuoteWizard({
+  divisions,
+  services,
+  initial = {},
+  responseMinutes = 30,
+  account = "",
+  next = "/request-quote?resume=1",
+}) {
   const toast = useToast();
   const [s, setS] = useState({
     ...blank,
@@ -72,18 +82,19 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
   const opened = useRef(Date.now());
 
   useEffect(() => {
-    if (initial.division) return;
+    if (initial.division && !initial.resume) return;
     try {
-      const d = JSON.parse(sessionStorage.getItem("zg_quote") || "null");
-      if (d) {
-        setS((p) => ({ ...p, ...d.s }));
+      const d = JSON.parse(localStorage.getItem(DRAFT) || "null");
+      if (d && Date.now() - (d.at || 0) < DRAFT_HOURS * 3600e3) {
+        // the account email always wins over anything typed before signing in
+        setS((p) => ({ ...p, ...d.s, ...(account ? { email: account } : {}) }));
         setStep(d.step || 0);
-      }
+      } else localStorage.removeItem(DRAFT);
     } catch {}
   }, []); // eslint-disable-line
   useEffect(() => {
     try {
-      sessionStorage.setItem("zg_quote", JSON.stringify({ s: { ...s, consent: false }, step }));
+      localStorage.setItem(DRAFT, JSON.stringify({ s: { ...s, consent: false }, step, at: Date.now() }));
     } catch {}
   }, [s, step]);
 
@@ -113,12 +124,12 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
     if (step === 3) {
       if (s.name.trim().length < 2) e.name = "Enter your name.";
       if (s.phone.replace(/\D/g, "").length < 7) e.phone = "Enter a phone or WhatsApp number.";
-      if (!account && !/^\S+@\S+\.\S+$/.test(s.email)) e.email = "Enter a valid email address.";
+      if (!account && s.email && !/^\S+@\S+\.\S+$/.test(s.email)) e.email = "Enter a valid email address.";
     }
     setErrs(e);
     return !Object.keys(e).length;
   }
-  const next = () => {
+  const goNext = () => {
     if (validate()) {
       setStep((x) => x + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -205,7 +216,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
         token
       );
       try {
-        sessionStorage.removeItem("zg_quote");
+        localStorage.removeItem(DRAFT);
       } catch {}
       setDone(r);
     } catch (e) {
@@ -216,11 +227,11 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
 
   if (done)
     return (
-      <div className="mx-auto max-w-xl animate-scale-in rounded-3xl bg-card p-8 text-center shadow-md ring-1 ring-line sm:p-12">
+      <div className="mx-auto max-w-xl animate-scale-in rounded-hero bg-card p-7 text-center shadow-md sm:p-10">
         <span className="mx-auto mb-5 grid h-20 w-20 place-items-center rounded-full bg-success-bg text-success-fg">
           <Icon name="check" size={38} />
         </span>
-        <h2 className="mb-2">Request received</h2>
+        <h2 className="mb-2 !text-2xl !font-semibold">Request received</h2>
         <p className="mb-6 text-muted">Your reference number is</p>
         <button
           type="button"
@@ -228,7 +239,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
             navigator.clipboard?.writeText(done.ref);
             toast.success("Reference copied.");
           }}
-          className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-panel px-5 py-3 text-xl tracking-wide transition hover:bg-line"
+          className="mb-6 inline-flex items-center gap-2 rounded-full bg-tint px-5 py-3 text-xl font-semibold tracking-wide tabular-nums transition-colors hover:bg-line"
           aria-label="Copy reference"
         >
           {done.ref}
@@ -248,9 +259,14 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
             You will receive a written quotation to approve before any work begins.
           </li>
         </ul>
-        <Button href={done.trackUrl} size="lg" icon="arrow">
-          Track this request
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <Button href={done.trackUrl} size="lg" icon="truck">
+            Track this request
+          </Button>
+          <Button href="/account/jobs" size="lg" variant="outline">
+            My jobs
+          </Button>
+        </div>
       </div>
     );
 
@@ -270,15 +286,22 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
   ].filter(([, v]) => v);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:gap-12" data-world={s.division || undefined}>
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:gap-8" data-world={s.division || undefined}>
       <WorldMark world={s.division} />
       <div>
-        <Stepper steps={STEPS} current={step} className="mb-6" />
-        <Progress value={((step + 1) / STEPS.length) * 100} className="mb-6 sm:hidden" />
-        <div key={step} className="animate-fade-up space-y-5 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-8">
+        <div className="mb-4">
+          <p className="mb-2 flex justify-between text-sm text-muted">
+            <span>
+              Step {step + 1} of {STEPS.length}
+            </span>
+            <span className="font-medium text-fg">{STEPS[step]}</span>
+          </p>
+          <Progress value={((step + 1) / STEPS.length) * 100} />
+        </div>
+        <div key={step} className="animate-fade-in space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-7">
           {step === 0 && (
             <>
-              <h2 className="!text-2xl">What do you need?</h2>
+              <h2 className="!text-xl !font-semibold">What do you need?</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {all.map((d) => (
                   <button
@@ -290,13 +313,11 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
                       set("serviceSlug", "");
                       setS((p) => ({ ...p, answers: {} }));
                     }}
-                    className={`group flex items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left transition ${s.division === d.slug ? "border-primary bg-tint" : "border-line hover:border-primary/50"}`}
+                    aria-pressed={s.division === d.slug}
+                    className={`flex min-h-[60px] items-center justify-between gap-3 rounded-row p-4 text-left font-medium transition-[box-shadow,background-color] ${s.division === d.slug ? "bg-band text-on-band shadow-md" : "bg-tint text-fg hover:shadow-sm"}`}
                   >
-                    <span>
-                      <span className="mb-1 block h-1 w-8 rounded-full bg-primary" />
-                      {d.name}
-                    </span>
-                    {s.division === d.slug && <Icon name="check" className="text-link" />}
+                    {d.name}
+                    {s.division === d.slug && <Icon name="check" />}
                   </button>
                 ))}
               </div>
@@ -324,7 +345,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
           )}
           {step === 1 && (
             <>
-              <h2 className="!text-2xl">Tell us the details</h2>
+              <h2 className="!text-xl !font-semibold">Tell us the details</h2>
               {fields.map((f) => (
                 <Dyn
                   key={f.key}
@@ -364,23 +385,31 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
           )}
           {step === 2 && (
             <>
-              <h2 className="!text-2xl">
+              <h2 className="!text-xl !font-semibold">
                 Files <span className="text-base text-muted">(optional)</span>
               </h2>
-              <FileDropzone
-                onFiles={addFiles}
-                disabled={files.length >= MAX_FILES}
-                accept={ALLOWED_EXT.map((e) => "." + e).join(",")}
-                label="Drop files here or tap to choose"
-                hint={`Up to ${MAX_FILES} files, 25 MB each. PDF, PNG, JPG, SVG, AI, PSD or ZIP.`}
-              />
+              {!account ? (
+                <p className="flex gap-3 rounded-row bg-tint p-4 text-[15px]">
+                  <Icon name="info" size={20} className="mt-0.5 shrink-0 text-link" />
+                  You can attach files once you sign in at the last step. Your answers are kept on this device until
+                  then.
+                </p>
+              ) : (
+                <FileDropzone
+                  onFiles={addFiles}
+                  disabled={files.length >= MAX_FILES}
+                  accept={ALLOWED_EXT.map((e) => "." + e).join(",")}
+                  label="Drop files here or tap to choose"
+                  hint={`Up to ${MAX_FILES} files, 25 MB each. PDF, PNG, JPG, SVG, AI, PSD or ZIP.`}
+                />
+              )}
               <p className="text-sm text-muted">
                 Files are stored privately and scanned for viruses before our team opens them.
               </p>
               {errs.files && <p className="text-sm text-danger-fg">{errs.files}</p>}
               <ul className="space-y-2">
                 {files.map((f) => (
-                  <li key={f.id} className="flex items-center gap-3 rounded-2xl bg-panel/60 p-3 text-sm">
+                  <li key={f.id} className="flex items-center gap-3 rounded-row bg-tint p-3 text-sm">
                     <Icon
                       name={f.status === "error" ? "error" : f.status === "done" ? "success" : "upload"}
                       className={
@@ -413,7 +442,7 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
           )}
           {step === 3 && (
             <>
-              <h2 className="!text-2xl">How can we reach you?</h2>
+              <h2 className="!text-xl !font-semibold">How can we reach you?</h2>
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="Full name" required error={errs.name}>
                   {(p) => (
@@ -456,17 +485,12 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
                     <p className="mt-1 text-xs text-muted">Your account email. Quotes and updates go here.</p>
                   </div>
                 ) : (
-                  <Field label="Email" required error={errs.email}>
-                    {(p) => (
-                      <TextInput
-                        {...p}
-                        type="email"
-                        value={s.email}
-                        onChange={(e) => set("email", e.target.value)}
-                        autoComplete="email"
-                      />
-                    )}
-                  </Field>
+                  <div>
+                    <p className="field-label">Email</p>
+                    <p className="flex min-h-[48px] items-center rounded-lg bg-tint px-3 text-[15px] text-muted">
+                      Your account email, at the last step
+                    </p>
+                  </div>
                 )}
               </div>
               <Field label="City / delivery location">
@@ -498,8 +522,8 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
           )}
           {step === 4 && (
             <>
-              <h2 className="!text-2xl">Review and send</h2>
-              <dl className="divide-y divide-line rounded-2xl bg-panel/50 px-4">
+              <h2 className="!text-xl !font-semibold">Review and send</h2>
+              <dl className="divide-y divide-line rounded-row bg-tint px-4">
                 {summary.map(([k, v]) => (
                   <div key={k} className="grid gap-1 py-3 sm:grid-cols-[160px_1fr]">
                     <dt className="text-sm text-muted">{k}</dt>
@@ -511,55 +535,77 @@ export default function QuoteWizard({ divisions, services, initial = {}, respons
                   <dd>
                     {s.name}
                     <br />
-                    {s.phone} · {account || s.email}
+                    {s.phone}
+                    {account ? ` · ${account}` : ""}
                   </dd>
                 </div>
               </dl>
-              <div>
-                <Checkbox
-                  checked={s.consent}
-                  onChange={(v) => set("consent", v)}
-                  label={
-                    <span className="text-sm">
-                      I agree that Zulhaco may use these details to respond to my request, as described in the{" "}
-                      <a className="underline" href="/privacy" target="_blank" rel="noopener">
-                        Privacy Policy
-                      </a>
-                      .
-                    </span>
-                  }
-                />
-                {errs.consent && <p className="mt-1 text-sm text-danger-fg">{errs.consent}</p>}
-              </div>
-              <Checkbox
-                checked={s.optin}
-                onChange={(v) => set("optin", v)}
-                label={
-                  <span className="text-sm text-muted">
-                    Optional: send me news and offers from Zulhaco. You can unsubscribe at any time.
-                  </span>
-                }
-              />
+              {!account ? (
+                <div className="space-y-3">
+                  <p className="flex gap-3 rounded-row bg-tint p-4 text-[15px]">
+                    <Icon name="lock" size={20} className="mt-0.5 shrink-0 text-link" />
+                    Last step: sign in or create your free account to send this request. Your account keeps every quote,
+                    order and invoice in one place, and only you can accept quotes for it.
+                  </p>
+                  <AccountLogin next={next} startWith="signup" />
+                  <p className="text-sm text-muted">
+                    Visiting us in person or calling? Our staff can record your request for you, no account needed.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <Checkbox
+                      checked={s.consent}
+                      onChange={(v) => set("consent", v)}
+                      label={
+                        <span className="text-sm">
+                          I agree that Zulhaco may use these details to respond to my request, as described in the{" "}
+                          <a className="underline" href="/privacy" target="_blank" rel="noopener">
+                            Privacy Policy
+                          </a>
+                          .
+                        </span>
+                      }
+                    />
+                    {errs.consent && <p className="mt-1 text-sm text-danger-fg">{errs.consent}</p>}
+                  </div>
+                  <Checkbox
+                    checked={s.optin}
+                    onChange={(v) => set("optin", v)}
+                    label={
+                      <span className="text-sm text-muted">
+                        Optional: send me news and offers from Zulhaco. You can unsubscribe at any time.
+                      </span>
+                    }
+                  />
+                </>
+              )}
             </>
           )}
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <Button variant="outline" onClick={back} disabled={step === 0 || busy}>
+        </div>
+        <StickyBar>
+          {step > 0 && (
+            <Button variant="outline" onClick={back} disabled={busy} className="shrink-0">
               Back
             </Button>
-            {step < STEPS.length - 1 ? (
-              <Button onClick={next} icon="arrow">
-                Continue
-              </Button>
-            ) : (
-              <Button onClick={submit} loading={busy} icon="arrow" size="lg">
+          )}
+          {step < STEPS.length - 1 ? (
+            <Button onClick={goNext} icon="arrow" block className="sm:ml-auto sm:w-auto">
+              Continue
+            </Button>
+          ) : (
+            account && (
+              <Button onClick={submit} loading={busy} icon="arrow" block className="sm:ml-auto sm:w-auto">
                 Send request
               </Button>
-            )}
-          </div>
-        </div>
+            )
+          )}
+        </StickyBar>
+        <div className="h-20 sm:hidden" aria-hidden="true" />
       </div>
       <aside className="hidden lg:block">
-        <div className="sticky top-28 rounded-3xl bg-panel/60 p-6">
+        <div className="sticky top-24 rounded-card bg-card p-5 shadow-sm">
           {summary.length ? (
             <dl className="space-y-3 text-sm">
               {summary.map(([k, v]) => (

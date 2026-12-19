@@ -36,7 +36,7 @@ export default function MonthCalendar({ items }) {
   const key = (d) => `${y}-${pad(m + 1)}-${pad(d)}`,
     on = (d) => items.filter((i) => i.date === key(d));
   return (
-    <div className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-line sm:p-6">
+    <div className="rounded-card bg-card p-4 shadow-sm sm:p-6">
       <div className="mb-4 flex items-center justify-between">
         <IconButton icon="left" label="Previous month" onClick={() => go(-1)} />
         <p className="text-lg">

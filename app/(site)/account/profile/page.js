@@ -30,7 +30,7 @@ export default async function Profile() {
           prefs: c.prefs,
         }}
       />
-      <section className="mt-6 max-w-2xl rounded-3xl bg-card p-6 ring-1 ring-line">
+      <section className="mt-6 max-w-2xl rounded-card bg-card p-6 ring-1 ring-line">
         <h2 className="mb-3 !text-xl">Sign-in</h2>
         <SignInMethod email={me.email} provider={c.provider || "password"} />
         <div className="mt-4 border-t border-line pt-4">

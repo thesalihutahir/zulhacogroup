@@ -50,7 +50,7 @@ export default function NewRequestForm({ divisions, services, lead = null }) {
     if (r?.id) router.push(`/admin/requests/${r.id}`);
   }
   return (
-    <div className="max-w-2xl space-y-5 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-8">
+    <div className="max-w-2xl space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-8">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Division" required>
           {(p) => (

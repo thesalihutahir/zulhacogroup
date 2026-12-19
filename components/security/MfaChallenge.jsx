@@ -26,7 +26,7 @@ export default function MfaChallenge() {
     }
   }
   return (
-    <form onSubmit={go} className="w-full max-w-sm space-y-5 rounded-3xl bg-card p-6 shadow-md ring-1 ring-line sm:p-8">
+    <form onSubmit={go} className="w-full max-w-sm space-y-5 rounded-card bg-card p-6 shadow-md sm:p-8">
       <div>
         <h1 className="mb-1 !text-3xl">Enter your code</h1>
         <p className="text-sm text-muted">

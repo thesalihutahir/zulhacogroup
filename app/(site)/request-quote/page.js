@@ -1,5 +1,4 @@
 import QuoteWizard from "@/components/QuoteWizard";
-import { AccountLogin } from "@/components/AccountAuth";
 import { getServices, divisions } from "@/lib/content";
 import { FORM_FIELDS } from "@/lib/forms";
 import { getSettings } from "@/lib/settings";
@@ -8,7 +7,7 @@ import { loadRequestByRef } from "@/lib/api";
 import { db } from "@/lib/firebase-admin";
 import { customerId } from "@/lib/customers";
 import { Block, SectionHeading } from "@/components/site/parts";
-import { Button, Icon } from "@/components/ui/core";
+import { Button } from "@/components/ui/core";
 
 export const metadata = {
   title: "Request a Quote",
@@ -35,54 +34,16 @@ export default async function RequestQuote({ searchParams }) {
       </Block>
     );
 
-  // Everyone else needs an account first. The sign-in link brings them straight back here with their choices.
-  if (!sess?.email) {
-    const back = `/request-quote${Object.keys(q || {}).length ? `?${new URLSearchParams(Object.entries(q).filter(([, v]) => typeof v === "string")).toString()}` : ""}`;
-    return (
-      <Block>
-        <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
-          <div>
-            <h1 className="mb-4 !text-[clamp(2rem,5vw,3rem)]">Create an account to request a quote.</h1>
-            <p className="mb-6 max-w-md text-lg text-muted">
-              Your account keeps every request, quote, order, invoice and receipt in one place, so nothing is lost and
-              you can follow progress any time.
-            </p>
-            <ul className="space-y-3 text-sm">
-              {[
-                ["user", "Create an account with your email and a password, or continue with Google."],
-                ["list", "See and track all your requests and orders."],
-                ["shield", "Only you can accept quotes and approve proofs for your orders."],
-              ].map(([i, t]) => (
-                <li key={t} className="flex gap-3">
-                  <Icon name={i} size={20} className="mt-0.5 text-link" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 max-w-md text-sm text-muted">
-              Visiting us in person or calling? Our staff can record your request for you, no account needed.
-            </p>
-          </div>
-          <div>
-            <AccountLogin
-              next={back}
-              startWith="signup"
-              intro="Create your account or sign in. You come straight back to your quote request."
-            />
-          </div>
-        </div>
-      </Block>
-    );
-  }
-
-  const email = String(sess.email).toLowerCase();
+  // Visitors fill the request first and sign in (or create their account) at the last step (approved redesign).
+  // The account is still required to send it: /api/requests refuses requests without a customer session.
+  const email = sess?.email ? String(sess.email).toLowerCase() : "";
   const [allServices, settings, prof] = await Promise.all([
     getServices(),
     getSettings(),
-    db().collection("customers").doc(customerId(email)).get(),
+    email ? db().collection("customers").doc(customerId(email)).get() : null,
   ]);
   const services = allServices.map((x) => ({ slug: x.slug, title: x.title, division: x.division }));
-  const p = prof.exists ? prof.data() : {};
+  const p = prof?.exists ? prof.data() : {};
   let service = q?.service || "",
     answers = {};
   let contact = {
@@ -93,7 +54,7 @@ export default async function RequestQuote({ searchParams }) {
     city: p.city || "",
   };
   // "Order again": prefill from one of the customer's earlier requests
-  if (q?.reorder) {
+  if (q?.reorder && email) {
     const r = await loadRequestByRef(String(q.reorder).toUpperCase());
     if (r && r.customerEmail === email) {
       division = r.division;
@@ -115,14 +76,15 @@ export default async function RequestQuote({ searchParams }) {
   return (
     <Block>
       <SectionHeading
-        title="Tell us what you need."
-        lead="You will get a reference number, and the request appears in your account straight away."
+        as="h1"
+        title="Request a quote"
+        lead="Tell us what you need. You receive a written quotation before any work starts."
       />
       <QuoteWizard
         account={email}
         divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))}
         services={services}
-        initial={{ division, service, answers, contact }}
+        initial={{ division, service, answers, contact, resume: !!q?.resume }}
         responseMinutes={settings.responseTargetMinutes}
       />
     </Block>

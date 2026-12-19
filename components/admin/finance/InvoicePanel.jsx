@@ -43,7 +43,7 @@ export default function InvoicePanel({ order, invoices, canCreate, canVoid, canP
     if (await run(() => post("/api/admin/invoices", body), "Invoice issued and sent.")) setCf(null);
   };
   return (
-    <div className="space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+    <div className="space-y-4 rounded-card bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="!text-lg">Invoices</h3>
         {canCreate && (

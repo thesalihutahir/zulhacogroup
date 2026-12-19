@@ -2,7 +2,7 @@ import { Icon } from "@/components/ui/core";
 import CountUp from "./CountUp";
 
 export const Panel = ({ title, action, children, className = "" }) => (
-  <section className={`rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line ${className}`}>
+  <section className={`rounded-card bg-card p-5 shadow-sm ${className}`}>
     {(title || action) && (
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="!text-lg">{title}</h3>

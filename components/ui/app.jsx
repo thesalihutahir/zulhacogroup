@@ -104,7 +104,7 @@ export function Row({ href, onClick, icon, lead, title, sub, value, valueSub, st
     <>
       {lead || (icon && <IconCircle icon={icon} size={40} />)}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}</span>
+        <span className="line-clamp-2 block font-medium">{title}</span>
         {sub && <span className="block truncate text-[13px] text-muted">{sub}</span>}
       </span>
       {(value != null || status || valueSub) && (
@@ -127,7 +127,7 @@ export function Row({ href, onClick, icon, lead, title, sub, value, valueSub, st
     className
   );
   return (
-    <li>
+    <li className="min-w-0">
       {href ? (
         <Link href={href} className={cx(cls, "no-underline transition-shadow hover:shadow-md")}>
           {body}

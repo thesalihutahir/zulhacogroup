@@ -1,7 +1,7 @@
 import site from "@/lib/site.json";
 import WorldImage from "@/components/ui/WorldImage";
-import { Button, Icon } from "@/components/ui/core";
-import { Block, SectionHeading } from "@/components/site/parts";
+import { Button } from "@/components/ui/core";
+import { PageHeader, HeroCard, Section, IconCircle, RowList, Row } from "@/components/ui/app";
 
 export const metadata = {
   title: "About",
@@ -17,107 +17,99 @@ const VALUES = [
 
 export default function About() {
   const c = site.company;
+  const card = "rounded-card bg-card p-5 shadow-sm sm:p-6";
   return (
-    <>
-      <section className="relative isolate overflow-hidden bg-deep text-white">
-        <WorldImage name="group-about" alt="" ratio="absolute inset-0 -z-20 h-full" priority />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-deep via-deep/60 to-deep/30" aria-hidden="true" />
-        <div className="wrap pb-14 pt-32 sm:pb-20 sm:pt-40">
-          <p className="hero-in hero-in-1 mb-4 text-[13px] uppercase tracking-[0.22em] text-white/80">About</p>
-          <h1 className="hero-in hero-in-2 max-w-3xl">A Nigerian group built on ethics and craft.</h1>
-          <p className="hero-in hero-in-3 mt-5 max-w-xl text-lg text-white/85">
-            Zulhaco Group operates through {c.legal}, bringing together printing, multimedia, apparel and
-            community-impact divisions.
-          </p>
-        </div>
-      </section>
-
-      <Block id="story">
-        <div className="grid gap-10 md:grid-cols-2">
-          <SectionHeading kicker="Our story" title="From idea to company." className="!mb-0" />
-          <p className="text-lg text-muted">
-            Zulhaco began in late 2023, when its founders started developing the business concept. It was incorporated
-            as {c.legal} on {c.incorporated}, and is structured around four complementary divisions that share one
-            standard of professional and ethical conduct.
-          </p>
-        </div>
-      </Block>
-
-      <Block className="!pt-0">
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-3xl bg-tint p-8">
-            <p className="text-lg">
-              To build and nurture a business that delivers top-notch products and services while contributing to the
-              growth of other businesses and positively impacting society through adherence to Islamic principles.
+    <div className="wrap pb-10 pt-4">
+      <PageHeader title="About Zulhaco" sub="A Nigerian group built on ethics and craft." />
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <section id="story" className="overflow-hidden rounded-card bg-card shadow-sm">
+          <WorldImage
+            name="group-about"
+            alt=""
+            ratio="aspect-[16/9]"
+            priority
+            sizes="(min-width: 1024px) 55vw, 100vw"
+          />
+          <div className="p-5 sm:p-6">
+            <h2 className="mb-2 !text-lg !font-semibold">Our story</h2>
+            <p className="text-muted">
+              Zulhaco Group operates through {c.legal}, bringing together printing, multimedia, apparel and
+              community-impact divisions.
+            </p>
+            <p className="mt-3 text-muted">
+              Zulhaco began in late 2023, when its founders started developing the business concept. It was
+              incorporated as {c.legal} on {c.incorporated}, and is structured around four complementary divisions that
+              share one standard of professional and ethical conduct.
             </p>
           </div>
-          <div className="rounded-3xl bg-band p-8 text-on-band">
+        </section>
+        <div className="grid content-start gap-4">
+          <HeroCard>
+            <p className="mb-1 text-sm font-medium text-on-band/75">Vision</p>
             <p className="text-lg">
               To become a leading conglomerate recognised for its ethical practices, quality services and positive
               societal impact.
             </p>
-          </div>
+          </HeroCard>
+          <section className={card}>
+            <p className="mb-1 text-sm font-medium text-muted">Mission</p>
+            <p>
+              To build and nurture a business that delivers top-notch products and services while contributing to the
+              growth of other businesses and positively impacting society through adherence to Islamic principles.
+            </p>
+          </section>
         </div>
-      </Block>
+      </div>
 
-      <Block>
-        <SectionHeading kicker="Values" title="What we stand for." />
-        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {VALUES.map(([icon, t, d], i) => (
-            <div key={t} className={``}>
-              <span className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-tint text-link">
-                <Icon name={icon} size={22} />
-              </span>
-              <h3 className="mb-1.5">{t}</h3>
-              <p className="text-muted">{d}</p>
-            </div>
+      <Section title="What we stand for" className="mt-8">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {VALUES.map(([icon, t, d]) => (
+            <li key={t} className="flex gap-3 rounded-row bg-card p-4 shadow-sm">
+              <IconCircle icon={icon} size={40} />
+              <div className="min-w-0">
+                <h3 className="!text-base !font-semibold">{t}</h3>
+                <p className="text-[15px] text-muted">{d}</p>
+              </div>
+            </li>
           ))}
-        </div>
-      </Block>
+        </ul>
+      </Section>
 
-      <Block className="!pt-0">
-        <div className="grid items-center gap-8 rounded-3xl bg-panel/60 p-8 sm:p-12 md:grid-cols-2">
-          <div>
-            <h2 className="mb-4">Islamic business principles, in practice.</h2>
-          </div>
-          <p className="text-muted">
-            We aim to be honest in what we represent, fair in our agreements, transparent in pricing and faithful to our
-            commitments, with customers, employees, suppliers, partners and beneficiaries alike. We avoid deceptive or
-            exploitative practices.
-          </p>
-        </div>
-      </Block>
+      <section className={`${card} mt-8`}>
+        <h2 className="mb-2 !text-lg !font-semibold">Islamic business principles, in practice</h2>
+        <p className="text-muted">
+          We aim to be honest in what we represent, fair in our agreements, transparent in pricing and faithful to our
+          commitments, with customers, employees, suppliers, partners and beneficiaries alike. We avoid deceptive or
+          exploitative practices.
+        </p>
+      </section>
 
-      <Block id="leadership">
-        <SectionHeading kicker="Leadership" title="The founders." />
-        <div className="grid gap-4 md:grid-cols-2">
+      <Section title="The founders" id="leadership" className="mt-8">
+        <RowList className="sm:grid-cols-2">
           {[
             ["Abdulrahman Ibrahim Ibrahim", "Co-Founder and Chief Executive Officer"],
             ["Salihu Tahir", "Co-Founder and Chief Financial Officer"],
-          ].map(([n, r], i) => (
-            <div
+          ].map(([n, r]) => (
+            <Row
               key={n}
-              className={`flex items-center gap-5 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line`}
-            >
-              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary text-xl text-on-primary">
-                {n
-                  .split(" ")
-                  .map((x) => x[0])
-                  .slice(0, 2)
-                  .join("")}
-              </span>
-              <div>
-                <h3>{n}</h3>
-                <p className="text-muted">{r}</p>
-              </div>
-            </div>
+              lead={
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary font-medium text-on-primary">
+                  {n
+                    .split(" ")
+                    .map((x) => x[0])
+                    .slice(0, 2)
+                    .join("")}
+                </span>
+              }
+              title={n}
+              sub={r}
+            />
           ))}
-        </div>
-      </Block>
+        </RowList>
+      </Section>
 
-      <Block id="company" className="!pt-0">
-        <SectionHeading kicker="Company information" title="The details." />
-        <dl className="grid max-w-3xl gap-px overflow-hidden rounded-3xl bg-line ring-1 ring-line">
+      <Section title="Company information" id="company" className="mt-8">
+        <dl className="divide-y divide-line rounded-card bg-card px-5 shadow-sm">
           {[
             ["Registered name", c.legal],
             ["Registration", `${c.rc} (Corporate Affairs Commission, Nigeria)`],
@@ -126,22 +118,20 @@ export default function About() {
             ["Also registered with", "SMEDAN"],
             ["Registered address", c.address],
           ].map(([k, v]) => (
-            <div key={k} className="grid gap-1 bg-card px-5 py-4 sm:grid-cols-[200px_1fr]">
-              <dt className="text-muted">{k}</dt>
+            <div key={k} className="grid gap-0.5 py-3.5 sm:grid-cols-[200px_1fr]">
+              <dt className="text-sm text-muted">{k}</dt>
               <dd>{v}</dd>
             </div>
           ))}
         </dl>
-      </Block>
+      </Section>
 
-      <Block className="!pt-0">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-band p-8 text-on-band sm:flex-row sm:items-center sm:p-12">
-          <h2 className="max-w-md">Let’s work together.</h2>
-          <Button href="/request-quote" icon="arrow" className="!border-on-band !bg-on-band !text-band">
-            Request a Quote
-          </Button>
-        </div>
-      </Block>
-    </>
+      <div className={`${card} mt-8 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center`}>
+        <p className="font-medium">Let’s work together.</p>
+        <Button href="/request-quote" icon="arrow">
+          Request a quote
+        </Button>
+      </div>
+    </div>
   );
 }

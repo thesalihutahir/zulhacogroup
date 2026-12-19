@@ -44,7 +44,7 @@ function Calendar({ orders }) {
     on = (d) => orders.filter((o) => o.dueDate === key(d));
   const todayKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   return (
-    <div className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-line sm:p-6">
+    <div className="rounded-card bg-card p-4 shadow-sm sm:p-6">
       <div className="mb-4 flex items-center justify-between">
         <IconButton icon="left" label="Previous month" onClick={() => go(-1)} />
         <p className="text-lg">

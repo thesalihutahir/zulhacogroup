@@ -55,7 +55,7 @@ export default function LedgerView({ journals, divisions, canPost, canClose, loc
   return (
     <div className="space-y-5">
       {canClose && (
-        <div className="flex flex-wrap items-end gap-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+        <div className="flex flex-wrap items-end gap-3 rounded-card bg-card p-5 shadow-sm">
           <div className="min-w-[220px] flex-1">
             <Field label="Books are closed through" hint="Nothing can be posted into closed months.">
               {(p) => (

@@ -149,7 +149,7 @@ export default function TasksView({ tasks, staff, divisions, me, canAssign, assi
               <button
                 type="button"
                 onClick={() => setOpen({ ...t, prevAssignee: t.assignedTo })}
-                className="flex w-full items-start justify-between gap-3 rounded-3xl bg-card p-4 text-left shadow-sm ring-1 ring-line transition hover:shadow-md"
+                className="flex w-full items-start justify-between gap-3 rounded-card bg-card p-4 text-left shadow-sm transition hover:shadow-md"
               >
                 <span className="min-w-0">
                   <span className="block truncate">{t.title}</span>
