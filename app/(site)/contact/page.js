@@ -2,7 +2,10 @@ import ContactForm from "@/components/ContactForm";
 import { getSettings } from "@/lib/settings";
 import { Button } from "@/components/ui/core";
 import { PageHeader, QuickActions, IconCircle } from "@/components/ui/app";
+import Link from "next/link";
 import { waLink } from "@/lib/format";
+import site from "@/lib/site.json";
+import { LEGAL_LINKS } from "@/lib/app-nav";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -72,6 +75,19 @@ export default async function Contact() {
           <Button href="/request-quote" icon="arrow" className="w-full">
             Request a quote
           </Button>
+          <section aria-label="Company" className="rounded-card bg-card p-5 text-sm shadow-sm">
+            <p className="font-semibold">{site.company.tagline}</p>
+            <p className="mt-1 text-muted">
+              {site.company.legal} · {site.company.rc}
+            </p>
+            <nav aria-label="Company and legal" className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+              {[["/about", "About"], ["/careers", "Careers"], ...LEGAL_LINKS].map(([h, l]) => (
+                <Link key={h} href={h} className="text-muted no-underline hover:text-fg">
+                  {l}
+                </Link>
+              ))}
+            </nav>
+          </section>
         </div>
         <ContactForm />
       </div>
