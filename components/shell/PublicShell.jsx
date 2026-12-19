@@ -13,7 +13,7 @@ export default async function PublicShell({ children }) {
   const hide = [!work.length && "/portfolio", !posts.length && "/insights", !faqs.length && "/faq"].filter(Boolean);
   const contact = { whatsapp: waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.") };
   return (
-    <div className="min-h-screen bg-canvas pb-[calc(80px+env(safe-area-inset-bottom))] [--tabbar:80px] lg:pb-0 lg:[--tabbar:0px]">
+    <div className="min-h-screen bg-canvas">
       <a
         href="#main"
         className="sr-only z-[60] rounded-full bg-fg px-4 py-2 text-page focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -23,11 +23,12 @@ export default async function PublicShell({ children }) {
       <Suspense fallback={null}>
         <WorldSync />
       </Suspense>
-      <PublicNav hide={hide} contact={contact} />
       <AttributionCapture />
-      <main id="main" tabIndex={-1} className="outline-none">
-        {children}
-      </main>
+      <PublicNav hide={hide} contact={contact}>
+        <main id="main" tabIndex={-1} className="outline-none">
+          {children}
+        </main>
+      </PublicNav>
     </div>
   );
 }
