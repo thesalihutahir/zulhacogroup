@@ -18,7 +18,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:emulator": "bash scripts/test-emulator.sh"
+    "test:emulator": "bash scripts/test-emulator.sh",
+    "testdata": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/testdata.mjs"
   },
   "dependencies": {
     "firebase": "^11.0.0",

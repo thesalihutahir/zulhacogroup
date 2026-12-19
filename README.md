@@ -101,6 +101,14 @@ The public site shows default content before Firebase is set up. Quote requests,
 
 **Firestore emulator (optional, unverified):** `npm run test:emulator` runs the money and rate-limit tests against Google's own Firestore emulator instead of the in-memory stand-in. It needs `firebase-tools` and Java 25. In December 2026 it could not be completed in the development container: current emulators need Java 25, and the older emulator that runs on Java 21 stalled on reads inside transactions. Treat a first successful run as new information, not as a known-good baseline.
 
+**Test logins and fake data (test Firebase project only):** with a separate test project (e.g. `zulhaco-staging`) in your variables:
+```
+npm run testdata -- seed     # one login per role, two test clients, fake requests, quotes, orders, invoices, payments, tasks
+npm run testdata -- purge    # delete ALL data and ALL sign-in accounts in the test project
+npm run testdata -- reset    # purge, then seed
+```
+It refuses to run unless the project is listed in `TEST_FIREBASE_PROJECTS` (default `zulhaco-staging`), so it cannot touch the live project. Never list the live project there. Logins and the shared password are saved to `.testdata-logins.md` (not committed). It starts the site on port 3005 by itself if it is not already running. The live project never receives test data, so going live needs no purge.
+
 ## 5. How to test on the live Vercel site (private testing)
 
 Use **test** Paystack keys. In test mode no real money moves. Paystack keeps test and live separate: test keys, and a separate **test webhook URL** in Paystack → Settings → API Keys & Webhooks.

@@ -12,3 +12,4 @@ serviceAccount*.json
 .dev.vars
 .wrangler
 public/images/_sized
+.testdata-logins.md
