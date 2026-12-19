@@ -6,7 +6,7 @@ export default function Thanks() {
   return (
     <div data-world="aid">
       <Block>
-        <div className="mx-auto max-w-md animate-fade-up text-center">
+        <div className="mx-auto max-w-md text-center">
           <span className="mx-auto mb-5 grid h-20 w-20 place-items-center rounded-full bg-tint text-link">
             <Icon name="heart" size={36} />
           </span>

@@ -23,20 +23,39 @@ export default function DonateForm() {
       setBusy(false);
     }
   }
+  const chip = (on) =>
+    `min-h-[44px] rounded-full px-4 text-[15px] font-medium transition-colors ${on ? "bg-primary text-on-primary" : "bg-tint text-fg hover:bg-line"}`;
   return (
-    <form
-      onSubmit={go}
-      className="max-w-md space-y-5 rounded-[var(--r-card)] bg-card p-6 shadow-md ring-1 ring-line sm:p-8"
-    >
+    <form onSubmit={go} className="space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-6">
+      <div role="radiogroup" aria-label="How often" className="grid grid-cols-2 gap-1 rounded-full bg-tint p-1">
+        {[
+          [false, "One time"],
+          [true, "Monthly"],
+        ].map(([v, l]) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={s.monthly === v}
+            onClick={() => setS({ ...s, monthly: v })}
+            className={`min-h-[40px] rounded-full text-[15px] font-medium transition-colors ${s.monthly === v ? "bg-card shadow-sm" : "text-muted"}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+      {s.monthly && (
+        <p className="-mt-2 text-sm text-muted">Paid by card. Stop any time from the link Paystack emails you.</p>
+      )}
       <div>
-        <p className="field-label">Choose an amount</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <p className="field-label">Amount</p>
+        <div className="flex flex-wrap gap-2">
           {[1000, 5000, 10000, 50000].map((a) => (
             <button
               type="button"
               key={a}
               onClick={() => setS({ ...s, amount: a })}
-              className={`min-h-[48px] rounded-[var(--r-btn)] border-2 text-sm transition ${Number(s.amount) === a ? "border-primary bg-primary text-on-primary" : "border-line hover:border-primary/50"}`}
+              className={chip(Number(s.amount) === a)}
             >
               ₦{a.toLocaleString()}
             </button>
@@ -48,6 +67,7 @@ export default function DonateForm() {
           <TextInput
             {...p}
             type="number"
+            inputMode="numeric"
             min={100}
             value={s.amount}
             onChange={(e) => setS({ ...s, amount: e.target.value })}
@@ -66,22 +86,27 @@ export default function DonateForm() {
         )}
       </Field>
       <Field label="Name (optional)">
-        {(p) => <TextInput {...p} value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />}
+        {(p) => (
+          <TextInput {...p} autoComplete="name" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
+        )}
       </Field>
       <Field label="Email (for your receipt)" required>
         {(p) => (
-          <TextInput {...p} type="email" value={s.email} onChange={(e) => setS({ ...s, email: e.target.value })} />
+          <TextInput
+            {...p}
+            type="email"
+            autoComplete="email"
+            value={s.email}
+            onChange={(e) => setS({ ...s, email: e.target.value })}
+          />
         )}
       </Field>
       <Checkbox checked={s.anonymous} onChange={(v) => setS({ ...s, anonymous: v })} label="Keep my name private" />
-      <Checkbox
-        checked={s.monthly}
-        onChange={(v) => setS({ ...s, monthly: v })}
-        label="Give this every month (by card; stop any time from the link Paystack emails you)"
-      />
-      <Button size="lg" loading={busy} icon="arrow" onClick={go} className="w-full !rounded-[var(--r-btn)]">
-        Continue to payment
+      <Button size="lg" loading={busy} icon="arrow" onClick={go} className="w-full">
+        {s.monthly ? "Give" : "Donate"} ₦{(Number(s.amount) || 0).toLocaleString()}
+        {s.monthly ? " a month" : ""}
       </Button>
+      <p className="text-center text-xs text-muted">Payments are processed securely by Paystack.</p>
     </form>
   );
 }

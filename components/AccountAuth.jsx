@@ -181,11 +181,13 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
 
   if (state?.kind === "verify" || state?.kind === "reset")
     return (
-      <div className="max-w-md animate-scale-in rounded-3xl bg-card p-8 text-center shadow-sm ring-1 ring-line">
+      <div className="max-w-md animate-scale-in rounded-card bg-card p-8 text-center shadow-sm">
         <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-success-bg text-success-fg">
           <Icon name="mail" size={28} />
         </span>
-        <h2 className="mb-2 !text-2xl">{state.kind === "reset" ? "Check your inbox" : "Confirm your email"}</h2>
+        <h2 className="mb-2 !text-xl !font-semibold">
+          {state.kind === "reset" ? "Check your inbox" : "Confirm your email"}
+        </h2>
         <p className="mb-6 text-muted">
           {state.kind === "reset" ? (
             <>
@@ -220,7 +222,7 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
 
   const title = { signin: "Sign in", signup: "Create your account", reset: "Reset your password" }[mode];
   return (
-    <div className="max-w-md space-y-5 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line sm:p-8">
+    <div className="max-w-md space-y-5 rounded-card bg-card p-6 shadow-sm sm:p-8">
       {verified && (
         <p className="flex items-center gap-2 rounded-xl bg-success-bg p-3 text-sm text-success-fg" role="status">
           <Icon name="success" size={18} />
@@ -384,7 +386,7 @@ export function AccountVerify() {
     }
   }, []); // eslint-disable-line
   return (
-    <div className="max-w-md space-y-4 rounded-3xl bg-card p-8 shadow-sm ring-1 ring-line">
+    <div className="max-w-md space-y-4 rounded-card bg-card p-8 shadow-sm">
       <p>{msg}</p>
       {ask && (
         <form

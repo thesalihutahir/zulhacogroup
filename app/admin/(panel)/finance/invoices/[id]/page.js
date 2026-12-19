@@ -64,7 +64,7 @@ export default async function InvoiceAdmin({ params }) {
         footer={bankFooter(settings)}
       />
       <div className="mx-auto grid max-w-3xl gap-4 print:hidden sm:grid-cols-2">
-        <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+        <div className="rounded-card bg-card p-5 shadow-sm">
           <h3 className="mb-2 !text-lg">Payments</h3>
           {ps.docs.length ? (
             ps.docs.map(snap).map((p) => (
@@ -80,7 +80,7 @@ export default async function InvoiceAdmin({ params }) {
             <p className="text-sm text-muted">None yet.</p>
           )}
         </div>
-        <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+        <div className="rounded-card bg-card p-5 shadow-sm">
           <h3 className="mb-2 !text-lg">Credit notes</h3>
           {cs.docs.length ? (
             cs.docs.map(snap).map((c) => (

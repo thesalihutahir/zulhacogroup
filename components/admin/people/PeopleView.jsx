@@ -75,7 +75,7 @@ export default function PeopleView({ people, divisions, canEdit }) {
               <button
                 type="button"
                 onClick={() => start(p)}
-                className="flex w-full items-start gap-4 rounded-3xl bg-card p-4 text-left shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md"
+                className="flex w-full items-start gap-4 rounded-card bg-card p-4 text-left shadow-sm transition hover:shadow-md"
               >
                 <Avatar name={p.name || p.email} size={46} />
                 <span className="min-w-0 flex-1">

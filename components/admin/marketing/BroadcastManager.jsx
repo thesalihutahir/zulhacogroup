@@ -48,7 +48,7 @@ export default function BroadcastManager({ items, audience }) {
           {items.map((b) => (
             <li
               key={b.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-card p-5 shadow-sm"
             >
               <div className="min-w-0">
                 <p className="truncate text-lg">{b.subject}</p>

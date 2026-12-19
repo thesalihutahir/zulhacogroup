@@ -49,7 +49,7 @@ export default async function People() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">People</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">People</h1>
         <p className="text-muted">Your team directory.</p>
       </div>
       <PeopleView

@@ -50,11 +50,11 @@ export default function BudgetsView({ cards, month, months, canManage }) {
             totalB = Object.values(c.lines).reduce((a, b) => a + b, 0),
             totalS = Object.values(c.spent).reduce((a, b) => a + b, 0);
           return (
-            <section key={c.slug} data-world={c.slug} className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+            <section key={c.slug} data-world={c.slug} className="rounded-card bg-card p-5 shadow-sm">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
                   <span className="mb-2 block h-1 w-8 rounded-full bg-primary" />
-                  <h2 className="!text-xl">{c.name}</h2>
+                  <h2 className="!text-[1.0625rem] !font-semibold">{c.name}</h2>
                   <p className="text-sm text-muted">
                     Spent {naira(totalS)}
                     {totalB ? ` of ${naira(totalB)}` : ""} (approved and paid)

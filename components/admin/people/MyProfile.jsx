@@ -14,7 +14,7 @@ export default function MyProfile({ me, profile, managerName }) {
   });
   return (
     <div className="max-w-2xl space-y-5">
-      <div className="flex items-center gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+      <div className="flex items-center gap-4 rounded-card bg-card p-5 shadow-sm">
         <Avatar name={me.name} size={64} />
         <div>
           <p className="text-xl">{me.name}</p>
@@ -27,7 +27,7 @@ export default function MyProfile({ me, profile, managerName }) {
           </div>
         </div>
       </div>
-      <dl className="divide-y divide-line rounded-3xl bg-card px-5 text-sm shadow-sm ring-1 ring-line">
+      <dl className="divide-y divide-line rounded-card bg-card px-5 text-sm shadow-sm">
         {[
           ["Employed since", profile.employmentDateLabel],
           ["Employment type", profile.employmentType],
@@ -39,8 +39,8 @@ export default function MyProfile({ me, profile, managerName }) {
           </div>
         ))}
       </dl>
-      <div className="space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-7">
-        <h2 className="!text-xl">Your contact details</h2>
+      <div className="space-y-4 rounded-card bg-card p-5 shadow-sm sm:p-7">
+        <h2 className="!text-[1.0625rem] !font-semibold">Your contact details</h2>
         <Field label="Phone">
           {(p) => <TextInput {...p} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />}
         </Field>

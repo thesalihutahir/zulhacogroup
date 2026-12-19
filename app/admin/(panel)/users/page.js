@@ -41,7 +41,7 @@ export default async function Users() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Accounts</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Accounts</h1>
         <p className="text-muted">
           Sign-in accounts and their roles. One person can hold several roles; job titles are just labels. Roles that
           handle money or approvals are given by the CEO.

@@ -1,4 +1,4 @@
-import { ADMIN_NAV } from "@/lib/nav";
+import { ADMIN_NAV, hubOf } from "@/lib/nav";
 import { can } from "@/lib/rbac";
 import { roleLabel, isSystemAccount } from "@/lib/core/roles.js";
 import AdminNav from "./AdminNav";
@@ -15,6 +15,7 @@ export default function AdminShell({ staff, modules = {}, children }) {
     label,
     icon,
     section,
+    hub: hubOf({ section }),
     phone: !!phone,
     exact: !!exact,
   }));
@@ -26,6 +27,7 @@ export default function AdminShell({ staff, modules = {}, children }) {
       <AdminNav
         items={items}
         me={{ name: staff.name || staff.email || "Staff", roles, isProtected: !!staff.protected, employee: !system }}
+        canCreate={can(staff, "requests:create")}
       >
         {children}
       </AdminNav>

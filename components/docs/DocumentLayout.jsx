@@ -15,7 +15,7 @@ export default function DocumentLayout({
   children,
 }) {
   return (
-    <article className="mx-auto w-full max-w-3xl rounded-3xl bg-white p-6 text-[#0C1D32] shadow-md ring-1 ring-black/10 sm:p-10 print:max-w-none print:rounded-none print:p-0 print:shadow-none print:ring-0">
+    <article className="mx-auto w-full max-w-3xl rounded-card bg-white p-6 text-[#0C1D32] shadow-md ring-1 ring-black/10 sm:p-10 print:max-w-none print:rounded-none print:p-0 print:shadow-none print:ring-0">
       <header className="mb-8 flex flex-wrap items-start justify-between gap-6">
         <img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-14 w-auto" />
         <div className="text-right">

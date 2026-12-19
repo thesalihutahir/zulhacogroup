@@ -69,9 +69,9 @@ export default async function Statements({ staff, q, view: asked }) {
         divisions={divs.map((d) => ({ slug: d.slug, name: d.name }))}
         canGroup={canGroup}
       />
-      <section className="space-y-5 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-8 print:shadow-none print:ring-0">
+      <section className="space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-8 print:shadow-none print:ring-0">
         <div>
-          <h2 className="!text-2xl">{title}</h2>
+          <h2 className="!text-xl !font-semibold">{title}</h2>
           <p className="text-sm text-muted">
             {scope} ·{" "}
             {view === "bs" || view === "tb" ? `as at ${monthLabel(to)}` : `${monthLabel(from)} to ${monthLabel(to)}`}

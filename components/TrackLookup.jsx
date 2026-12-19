@@ -23,18 +23,18 @@ export default function TrackLookup() {
   }
   if (sent)
     return (
-      <div className="max-w-md animate-scale-in rounded-3xl bg-card p-8 text-center shadow-sm ring-1 ring-line">
+      <div className="rounded-card bg-card p-6 text-center shadow-sm">
         <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-success-bg text-success-fg">
           <Icon name="mail" size={28} />
         </span>
-        <h2 className="mb-2 !text-2xl">Check your inbox</h2>
+        <h2 className="mb-2 !text-xl !font-semibold">Check your inbox</h2>
         <p className="text-muted">
           If those details match a request, we have emailed a secure tracking link to that address.
         </p>
       </div>
     );
   return (
-    <form onSubmit={go} className="max-w-md space-y-5 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line sm:p-8">
+    <form onSubmit={go} className="space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-6">
       <Field label="Reference number" required>
         {(p) => (
           <TextInput
@@ -58,7 +58,7 @@ export default function TrackLookup() {
           />
         )}
       </Field>
-      <Button loading={busy} onClick={go} icon="arrow" className="w-full sm:w-auto">
+      <Button loading={busy} onClick={go} icon="arrow" className="w-full">
         Email me my tracking link
       </Button>
     </form>

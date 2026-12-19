@@ -96,7 +96,7 @@ export default function LeaveView({ mine, team, types, balances, canApprove, cal
               {balances
                 .filter((b) => b.left !== null)
                 .map((b) => (
-                  <div key={b.id} className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-line">
+                  <div key={b.id} className="rounded-card bg-card p-4 shadow-sm">
                     <p className="text-sm text-muted">{b.label}</p>
                     <p className="text-3xl">
                       {b.left}

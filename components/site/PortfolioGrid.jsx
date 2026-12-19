@@ -31,7 +31,7 @@ export default function PortfolioGrid({ items, divisions, hideTabs = false, init
             <article
               key={w.id}
               data-world={w.division}
-              className="group r-card overflow-hidden bg-card shadow-sm ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-md"
+              className="group rounded-card overflow-hidden bg-card shadow-sm transition duration-300 hover:shadow-md"
             >
               {w.images?.[0] && (
                 <button
@@ -49,7 +49,7 @@ export default function PortfolioGrid({ items, divisions, hideTabs = false, init
                 </button>
               )}
               <div className="p-5">
-                <p className="kicker !mb-1">{divisions.find((d) => d.slug === w.division)?.name}</p>
+                <p className="mb-0.5 text-sm text-muted">{divisions.find((d) => d.slug === w.division)?.name}</p>
                 <h3 className="text-lg">{w.title}</h3>
                 {w.description && <p className="mt-1.5 text-sm text-muted">{w.description}</p>}
               </div>

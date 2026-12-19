@@ -1,25 +1,28 @@
 import { Icon } from "@/components/ui/core";
-import { Block, SectionHeading } from "@/components/site/parts";
+import { Section } from "@/components/ui/app";
 
-/** Shows approved customer feedback. Renders nothing until there is some. */
-export default function Testimonials({ items, world }) {
+/** Approved customer feedback as cards. Renders nothing until there is some (never invented). */
+export default function Testimonials({ items, world, title = "What customers say" }) {
   if (!items?.length) return null;
   return (
-    <Block world={world}>
-      <SectionHeading kicker="Kind words" title="What customers say." />
-      <div className="grid gap-4 md:grid-cols-3">
-        {items.slice(0, 3).map((t, i) => (
-          <figure key={t.id} className={`reveal reveal-d${i + 1} border-t-2 border-primary pt-5`}>
-            <div className="mb-3 flex gap-0.5 text-primary" aria-label={`${t.rating} out of 5`}>
-              {Array.from({ length: t.rating }).map((_, n) => (
-                <Icon key={n} name="star" size={18} className="fill-current" />
-              ))}
-            </div>
-            <blockquote className="mb-3 text-lg">“{t.text}”</blockquote>
-            {t.name && <figcaption className="text-sm text-muted">{t.name}</figcaption>}
-          </figure>
-        ))}
-      </div>
-    </Block>
+    <div data-world={world}>
+      <Section title={title} id="testimonials">
+        <ul className="grid gap-3 md:grid-cols-3">
+          {items.slice(0, 3).map((t) => (
+            <li key={t.id}>
+              <figure className="h-full rounded-card bg-card p-5 shadow-sm">
+                <div className="mb-2 flex gap-0.5 text-primary" role="img" aria-label={`${t.rating} out of 5`}>
+                  {Array.from({ length: t.rating }).map((_, n) => (
+                    <Icon key={n} name="star" size={16} />
+                  ))}
+                </div>
+                <blockquote>“{t.text}”</blockquote>
+                {t.name && <figcaption className="mt-2 text-sm text-muted">{t.name}</figcaption>}
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </div>
   );
 }

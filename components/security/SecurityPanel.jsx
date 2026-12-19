@@ -9,7 +9,7 @@ import { useToast, useDialogs } from "@/components/ui/feedback";
 import { useAct } from "@/components/admin/useAct";
 
 const Card = ({ title, children }) => (
-  <section className="space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-7">
+  <section className="space-y-4 rounded-card bg-card p-5 shadow-sm sm:p-7">
     <h2 className="!text-xl">{title}</h2>
     {children}
   </section>

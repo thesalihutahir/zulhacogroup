@@ -1,7 +1,7 @@
 import ContactForm from "@/components/ContactForm";
 import { getSettings } from "@/lib/settings";
-import { Icon, Button } from "@/components/ui/core";
-import { Block, SectionHeading } from "@/components/site/parts";
+import { Button } from "@/components/ui/core";
+import { PageHeader, QuickActions, IconCircle } from "@/components/ui/app";
 import { waLink } from "@/lib/format";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
@@ -44,40 +44,37 @@ export default async function Contact() {
       </a>,
     ],
   ];
+  const wa = waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.");
   return (
-    <Block>
-      <SectionHeading
-        as="h1"
-        kicker="Contact"
-        title="Talk to us."
-        lead="Need a price? A quote request gets you a faster, more precise reply."
-      />
-      <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
-        <div className="reveal space-y-6">
-          {rows.map(([icon, k, v]) => (
-            <div key={k} className="flex items-start gap-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tint text-link">
-                <Icon name={icon} size={22} />
-              </span>
-              <div>
-                <p className="text-sm text-muted">{k}</p>
-                <div className="text-lg">{v}</div>
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-            <Button href={waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.")} variant="outline">
-              Chat on WhatsApp
-            </Button>
-            <Button href="/request-quote" icon="arrow">
-              Request a Quote
-            </Button>
-          </div>
+    <div className="wrap pb-10 pt-4">
+      <PageHeader title="Contact us" sub="Need a price? A quote request gets you a faster, more precise reply." />
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+        <div className="space-y-4">
+          <QuickActions
+            items={[
+              s.phones?.[0] && { icon: "phone", label: "Call", href: `tel:${s.phones[0]}` },
+              wa && { icon: "whatsapp", label: "WhatsApp", href: wa, external: true },
+              s.email && { icon: "mail", label: "Email", href: `mailto:${s.email}` },
+              { icon: "map", label: "Directions", href: maps, external: true },
+            ].filter(Boolean)}
+          />
+          <ul className="divide-y divide-line rounded-card bg-card px-5 shadow-sm">
+            {rows.map(([icon, k, v]) => (
+              <li key={k} className="flex items-start gap-3 py-4">
+                <IconCircle icon={icon} size={40} />
+                <div className="min-w-0">
+                  <p className="text-sm text-muted">{k}</p>
+                  <div>{v}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Button href="/request-quote" icon="arrow" className="w-full">
+            Request a quote
+          </Button>
         </div>
-        <div className="reveal reveal-d1">
-          <ContactForm />
-        </div>
+        <ContactForm />
       </div>
-    </Block>
+    </div>
   );
 }

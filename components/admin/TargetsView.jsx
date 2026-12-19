@@ -42,11 +42,11 @@ export default function TargetsView({ cards, month, months, canManage }) {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         {cards.map((c) => (
-          <section key={c.slug} data-world={c.slug} className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <section key={c.slug} data-world={c.slug} className="rounded-card bg-card p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <span className="mb-2 block h-1 w-8 rounded-full bg-primary" />
-                <h2 className="!text-xl">{c.name}</h2>
+                <h2 className="!text-[1.0625rem] !font-semibold">{c.name}</h2>
               </div>
               {canManage && (
                 <Button size="sm" variant="soft" onClick={() => open(c)}>

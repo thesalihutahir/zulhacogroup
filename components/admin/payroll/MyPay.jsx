@@ -35,7 +35,7 @@ export default function MyPay({ slips, name }) {
           ["Paid in total (net)", paid.reduce((a, s) => a + s.net, 0)],
           ["Payslips", null, slips.length],
         ].map(([l, v, n]) => (
-          <div key={l} className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div key={l} className="rounded-card bg-card p-5 shadow-sm">
             <p className="text-sm text-muted">{l}</p>
             <p className="text-3xl">{v === null ? n : naira(k(v))}</p>
           </div>

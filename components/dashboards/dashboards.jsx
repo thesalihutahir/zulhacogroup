@@ -2,6 +2,7 @@ import Link from "next/link";
 import site from "@/lib/site.json";
 import { Badge } from "@/components/ui/core";
 import { Panel, Stat, Bars, BarList, Grid, Row } from "./widgets";
+import { Icon } from "@/components/ui/core";
 import { REQUEST_STATUS, ORDER_STATUS, ORDER_FLOW } from "@/lib/constants";
 import { statusTone } from "@/lib/status";
 import { fmtDate, naira } from "@/lib/format";
@@ -106,6 +107,39 @@ function Funnel({ requests, quotes }) {
   );
 }
 
+/** The one hero card on Today: what is late or waiting on a decision, each linking to the list. */
+function NeedsAttention({ items }) {
+  const live = items.filter((i) => i.n > 0);
+  return (
+    <section className="rounded-hero bg-band p-5 text-on-band shadow-md sm:p-6">
+      <p className="flex items-center gap-2 text-sm text-on-band/75">
+        <Icon name="bell" size={16} />
+        Needs attention
+      </p>
+      {live.length ? (
+        <ul className="mt-3 divide-y divide-on-band/15">
+          {live.map((i) => (
+            <li key={i.label}>
+              <Link
+                href={i.href}
+                className="flex min-h-[48px] items-center justify-between gap-3 py-2 text-on-band no-underline"
+              >
+                <span>{i.label}</span>
+                <span className="flex items-center gap-2 text-lg font-semibold tabular-nums">
+                  {i.n}
+                  <Icon name="right" size={16} className="opacity-70" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-xl font-semibold">Nothing is late. Good work.</p>
+      )}
+    </section>
+  );
+}
+
 export function GroupDash({ data }) {
   const { settings: s, requests, orders, quotes, payments, orderDivision, donations } = data,
     now = Date.now();
@@ -118,8 +152,15 @@ export function GroupDash({ data }) {
     (d) => d.amount
   );
   return (
-    <div className="space-y-5">
-      <Grid cols="sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-4">
+      <NeedsAttention
+        items={[
+          { label: "Requests past the response target", n: sla.overdue, href: "/admin/requests?status=new" },
+          { label: "Quotes awaiting approval", n: pendingQuotes(quotes).length, href: "/admin/requests" },
+          { label: "Overdue orders", n: overdueOrders(orders).length, href: "/admin/orders" },
+        ]}
+      />
+      <Grid cols="grid-cols-2 xl:grid-cols-4">
         <Stat
           label="New requests"
           value={requests.filter((r) => r.status === "new").length}
@@ -167,8 +208,8 @@ export function GroupDash({ data }) {
         />
         <Stat label="Donations, last 30 days" value={donated} format="naira" icon="heart" />
       </Grid>
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Panel title="New requests, last 14 days" className="lg:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel title="New requests, last 14 days">
           <Bars data={byDay(requests, (r) => r.createdMs)} />
         </Panel>
         <Panel title="Open requests by division">
@@ -241,7 +282,7 @@ export function FinanceDash({ data }) {
   });
   const donated = donations.filter((d) => d.status === "success");
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Grid>
         <Stat
           label={data.unpaidInvoices != null ? "Unpaid invoices" : "Owed on active orders"}
@@ -265,7 +306,7 @@ export function FinanceDash({ data }) {
           hint={`${donated.length} gifts (latest 300)`}
         />
       </Grid>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="Receivables ageing">
           <BarList rows={buckets} format={naira} />
         </Panel>
@@ -344,7 +385,7 @@ export function DivisionDash({ data, slug }) {
     </Row>
   );
   return (
-    <div data-world={slug} className="space-y-5">
+    <div data-world={slug} className="space-y-4">
       <Grid>
         <Stat
           label="New requests"
@@ -367,8 +408,8 @@ export function DivisionDash({ data, slug }) {
         />
         <Stat label="Due in 7 days" value={dueSoon.length} icon="calendar" tone={dueSoon.length ? "warning" : ""} />
       </Grid>
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Panel title="New requests, last 14 days" className="lg:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel title="New requests, last 14 days">
           <Bars data={byDay(reqs, (r) => r.createdMs)} />
         </Panel>
         <Panel title="Orders by stage">
@@ -494,8 +535,8 @@ export function QueueDash({ data, staff }) {
     </Row>
   );
   return (
-    <div className="space-y-5">
-      <Grid cols="sm:grid-cols-3">
+    <div className="space-y-4">
+      <Grid cols="grid-cols-2 sm:grid-cols-3">
         <Stat
           label="Unassigned new requests"
           value={unassigned.length}
@@ -530,8 +571,8 @@ export function MyWorkDash({ data, staff }) {
   const reqs = data.requests.filter((r) => r.assignedTo === staff.uid && open(r)),
     orders = data.orders.filter((o) => o.assignedTo === staff.uid && isActiveOrder(o));
   return (
-    <div className="space-y-5">
-      <Grid cols="sm:grid-cols-3">
+    <div className="space-y-4">
+      <Grid cols="grid-cols-2 sm:grid-cols-3">
         <Stat label="Requests assigned to me" value={reqs.length} icon="list" />
         <Stat label="Orders assigned to me" value={orders.length} icon="box" />
         <Stat
@@ -610,7 +651,7 @@ export function SystemDash({ data }) {
   ];
   const stale = (ms) => !ms || now - ms > 20 * 60000;
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Grid>
         {jobs.map(([l, at]) => (
           <Stat
@@ -677,7 +718,7 @@ export function DashNotes({ notes = [] }) {
   const errs = notes.filter((n) => n.kind === "error"),
     lim = notes.filter((n) => n.kind === "limit");
   return (
-    <div role="status" className="rounded-2xl bg-warning-bg p-3 text-sm text-warning-fg">
+    <div role="status" className="mb-4 rounded-card bg-warning-bg p-4 text-sm text-warning-fg">
       {errs.length > 0 && (
         <p>
           Some figures could not be loaded ({errs.map((n) => n.label).join(", ")}). Refresh the page; if it continues,

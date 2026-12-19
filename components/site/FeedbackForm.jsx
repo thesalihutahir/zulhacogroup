@@ -26,7 +26,7 @@ export default function FeedbackForm({ refCode, k }) {
     setBusy(false);
   }
   return (
-    <div className="space-y-4 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line">
+    <div className="space-y-4 rounded-card bg-card p-6 shadow-sm">
       <div>
         <h2 className="!text-xl">How did we do?</h2>
         <p className="text-sm text-muted">

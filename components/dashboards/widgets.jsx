@@ -1,11 +1,13 @@
 import { Icon } from "@/components/ui/core";
 import CountUp from "./CountUp";
 
+/* Dashboard building blocks on the app kit. No charts: figures and plain lists only (DESIGN.md). */
+
 export const Panel = ({ title, action, children, className = "" }) => (
-  <section className={`rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line ${className}`}>
+  <section className={`rounded-card bg-card p-5 shadow-sm ${className}`}>
     {(title || action) && (
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="!text-lg">{title}</h3>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="!text-[1.0625rem] !font-semibold !tracking-[-0.01em]">{title}</h3>
         {action}
       </div>
     )}
@@ -13,84 +15,75 @@ export const Panel = ({ title, action, children, className = "" }) => (
   </section>
 );
 export function Stat({ label, value, format = "number", hint, tone = "", href, icon }) {
+  const toneCls =
+    tone === "danger"
+      ? "bg-danger-bg text-danger-fg"
+      : tone === "warning"
+        ? "bg-warning-bg text-warning-fg"
+        : "bg-card";
   const body = (
     <div
-      className={`flex h-full flex-col justify-between gap-3 rounded-3xl p-5 shadow-sm ring-1 ring-line transition ${tone === "danger" ? "bg-danger-bg text-danger-fg" : tone === "warning" ? "bg-warning-bg text-warning-fg" : "bg-card"} ${href ? "hover:-translate-y-0.5 hover:shadow-md" : ""}`}
+      className={`flex h-full flex-col justify-between gap-2 rounded-card p-4 shadow-sm transition-shadow sm:p-5 ${toneCls} ${href ? "hover:shadow-md" : ""}`}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-2">
         <p className="text-sm opacity-80">{label}</p>
-        {icon && <Icon name={icon} size={18} className="opacity-70" />}
+        {icon && <Icon name={icon} size={18} className="shrink-0 opacity-60" />}
       </div>
-      <p className="text-3xl sm:text-4xl">
+      <p className="text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">
         {typeof value === "number" ? <CountUp value={value} format={format} /> : (value ?? "–")}
       </p>
       {hint && <p className="text-xs opacity-75">{hint}</p>}
     </div>
   );
   return href ? (
-    <a href={href} className="no-underline">
+    <a href={href} className="text-fg no-underline">
       {body}
     </a>
   ) : (
     body
   );
 }
-/** Tiny SVG bar chart (no library). data: [{day, n}] */
-export function Bars({ data, height = 90 }) {
-  const max = Math.max(1, ...data.map((d) => d.n)),
-    w = 100 / data.length;
+/** Daily counts as plain figures: the total, this week and the week before. data: [{day, n}] */
+export function Bars({ data }) {
+  const total = data.reduce((s, d) => s + d.n, 0);
+  const half = Math.floor(data.length / 2);
+  const recent = data.slice(half).reduce((s, d) => s + d.n, 0),
+    before = total - recent;
   return (
-    <svg
-      viewBox={`0 0 100 ${height}`}
-      preserveAspectRatio="none"
-      className="h-24 w-full"
-      role="img"
-      aria-label="Bar chart"
-    >
-      {data.map((d, i) => {
-        const h = (d.n / max) * (height - 8);
-        return (
-          <rect
-            key={i}
-            x={i * w + w * 0.15}
-            y={height - h}
-            width={w * 0.7}
-            height={Math.max(h, d.n ? 2 : 0.8)}
-            rx="1.2"
-            className={d.n ? "fill-primary" : "fill-line"}
-          />
-        );
-      })}
-    </svg>
+    <div>
+      <p className="text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{total}</p>
+      <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm">
+        <div>
+          <dt className="text-muted">Last 7 days</dt>
+          <dd className="font-medium tabular-nums">{recent}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">7 days before</dt>
+          <dd className="font-medium tabular-nums">{before}</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
+/** Label and value rows. */
 export function BarList({ rows, format = (n) => n, empty = "Nothing yet." }) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
   if (!rows.length) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-line">
       {rows.map((r) => (
-        <li key={r.label}>
-          <div className="mb-1 flex justify-between gap-3 text-sm">
-            <span className="truncate">{r.label}</span>
-            <span className="shrink-0 text-muted">{format(r.value)}</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-panel">
-            <div
-              className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
-              style={{ width: `${(r.value / max) * 100}%` }}
-            />
-          </div>
+        <li key={r.label} className="flex justify-between gap-3 py-2.5 text-[15px]">
+          <span className="truncate">{r.label}</span>
+          <span className="shrink-0 font-medium tabular-nums">{format(r.value)}</span>
         </li>
       ))}
     </ul>
   );
 }
-export const Grid = ({ children, cols = "sm:grid-cols-2 lg:grid-cols-4" }) => (
-  <div className={`grid gap-4 ${cols}`}>{children}</div>
+export const Grid = ({ children, cols = "grid-cols-2 lg:grid-cols-4" }) => (
+  <div className={`grid gap-3 sm:gap-4 ${cols}`}>{children}</div>
 );
 export const Row = ({ children }) => (
-  <div className="flex items-center justify-between gap-3 border-b border-line/70 py-2.5 text-sm last:border-0">
+  <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[15px] last:border-0">
     {children}
   </div>
 );

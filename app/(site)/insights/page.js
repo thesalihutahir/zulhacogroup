@@ -18,10 +18,10 @@ export default async function Insights() {
             <Link
               key={p.id}
               href={`/insights/${p.slug}`}
-              className={`group reveal reveal-d${(i % 2) + 1} flex flex-col gap-2 rounded-3xl bg-card p-6 no-underline shadow-sm ring-1 ring-line transition hover:-translate-y-1 hover:shadow-md`}
+              className={`group flex flex-col gap-2 rounded-card bg-card p-6 no-underline shadow-sm transition hover:shadow-md`}
             >
-              <p className="kicker !mb-0">{fmtDate(p.date).split(",")[0]}</p>
-              <h2 className="!text-2xl">{p.title}</h2>
+              <p className="text-sm text-muted">{fmtDate(p.date).split(",")[0]}</p>
+              <h2 className="!text-lg !font-semibold">{p.title}</h2>
               {p.excerpt && <p className="text-muted">{p.excerpt}</p>}
               <span className="mt-2 inline-flex items-center gap-2 text-link">
                 Read <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" />

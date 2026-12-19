@@ -265,10 +265,7 @@ export default function InventoryView({ stock, suppliers, purchases, divisions, 
           {suppliers.length ? (
             <ul className="grid gap-3 md:grid-cols-2">
               {suppliers.map((s) => (
-                <li
-                  key={s.id}
-                  className="flex items-start justify-between gap-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line"
-                >
+                <li key={s.id} className="flex items-start justify-between gap-3 rounded-card bg-card p-5 shadow-sm">
                   <div>
                     <p className="text-lg">{s.name}</p>
                     <p className="text-sm text-muted">

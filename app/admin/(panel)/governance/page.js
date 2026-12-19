@@ -68,7 +68,7 @@ export default async function Governance() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Governance</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Governance</h1>
         <p className="text-muted">Deadlines, resolutions and company documents, in one place.</p>
       </div>
       <GovernanceView

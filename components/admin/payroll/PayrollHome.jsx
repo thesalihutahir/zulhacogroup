@@ -180,10 +180,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
           </p>
           <ul className="grid gap-3 md:grid-cols-2">
             {staff.map((s) => (
-              <li
-                key={s.uid}
-                className="flex items-center justify-between gap-3 rounded-3xl bg-card p-4 shadow-sm ring-1 ring-line"
-              >
+              <li key={s.uid} className="flex items-center justify-between gap-3 rounded-card bg-card p-4 shadow-sm">
                 <div className="min-w-0">
                   <p className="truncate">{s.name}</p>
                   <p className="text-sm text-muted">
@@ -210,8 +207,8 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
             No tax or pension rates are built into the system. Your accountant should supply the current rules, and you
             should check a test run against their own figures before paying anyone.
           </p>
-          <div className="space-y-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
-            <h2 className="!text-xl">Deductions and employer contributions</h2>
+          <div className="space-y-3 rounded-card bg-card p-5 shadow-sm">
+            <h2 className="!text-[1.0625rem] !font-semibold">Deductions and employer contributions</h2>
             {cfg.deductions.map((d, i) => (
               <div key={d.id} className="space-y-3 rounded-2xl bg-panel/50 p-3">
                 <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr_1fr]">
@@ -323,8 +320,8 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
               Add a rule
             </Button>
           </div>
-          <div className="space-y-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
-            <h2 className="!text-xl">Income tax bands</h2>
+          <div className="space-y-3 rounded-card bg-card p-5 shadow-sm">
+            <h2 className="!text-[1.0625rem] !font-semibold">Income tax bands</h2>
             <p className="text-sm text-muted">
               Yearly bands, applied progressively. Leave “up to” empty for the last band. With no bands, no income tax
               is calculated.
@@ -382,7 +379,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
               Add a band
             </Button>
           </div>
-          <div className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+          <div className="rounded-card bg-card p-5 shadow-sm">
             <Field
               label="Approvals needed before a run can be paid"
               hint="The person who prepared a run can never approve it."

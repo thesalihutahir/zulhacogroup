@@ -13,7 +13,7 @@ export default async function TwoFactor() {
       <div className="absolute right-4 top-4">
         <ThemeToggle compact />
       </div>
-      <div className="flex w-full max-w-sm flex-col items-center gap-6 animate-fade-up">
+      <div className="flex w-full max-w-sm flex-col items-center gap-6">
         <img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-14 w-auto" />
         <MfaChallenge />
       </div>

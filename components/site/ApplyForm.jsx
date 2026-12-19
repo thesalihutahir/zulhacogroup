@@ -82,7 +82,7 @@ export default function ApplyForm({ job }) {
   }
   if (done)
     return (
-      <div className="animate-scale-in rounded-3xl bg-card p-8 text-center shadow-sm ring-1 ring-line">
+      <div className="animate-scale-in rounded-card bg-card p-8 text-center shadow-sm">
         <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-success-bg text-success-fg">
           <Icon name="check" size={30} />
         </span>
@@ -91,8 +91,8 @@ export default function ApplyForm({ job }) {
       </div>
     );
   return (
-    <form onSubmit={submit} noValidate className="space-y-5 rounded-3xl bg-card p-6 shadow-sm ring-1 ring-line sm:p-8">
-      <h2 className="!text-2xl">Apply for this role</h2>
+    <form onSubmit={submit} noValidate className="space-y-5 rounded-card bg-card p-6 shadow-sm sm:p-8">
+      <h2 className="!text-xl !font-semibold">Apply for this role</h2>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Full name" required error={errs.name}>
           {(p) => <TextInput {...p} value={s.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" />}

@@ -1,19 +1,15 @@
 import TrackLookup from "@/components/TrackLookup";
-import { Block, SectionHeading } from "@/components/site/parts";
+import { PageHeader } from "@/components/ui/app";
 
 export const metadata = { title: "Track your request", robots: { index: false } };
 export default function Track() {
   return (
-    <Block>
-      <SectionHeading
-        as="h1"
-        kicker="Track"
-        title="Where is my request?"
-        lead="Use the link in your confirmation email, or enter your details to have it sent again."
+    <div className="wrap max-w-xl pb-10 pt-4">
+      <PageHeader
+        title="Track a request"
+        sub="Use the link in your confirmation email, or enter your details and we’ll send it again."
       />
-      <div className="reveal">
-        <TrackLookup />
-      </div>
-    </Block>
+      <TrackLookup />
+    </div>
   );
 }

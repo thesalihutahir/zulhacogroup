@@ -1,124 +1,99 @@
-import { db, snap } from "@/lib/firebase-admin";
+import Link from "next/link";
 import { requireCustomer } from "@/lib/session";
-import { REQUEST_STATUS, ORDER_STATUS, QUOTE_STATUS } from "@/lib/constants";
-import { statusTone } from "@/lib/status";
-import { fmtDate } from "@/lib/format";
-import { customerId } from "@/lib/customers";
-import { outstandingMinor } from "@/lib/core/invoice.js";
-import AccountDashboard from "@/components/AccountDashboard";
-import { SignOutButton } from "@/components/AccountAuth";
-import { Block } from "@/components/site/parts";
-import { Button } from "@/components/ui/core";
+import { loadAccount } from "@/lib/account-data";
+import NeedsYou from "@/components/account/NeedsYou";
+import { PageHeader, QuickActions, Section, RowList, Row } from "@/components/ui/app";
+import { Button, EmptyState, Icon } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My account", robots: { index: false } };
-const INV = { issued: "Unpaid", part_paid: "Part paid", paid: "Paid", void: "Void" };
-const day = (ms) => (ms ? fmtDate(ms).split(",")[0] : "");
 
-/** The customer's dashboard: everything tied to their verified email, and what needs them now. */
+/** Account home: what needs the customer now, quick actions, recent jobs. */
 export default async function Account() {
   const me = await requireCustomer();
-  const by = (c) => db().collection(c).where("customerEmail", "==", me.email).get();
-  const [rs, os, qs, is, cd] = await Promise.all([
-    by("requests"),
-    by("orders"),
-    by("quotes"),
-    by("invoices"),
-    db().collection("customers").doc(customerId(me.email)).get(),
-  ]);
-  const reqs = rs.docs.map(snap),
-    orders = os.docs.map(snap),
-    now = Date.now();
-  const byReq = Object.fromEntries(reqs.map((r) => [r.id, r])),
-    orderOf = Object.fromEntries(orders.map((o) => [o.requestId, o]));
-
-  const requests = reqs
-    .sort((a, b) => b.createdMs - a.createdMs)
-    .map((r) => {
-      const o = orderOf[r.id],
-        done = o ? ["completed", "cancelled"].includes(o.status) : ["lost", "closed"].includes(r.status);
-      return {
-        id: r.id,
-        ref: r.ref,
-        division: r.division,
-        divisionLabel: r.divisionLabel,
-        serviceTitle: r.serviceTitle || "",
-        date: day(r.createdMs),
-        status: o ? ORDER_STATUS[o.status] : REQUEST_STATUS[r.status],
-        tone: o ? statusTone("order", o.status) : statusTone("request", r.status),
-        state: done ? "done" : "open",
-      };
-    });
-  const quotes = qs.docs
-    .map(snap)
-    .filter((q) => ["sent", "accepted", "rejected", "expired"].includes(q.status))
-    .sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))
-    .map((q) => {
-      const open = q.status === "sent" && (!q.validUntil || q.validUntil > now);
-      return {
-        id: q.id,
-        ref: q.ref,
-        division: q.division,
-        version: q.version,
-        total: q.total,
-        items: (q.items || []).length,
-        status: open ? "Awaiting your answer" : q.status === "sent" ? "Expired" : QUOTE_STATUS[q.status] || q.status,
-        tone: open ? "warning" : statusTone("quote", q.status),
-        open,
-        validUntil: q.validUntil ? day(q.validUntil) : "",
-      };
-    });
-  const orderRows = orders
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-    .map((o) => ({
-      id: o.id,
-      ref: o.ref,
-      division: o.division,
-      divisionLabel: o.divisionLabel || byReq[o.requestId]?.divisionLabel || "",
-      status: ORDER_STATUS[o.status] || o.status,
-      tone: statusTone("order", o.status),
-      total: o.total,
-      paid: o.paid || 0,
-      due: o.dueDate || "",
-      proof: o.status === "proof_sent",
-    }));
-  const invoices = is.docs
-    .map(snap)
-    .filter((i) => i.status !== "void")
-    .sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))
-    .map((i) => ({
-      id: i.id,
-      number: i.number,
-      ref: i.ref,
-      division: i.division,
-      total: i.total,
-      outstanding: outstandingMinor(i) / 100,
-      status: INV[i.status] || i.status,
-      tone: statusTone("invoice", i.status),
-      date: day(i.createdMs),
-      due: i.dueDate || "",
-    }));
-  const name = cd.exists ? cd.data().name : "";
+  const { name, jobs, invoices, todo } = await loadAccount(me);
+  const active = jobs.filter((j) => j.state === "open").length;
+  const due = invoices.filter((i) => i.outstanding > 0).length;
   return (
-    <Block>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="!text-[clamp(1.8rem,5vw,2.8rem)]">
-            {name ? `Hello, ${name.split(" ")[0]}.` : "Your account."}
-          </h1>
-          <p className="text-muted">{me.email}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button href="/request-quote" icon="plus" size="sm">
-            Request a quote
-          </Button>
-          <Button href="/account/profile" variant="outline" size="sm" icon="user">
-            Profile
-          </Button>
-          <SignOutButton />
-        </div>
-      </div>
-      <AccountDashboard requests={requests} quotes={quotes} orders={orderRows} invoices={invoices} />
-    </Block>
+    <div className="wrap max-w-3xl pb-10 pt-4">
+      <PageHeader
+        title={name ? `Hello, ${name.split(" ")[0]}` : "Your account"}
+        sub={me.email}
+        action={
+          <Link
+            href="/account/profile"
+            aria-label="Profile"
+            className="grid h-11 w-11 place-items-center rounded-full bg-card text-fg shadow-sm"
+          >
+            <Icon name="user" size={20} />
+          </Link>
+        }
+      />
+      <NeedsYou todo={todo} />
+      {todo.length > 1 && (
+        <RowList className="mt-3" label="More things that need you">
+          {todo
+            .slice(1, 4)
+            .map((t) =>
+              t.kind === "invoice" ? (
+                <Row
+                  key={t.key}
+                  href={`/invoice/${encodeURIComponent(t.invoice.number)}`}
+                  icon="receipt"
+                  title={`Invoice ${t.invoice.number}`}
+                  sub={t.invoice.due ? `Due ${t.invoice.due}` : "To pay"}
+                  value={`₦${t.invoice.outstanding.toLocaleString("en-NG")}`}
+                />
+              ) : (
+                <Row
+                  key={t.key}
+                  href={`/track/${t.job.ref}`}
+                  icon={t.kind === "quote" ? "quote" : "image"}
+                  title={t.kind === "quote" ? "Quote ready" : "Proof to approve"}
+                  sub={`${t.job.title} · ${t.job.ref}`}
+                />
+              )
+            )}
+        </RowList>
+      )}
+      <QuickActions
+        className="mt-4"
+        items={[
+          { icon: "plus", label: "New request", href: "/request-quote" },
+          { icon: "box", label: active ? `Jobs (${active})` : "Jobs", href: "/account/jobs" },
+          { icon: "wallet", label: due ? `Payments (${due})` : "Payments", href: "/account/payments" },
+          { icon: "phone", label: "Contact", href: "/contact" },
+        ]}
+      />
+      <Section title="Recent jobs" action={jobs.length > 3 ? { href: "/account/jobs", label: "See all" } : null}>
+        {jobs.length ? (
+          <RowList>
+            {jobs.slice(0, 3).map((j) => (
+              <Row
+                key={j.id}
+                href={`/track/${j.ref}`}
+                icon="box"
+                title={j.title}
+                sub={j.ref}
+                status={j.status}
+                tone={j.tone}
+              />
+            ))}
+          </RowList>
+        ) : (
+          <EmptyState
+            icon="box"
+            title="No jobs yet"
+            action={
+              <Button href="/request-quote" icon="plus">
+                Request a quote
+              </Button>
+            }
+          >
+            Send your first request and it will appear here.
+          </EmptyState>
+        )}
+      </Section>
+    </div>
   );
 }

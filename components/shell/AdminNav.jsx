@@ -4,11 +4,12 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "firebase/auth";
 import { fbAuth } from "@/lib/firebase-client";
-import { Icon, Avatar, IconButton } from "@/components/ui/core";
+import { Icon, Avatar } from "@/components/ui/core";
 import { DropdownMenu, Modal } from "@/components/ui/overlay";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import NotificationBell, { useInbox } from "@/components/shell/NotificationBell";
 import CommandPalette from "@/components/shell/CommandPalette";
+import { HUBS } from "@/lib/nav";
 
 const on = (p, h, exact) => (h === "/admin" || exact ? p === h : p === h || p.startsWith(h + "/"));
 async function leave() {
@@ -44,7 +45,7 @@ function UserMenu({ me, align = "end" }) {
           type="button"
           onClick={toggle}
           aria-label="Account menu"
-          className="flex items-center gap-2 rounded-full p-1 transition hover:bg-panel"
+          className="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-tint"
         >
           <Avatar name={me.name} />
         </button>
@@ -63,161 +64,244 @@ function UserMenu({ me, align = "end" }) {
   );
 }
 
-const SearchButton = ({ open, wide = false }) =>
-  wide ? (
-    <button
-      type="button"
-      onClick={open}
-      aria-label="Search"
-      className="flex h-10 w-full items-center gap-2 rounded-xl border border-line px-3 text-sm text-muted transition hover:bg-panel"
-    >
-      <Icon name="search" size={17} />
-      Search<kbd className="ml-auto rounded bg-panel px-1.5 text-xs">Ctrl K</kbd>
-    </button>
-  ) : (
-    <button
-      type="button"
-      onClick={open}
-      aria-label="Search"
-      className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-panel"
-    >
-      <Icon name="search" size={21} />
-    </button>
-  );
+const RoundButton = ({ icon, label, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    title={label}
+    className="grid h-11 w-11 place-items-center rounded-full text-fg transition-colors hover:bg-tint"
+  >
+    <Icon name={icon} size={21} />
+  </button>
+);
 
-/** Admin navigation: phone bottom tabs + "More" sheet, tablet rail, desktop sidebar. */
-export default function AdminNav({ items, me, children }) {
+/** Pages of one hub as chips (phones and tablets; desktop shows them in the side panel). */
+function HubChips({ items, path }) {
+  if (items.length < 2) return null;
+  return (
+    <nav aria-label="Section" className="no-scrollbar -mx-4 mb-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden">
+      <ul className="flex gap-2">
+        {items.map((i) => (
+          <li key={i.href}>
+            <Link
+              href={i.href}
+              aria-current={on(path, i.href, i.exact) ? "page" : undefined}
+              className={`flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium no-underline shadow-sm transition-colors ${on(path, i.href, i.exact) ? "bg-band text-on-band" : "bg-card text-fg"}`}
+            >
+              {i.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** Admin navigation (approved redesign): hubs instead of one long list.
+ *  Phone: top bar, bottom tabs (Today, Requests, + New, Orders, Menu) and a menu sheet.
+ *  Tablet: floating icon rail of hubs + page chips. Desktop: floating rail + a side panel listing the hub's pages. */
+export default function AdminNav({ items, me, canCreate = false, children }) {
   const path = usePathname() || "/admin";
-  const [more, setMore] = useState(false),
+  const [menu, setMenu] = useState(false),
     [search, setSearch] = useState(false),
     inbox = useInbox();
   const openSearch = () => setSearch(true);
-  const phoneTabs = items.filter((i) => i.phone).slice(0, 3),
-    rest = items.filter((i) => !phoneTabs.includes(i));
-  const sections = [...new Set(items.map((i) => i.section))];
-  const current = items.filter((i) => on(path, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
+  const current = items.filter((i) => on(path, i.href, i.exact)).sort((a, b) => b.href.length - a.href.length)[0];
+  const hubs = HUBS.filter((h) => h.id === "today" || items.some((i) => i.hub === h.id));
+  const hubId = path.startsWith("/admin/hub/")
+    ? path.split("/")[3]
+    : current?.hub || (path === "/admin" ? "today" : null);
+  const hub = hubs.find((h) => h.id === hubId);
+  const hubItems = items.filter((i) => i.hub === hubId && i.hub !== "today");
+  const panel = hubItems.length > 1;
+  const byHref = (h) => items.find((i) => i.href === h);
+  const phoneTabs = [
+    { href: "/admin", label: "Today", icon: "home", exact: true },
+    byHref("/admin/requests"),
+    canCreate ? { href: "/admin/requests/new", label: "New", icon: "plus", main: true } : null,
+    byHref("/admin/orders"),
+  ].filter(Boolean);
+  const hubActive = (h) => (h.id === "today" ? path === "/admin" : hubId === h.id);
+
   return (
-    <div className="min-h-screen bg-page sm:pl-[84px] lg:pl-64 print:pl-0">
+    <div
+      className={`min-h-screen bg-canvas [--tabbar:76px] sm:pl-[100px] sm:[--tabbar:0px] print:pl-0 ${panel ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
+    >
       {/* Phone top bar */}
-      <header className="sticky top-0 z-30 flex h-14 print:hidden items-center justify-between bg-page/90 px-4 backdrop-blur safe-t sm:hidden">
-        <p className="text-lg">{current?.label || "Admin"}</p>
-        <div className="flex items-center">
-          <SearchButton open={openSearch} />
-          <NotificationBell inbox={inbox} />
-          <ThemeToggle compact />
-          <UserMenu me={me} />
-        </div>
-      </header>
-      {/* Tablet rail */}
-      <nav
-        aria-label="Admin"
-        className="print:hidden no-scrollbar fixed inset-y-0 left-0 z-30 hidden w-[84px] flex-col items-center gap-1 overflow-y-auto border-r border-line bg-card py-4 sm:flex lg:hidden"
-      >
-        <Link href="/admin" className="mb-2 text-xs text-muted no-underline">
-          Admin
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-1 bg-canvas/90 px-3 backdrop-blur safe-t print:hidden sm:hidden">
+        <Link href="/admin" aria-label="Zulhaco admin home" className="grid h-11 w-11 place-items-center text-fg">
+          <span
+            aria-hidden="true"
+            className="inline-block aspect-[2616/2544] h-8 bg-current"
+            style={{
+              WebkitMask: "url(/brand/logo-group.svg) center / contain no-repeat",
+              mask: "url(/brand/logo-group.svg) center / contain no-repeat",
+            }}
+          />
         </Link>
-        {items.map((i) => (
+        <p className="min-w-0 flex-1 truncate text-[15px] font-medium text-muted">{hub?.label || "Admin"}</p>
+        <RoundButton icon="search" label="Search" onClick={openSearch} />
+        <NotificationBell inbox={inbox} />
+        <UserMenu me={me} />
+      </header>
+
+      {/* Floating rail: hubs (tablet and desktop) */}
+      <nav
+        aria-label="Admin hubs"
+        className="no-scrollbar fixed bottom-3 left-3 top-3 z-30 hidden w-[76px] flex-col items-center gap-1 overflow-y-auto rounded-[28px] bg-card py-4 shadow-md print:hidden sm:flex lg:w-[84px]"
+      >
+        <Link
+          href="/admin"
+          aria-label="Zulhaco admin home"
+          className="mb-3 grid place-items-center text-fg no-underline"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-block aspect-[2616/2544] h-9 bg-current"
+            style={{
+              WebkitMask: "url(/brand/logo-group.svg) center / contain no-repeat",
+              mask: "url(/brand/logo-group.svg) center / contain no-repeat",
+            }}
+          />
+        </Link>
+        {hubs.map((h) => (
           <Link
-            key={i.href}
-            href={i.href}
-            aria-current={on(path, i.href, i.exact) ? "page" : undefined}
-            className={`flex w-[68px] flex-col items-center gap-1 rounded-xl py-2 text-[11px] no-underline transition ${on(path, i.href, i.exact) ? "bg-tint text-link" : "text-muted hover:bg-panel"}`}
+            key={h.id}
+            href={h.href}
+            aria-current={hubActive(h) ? "page" : undefined}
+            className={`flex w-[64px] flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium no-underline transition-colors ${hubActive(h) ? "bg-band text-on-band" : "text-muted hover:bg-tint hover:text-fg"}`}
           >
-            <Icon name={i.icon} size={22} />
-            {i.label}
+            <Icon name={h.icon} size={22} />
+            {h.label}
           </Link>
         ))}
-        <div className="mt-auto flex flex-col items-center gap-2 pt-3">
-          <SearchButton open={openSearch} />
+        <div className="mt-auto flex flex-col items-center gap-1 pt-3">
+          <RoundButton icon="search" label="Search (Ctrl K)" onClick={openSearch} />
           <NotificationBell inbox={inbox} />
-          <ThemeToggle compact className="!flex-col" />
           <UserMenu me={me} align="start" />
         </div>
       </nav>
-      {/* Desktop sidebar */}
-      <aside className="print:hidden fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-card lg:flex">
-        <div className="flex h-[72px] items-center justify-between px-6">
-          <img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-9 w-auto" />
-          <NotificationBell inbox={inbox} />
-        </div>
-        <div className="px-3 pb-3">
-          <SearchButton open={openSearch} wide />
-        </div>
-        <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 pb-4">
-          {sections.map((s) => (
-            <div key={s} className="mb-4">
-              <p className="kicker !mb-1 px-3 !text-[11px]">{s}</p>
-              {items
-                .filter((i) => i.section === s)
-                .map((i) => (
-                  <Link
-                    key={i.href}
-                    href={i.href}
-                    aria-current={on(path, i.href, i.exact) ? "page" : undefined}
-                    className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 no-underline transition ${on(path, i.href, i.exact) ? "bg-tint text-link" : "hover:bg-panel"}`}
-                  >
-                    <Icon name={i.icon} size={19} />
-                    {i.label}
-                  </Link>
-                ))}
-            </div>
-          ))}
-        </nav>
-        <div className="flex items-center justify-between gap-2 border-t border-line p-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <UserMenu me={me} align="start" />
-            <div className="min-w-0 text-sm">
-              <p className="truncate">{me.name}</p>
-              <p className="truncate text-xs text-muted">{me.roles}</p>
-            </div>
+
+      {/* Desktop side panel: the current hub's pages */}
+      {panel && (
+        <aside
+          aria-label={`${hub?.label || "Section"} pages`}
+          className="fixed bottom-3 left-[108px] top-3 z-20 hidden w-[220px] flex-col overflow-y-auto rounded-[24px] bg-card p-3 shadow-sm print:hidden lg:flex"
+        >
+          <p className="px-3 pb-2 pt-1 text-[17px] font-semibold">{hub?.label}</p>
+          <ul className="grid gap-0.5">
+            {hubItems.map((i) => (
+              <li key={i.href}>
+                <Link
+                  href={i.href}
+                  aria-current={on(path, i.href, i.exact) ? "page" : undefined}
+                  className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] no-underline transition-colors ${on(path, i.href, i.exact) ? "bg-tint font-medium text-link" : "text-fg hover:bg-tint"}`}
+                >
+                  <Icon name={i.icon} size={18} />
+                  {i.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-auto flex items-center justify-between gap-2 rounded-xl bg-tint/60 px-3 py-2">
+            <span className="text-xs text-muted">Theme</span>
+            <ThemeToggle compact />
           </div>
-          <ThemeToggle compact />
-        </div>
-      </aside>
+        </aside>
+      )}
+
       {/* Phone bottom tabs */}
       <nav
         aria-label="Admin"
-        className="print:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-card/95 px-2 pt-1.5 backdrop-blur safe-b sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 bg-card/95 shadow-[0_-1px_0_rgb(var(--c-line)/0.7)] backdrop-blur safe-b print:hidden sm:hidden"
       >
-        {phoneTabs.map((i) => (
-          <Link
-            key={i.href}
-            href={i.href}
-            aria-current={on(path, i.href, i.exact) ? "page" : undefined}
-            className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] no-underline ${on(path, i.href, i.exact) ? "text-link" : "text-muted"}`}
-          >
-            <Icon name={i.icon} size={22} />
-            {i.label}
-          </Link>
-        ))}
-        <button
-          type="button"
-          onClick={() => setMore(true)}
-          className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted"
+        <ul
+          className="grid items-end px-1 pt-1"
+          style={{ gridTemplateColumns: `repeat(${phoneTabs.length + 1}, minmax(0, 1fr))` }}
         >
-          <Icon name="menu" size={22} />
-          More
-        </button>
-      </nav>
-      <CommandPalette items={items} open={search} onOpenChange={setSearch} />
-      <Modal open={more} onClose={() => setMore(false)} title="More" size="sm">
-        <ul className="grid grid-cols-3 gap-3">
-          {rest.map((i) => (
+          {phoneTabs.map((i) => (
             <li key={i.href}>
-              <Link
-                href={i.href}
-                onClick={() => setMore(false)}
-                className="flex flex-col items-center gap-2 rounded-xl2 bg-panel/60 p-3 text-center text-xs no-underline"
-              >
-                <Icon name={i.icon} size={24} />
-                {i.label}
-              </Link>
+              {i.main ? (
+                <Link
+                  href={i.href}
+                  className="flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-semibold text-fg no-underline"
+                >
+                  <span className="-mt-5 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-md ring-4 ring-card transition-transform active:scale-95">
+                    <Icon name="plus" size={26} />
+                  </span>
+                  {i.label}
+                </Link>
+              ) : (
+                <Link
+                  href={i.href}
+                  aria-current={on(path, i.href, i.exact) ? "page" : undefined}
+                  className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline ${on(path, i.href, i.exact) ? "text-fg" : "text-muted"}`}
+                >
+                  <span
+                    className={`grid h-8 w-12 place-items-center rounded-full ${on(path, i.href, i.exact) ? "bg-tint text-link" : ""}`}
+                  >
+                    <Icon name={i.icon} size={22} />
+                  </span>
+                  {i.label === "Dashboard" ? "Today" : i.label}
+                </Link>
+              )}
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => setMenu(true)}
+              className="flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted"
+            >
+              <span className="grid h-8 w-12 place-items-center rounded-full">
+                <Icon name="menu" size={22} />
+              </span>
+              Menu
+            </button>
+          </li>
         </ul>
+      </nav>
+
+      <CommandPalette items={items} open={search} onOpenChange={setSearch} />
+      <Modal open={menu} onClose={() => setMenu(false)} title="Menu" size="sm">
+        <div className="grid gap-5">
+          {hubs
+            .filter((h) => h.id !== "today")
+            .map((h) => (
+              <section key={h.id} aria-labelledby={`hub-${h.id}`}>
+                <h2 id={`hub-${h.id}`} className="mb-2 !text-[15px] !font-semibold">
+                  {h.label}
+                </h2>
+                <ul className="grid grid-cols-3 gap-2">
+                  {items
+                    .filter((i) => i.hub === h.id)
+                    .map((i) => (
+                      <li key={i.href}>
+                        <Link
+                          href={i.href}
+                          onClick={() => setMenu(false)}
+                          className="flex h-full flex-col items-center gap-1.5 rounded-row bg-tint px-2 py-3 text-center text-xs text-fg no-underline"
+                        >
+                          <Icon name={i.icon} size={22} />
+                          {i.label}
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            ))}
+          <div className="flex items-center justify-between rounded-row bg-tint px-3 py-2">
+            <span className="text-sm text-muted">Appearance</span>
+            <ThemeToggle compact />
+          </div>
+        </div>
       </Modal>
-      <main className="px-4 pb-[96px] pt-4 sm:px-6 sm:pb-8 sm:pt-6 lg:px-10 lg:pt-8">
-        <div className="mx-auto w-full max-w-[1280px]">{children}</div>
+      <main className="px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:pt-7">
+        <div className="mx-auto w-full max-w-[1200px]">
+          {!path.startsWith("/admin/hub/") && <HubChips items={hubItems} path={path} />}
+          {children}
+        </div>
       </main>
     </div>
   );

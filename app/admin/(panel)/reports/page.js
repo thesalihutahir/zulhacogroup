@@ -23,13 +23,13 @@ export default async function Reports() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Monthly reports</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Monthly reports</h1>
         <p className="text-muted">Each division head submits a report with comments; the Group reviews it.</p>
       </div>
       <div className="space-y-6">
         {mine.map((d) => (
           <section key={d.slug} data-world={d.slug}>
-            <h2 className="mb-3 !text-xl">{d.name}</h2>
+            <h2 className="mb-3 !text-[1.0625rem] !font-semibold">{d.name}</h2>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {months.map((m) => {
                 const r = by[`${d.slug}-${m}`];
@@ -37,7 +37,7 @@ export default async function Reports() {
                   <li key={m}>
                     <Link
                       href={`/admin/reports/${d.slug}/${m}`}
-                      className="flex items-center justify-between gap-3 rounded-2xl bg-card p-4 no-underline shadow-sm ring-1 ring-line transition hover:shadow-md"
+                      className="flex items-center justify-between gap-3 rounded-row bg-card p-4 no-underline shadow-sm transition hover:shadow-md"
                     >
                       <span>{monthLabel(m)}</span>
                       <Badge tone={tone[r?.status] || "neutral"} dot>

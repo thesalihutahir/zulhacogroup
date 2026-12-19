@@ -36,7 +36,7 @@ export default async function Report({ params }) {
           <Icon name="left" size={14} />
           All reports
         </Link>
-        <h1 className="!text-3xl">
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">
           {d.name}: {monthLabel(month)}
         </h1>
         <p className="flex items-center gap-2 text-muted">
@@ -50,7 +50,7 @@ export default async function Report({ params }) {
         {METRICS.map((m) => {
           const pr = progress(stats[m.key], targets?.[m.key], m.lowerIsBetter);
           return (
-            <div key={m.key} className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-line">
+            <div key={m.key} className="rounded-card bg-card p-5 shadow-sm">
               <p className="text-sm text-muted">{m.label}</p>
               <p className="my-2 text-3xl">{fmtMetric(m, stats[m.key])}</p>
               <p className="text-sm text-muted">

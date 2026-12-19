@@ -50,7 +50,7 @@ export default async function Payroll() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-3xl">Payroll</h1>
+        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Payroll</h1>
         <p className="text-muted">Prepare, approve and pay salaries. Every step is recorded.</p>
       </div>
       <PayrollHome

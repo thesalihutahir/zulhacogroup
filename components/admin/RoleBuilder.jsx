@@ -90,7 +90,7 @@ export default function RoleBuilder({ roles, modules, myCaps, isSuper, canManage
                 setR(x);
                 setOpen(true);
               }}
-              className="flex h-full w-full flex-col gap-2 rounded-xl2 bg-card p-4 text-left shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md"
+              className="flex h-full w-full flex-col gap-2 rounded-row bg-card p-4 text-left shadow-sm transition hover:shadow-md"
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-lg">{x.name}</p>
@@ -181,7 +181,7 @@ export default function RoleBuilder({ roles, modules, myCaps, isSuper, canManage
               const ks = m.caps.filter((c) => may(c) || locked),
                 all = ks.length > 0 && ks.every((c) => caps.has(c.key));
               return (
-                <div key={m.id} className="rounded-xl2 bg-panel/50 p-3">
+                <div key={m.id} className="rounded-row bg-panel/50 p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <p>{m.label}</p>
                     {!locked && ks.length > 0 && (

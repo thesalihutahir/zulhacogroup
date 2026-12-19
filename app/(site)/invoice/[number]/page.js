@@ -4,12 +4,11 @@ import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { fromMinor } from "@/lib/core/ledger.js";
 import { fromLines, bankFooter, itemRows } from "@/lib/doc-parts";
-import { statusTone } from "@/lib/status";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import PayInvoiceButton from "@/components/docs/PayInvoiceButton";
-import { Block } from "@/components/site/parts";
-import { Badge, Button } from "@/components/ui/core";
+import { Button } from "@/components/ui/core";
+import { HeroCard, Figure } from "@/components/ui/app";
 import { naira } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -25,15 +24,15 @@ export default async function InvoicePage({ params, searchParams }) {
     r = inv ? await loadRequest(inv.requestId) : null;
   if (!inv || !r || !(await customerAuth(null, r, k)))
     return (
-      <Block>
-        <div className="mx-auto max-w-md text-center">
-          <h1 className="mb-3 !text-3xl">We couldn’t open that invoice</h1>
+      <div className="wrap pb-10 pt-8">
+        <div className="mx-auto max-w-md rounded-card bg-card p-6 text-center shadow-sm">
+          <h1 className="mb-2 !text-xl !font-semibold">We couldn’t open that invoice</h1>
           <p className="mb-6 text-muted">The link may be incomplete or out of date.</p>
           <Button href="/track" icon="arrow">
             Get a tracking link
           </Button>
         </div>
-      </Block>
+      </div>
     );
   const settings = await getSettings(),
     out = fromMinor(outstandingMinor(inv));
@@ -46,18 +45,33 @@ export default async function InvoicePage({ params, searchParams }) {
     ["Amount due", out, true],
   ];
   return (
-    <Block>
-      <div className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center justify-between gap-3 print:hidden">
-        <Badge tone={statusTone("invoice", inv.status)} dot>
-          {LABEL[inv.status]}
-        </Badge>
-        <PrintButton />
+    <div className="wrap pb-10 pt-4">
+      <div className="mx-auto mb-4 max-w-3xl space-y-3 print:hidden">
+        <HeroCard>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-on-band/75">Invoice {inv.number}</p>
+              <p className="mt-1 text-sm text-on-band/75">Amount due</p>
+              <Figure value={out} format="naira" />
+            </div>
+            <span className="rounded-full bg-on-band/15 px-3 py-1 text-sm font-medium">{LABEL[inv.status]}</span>
+          </div>
+          {inv.dueDate && <p className="mt-2 text-sm text-on-band/80">Due {inv.dueDate}</p>}
+          {["issued", "part_paid"].includes(inv.status) && out > 0 && (
+            <div className="mt-4">
+              <PayInvoiceButton number={inv.number} k={k} amount={naira(out)} onBand />
+            </div>
+          )}
+        </HeroCard>
+        {q?.paid && (
+          <p className="rounded-card bg-info-bg p-4 text-info-fg">
+            Thank you. We are confirming your payment. This page updates once it is received.
+          </p>
+        )}
+        <div className="flex justify-end">
+          <PrintButton />
+        </div>
       </div>
-      {q?.paid && (
-        <p className="mx-auto mb-4 max-w-3xl rounded-2xl bg-info-bg p-4 text-info-fg print:hidden">
-          Thank you. We are confirming your payment. This page updates once it is received.
-        </p>
-      )}
       <DocumentLayout
         title="Invoice"
         number={inv.number}
@@ -78,11 +92,6 @@ export default async function InvoicePage({ params, searchParams }) {
         notes={inv.notes}
         footer={bankFooter(settings)}
       />
-      {["issued", "part_paid"].includes(inv.status) && out > 0 && (
-        <div className="mx-auto mt-6 max-w-3xl print:hidden">
-          <PayInvoiceButton number={inv.number} k={k} amount={naira(out)} />
-        </div>
-      )}
-    </Block>
+    </div>
   );
 }
