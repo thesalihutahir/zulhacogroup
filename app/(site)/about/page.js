@@ -68,7 +68,7 @@ export default function About() {
               <IconCircle icon={icon} size={40} />
               <div className="min-w-0">
                 <h3 className="!text-base !font-semibold">{t}</h3>
-                <p className="text-[15px] text-muted">{d}</p>
+                <p className="text-base text-muted">{d}</p>
               </div>
             </li>
           ))}

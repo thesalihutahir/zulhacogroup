@@ -17,14 +17,14 @@ export default async function System() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">System health</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">System health</h1>
         <p className="text-muted">
           Background jobs, email delivery, uploads and which services are configured. Values of keys are never shown.
         </p>
       </div>
       <SystemDash data={data} />
       <section className="rounded-card bg-card p-5 shadow-sm sm:p-6">
-        <h2 className="mb-3 !text-[1.0625rem] !font-semibold">Configuration</h2>
+        <h2 className="mb-3 !text-[1rem] !font-semibold">Configuration</h2>
         <ul className="divide-y divide-line">
           {cfg.map((c) => (
             <li key={c.id} className="flex items-center gap-3 py-3 [&>*:last-child]:shrink-0">

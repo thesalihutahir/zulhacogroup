@@ -137,7 +137,7 @@ export default function TestDataPanel({ status = {}, preview = {} }) {
 
 const Shell = ({ children }) => (
   <section id="test-data" className="rounded-card bg-card p-5 shadow-sm sm:p-6">
-    <h2 className="mb-3 !text-[1.0625rem] !font-semibold">Test data</h2>
+    <h2 className="mb-3 !text-[1rem] !font-semibold">Test data</h2>
     {children}
   </section>
 );

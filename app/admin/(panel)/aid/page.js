@@ -52,7 +52,7 @@ export default async function AidFunds() {
     <div className="space-y-5">
       <div>
         <AidTabs current="/admin/aid" />
-        <h1 className="mt-4 !text-[1.375rem] !font-semibold !tracking-[-0.02em]">Aid funds</h1>
+        <h1 className="mt-4 !text-[1.25rem] !font-semibold !tracking-[-0.02em]">Aid funds</h1>
         <p className="text-muted">
           What has been given, where it was directed, and what has been spent. Based on confirmed online donations and
           approved or paid Aid expenses.

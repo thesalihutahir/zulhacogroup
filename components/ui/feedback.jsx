@@ -32,7 +32,7 @@ function ToastItem({ t, onClose }) {
     >
       <Icon name={icon} size={22} className={`mt-0.5 ${color}`} />
       <div className="min-w-0 flex-1">
-        {t.title && <p className="text-[15px]">{t.title}</p>}
+        {t.title && <p className="text-base">{t.title}</p>}
         <p className={`text-sm ${t.title ? "text-muted" : ""}`}>{t.message}</p>
       </div>
       <button

@@ -368,7 +368,7 @@ function Calendar({ value, onPick, min, max, close }) {
         >
           <Icon name="left" size={18} />
         </button>
-        <div className="flex items-center gap-1 text-[15px]">
+        <div className="flex items-center gap-1 text-base">
           {MONTHS[m]}
           <button
             type="button"

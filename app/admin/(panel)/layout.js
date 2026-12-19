@@ -20,7 +20,7 @@ export default async function PanelLayout({ children }) {
     return (
       <AdminShell staff={staff} modules={{}}>
         <div className="space-y-5">
-          <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">Set up two-factor sign-in</h1>
+          <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Set up two-factor sign-in</h1>
           <SecurityPanel enabled={!!sec?.enabled} recoveryLeft={0} enrolledOn="" policy forced />
         </div>
       </AdminShell>

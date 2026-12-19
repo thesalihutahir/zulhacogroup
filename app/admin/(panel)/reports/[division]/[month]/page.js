@@ -37,7 +37,7 @@ export default async function Report({ params }) {
           <Icon name="left" size={14} />
           All reports
         </Link>
-        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">
           {d.name}: {monthLabel(month)}
         </h1>
         <p className="flex items-center gap-2 text-muted">

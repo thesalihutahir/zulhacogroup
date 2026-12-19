@@ -6,7 +6,7 @@ export default function Page() {
     <Block>
       <article className="mx-auto max-w-2xl space-y-6 rounded-card bg-card p-5 shadow-sm sm:p-8">
         <header>
-          <h1 className="mb-3 !text-[1.375rem] !font-semibold !tracking-[-0.02em]">Terms of Service</h1>
+          <h1 className="mb-3 !text-[1.25rem] !font-semibold !tracking-[-0.02em]">Terms of Service</h1>
           <p className="rounded-row bg-warning-bg p-3 text-sm text-warning-fg">
             Draft text. To be reviewed by legal counsel before launch.
           </p>

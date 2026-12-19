@@ -11,7 +11,7 @@ export default async function Security() {
     [sec, settings] = await Promise.all([getSecurity(staff.uid), getSettings()]);
   return (
     <div className="space-y-5">
-      <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">Security</h1>
+      <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Security</h1>
       <SecurityPanel
         enabled={!!sec?.enabled}
         recoveryLeft={(sec?.recovery || []).length}

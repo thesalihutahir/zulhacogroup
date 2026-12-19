@@ -143,7 +143,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
               <li key={p}>
                 <Link
                   href={`${quote}&${cfg.chip === "product" ? "product" : cfg.chip}=${encodeURIComponent(p)}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-card px-4 text-[15px] text-fg no-underline shadow-sm transition-shadow hover:shadow-md"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-card px-4 text-base text-fg no-underline shadow-sm transition-shadow hover:shadow-md"
                 >
                   {p}
                 </Link>
@@ -161,7 +161,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
                 <IconCircle icon={icon} />
                 <div>
                   <h3 className="!text-[17px] !font-semibold">{t}</h3>
-                  <p className="mt-1 text-[15px] text-muted">{x}</p>
+                  <p className="mt-1 text-base text-muted">{x}</p>
                 </div>
               </li>
             ))}
@@ -209,7 +209,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tint text-sm font-semibold text-link">
                   {i + 1}
                 </span>
-                <span className="text-[15px]">{s}</span>
+                <span className="text-base">{s}</span>
               </li>
             ))}
           </ol>
@@ -224,7 +224,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
                 <IconCircle icon={icon} />
                 <div>
                   <h3 className="!text-[17px] !font-semibold md:mt-4">{t}</h3>
-                  <p className="mt-1 text-[15px] text-muted">{x}</p>
+                  <p className="mt-1 text-base text-muted">{x}</p>
                 </div>
               </li>
             ))}
@@ -254,7 +254,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
 
       {aid && (
         <Section title="Properly authorised, properly recorded" id="trust">
-          <div className="space-y-3 rounded-card bg-card p-5 text-[15px] text-muted shadow-sm">
+          <div className="space-y-3 rounded-card bg-card p-5 text-base text-muted shadow-sm">
             <p>
               Contributions, donations and programme spending are authorised and recorded, and reported through our
               governance process.

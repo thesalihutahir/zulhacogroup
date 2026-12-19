@@ -155,7 +155,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
             }}
           />
         </Link>
-        <p className="min-w-0 flex-1 truncate text-[15px] font-medium text-muted">{hub?.label || "Admin"}</p>
+        <p className="min-w-0 flex-1 truncate text-base font-medium text-muted">{hub?.label || "Admin"}</p>
         <RoundButton icon="search" label="Search" onClick={openSearch} />
         <NotificationBell inbox={inbox} />
       </header>
@@ -210,7 +210,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
                 <Link
                   href={i.href}
                   aria-current={on(path, i.href, i.exact) ? "page" : undefined}
-                  className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] no-underline transition-colors ${on(path, i.href, i.exact) ? "bg-tint font-medium text-link" : "text-fg hover:bg-tint"}`}
+                  className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-base no-underline transition-colors ${on(path, i.href, i.exact) ? "bg-tint font-medium text-link" : "text-fg hover:bg-tint"}`}
                 >
                   <Icon name={i.icon} size={18} />
                   {i.label}

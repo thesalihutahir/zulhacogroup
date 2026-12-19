@@ -45,7 +45,7 @@ export default async function ContentList({ params }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">{schema.label}</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">{schema.label}</h1>
         <Button href={`/admin/content/${type}/new`} icon="plus" size="sm">
           New
         </Button>

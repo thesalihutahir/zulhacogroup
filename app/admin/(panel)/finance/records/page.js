@@ -159,7 +159,7 @@ export default async function Records({ searchParams }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">Company records</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Company records</h1>
         <p className="text-muted">
           What the company owns and owes, and every naira between the bank, cash and the owners. Each entry here also
           goes into the ledger.

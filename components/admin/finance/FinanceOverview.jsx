@@ -49,10 +49,10 @@ function MonthTable({ data }) {
   const rows = [...data].reverse();
   return (
     <section className="rounded-card bg-card p-5 shadow-sm">
-      <h2 className="mb-3 !text-[1.0625rem] !font-semibold">Month by month</h2>
+      <h2 className="mb-3 !text-[1rem] !font-semibold">Month by month</h2>
       {rows.length ? (
         <div className="-mx-5 overflow-x-auto px-5">
-          <table className="w-full min-w-[420px] text-[15px]">
+          <table className="w-full min-w-[420px] text-base">
             <thead>
               <tr className="text-left text-sm text-muted">
                 <th className="py-2 font-normal">Month</th>
@@ -85,7 +85,7 @@ function MonthTable({ data }) {
 function Breakdown({ parts, total }) {
   return (
     <section className="rounded-card bg-card p-5 shadow-sm">
-      <h2 className="mb-1 !text-[1.0625rem] !font-semibold">Where the money went</h2>
+      <h2 className="mb-1 !text-[1rem] !font-semibold">Where the money went</h2>
       <p className="mb-3 text-sm text-muted">
         {total ? (
           <>
@@ -98,7 +98,7 @@ function Breakdown({ parts, total }) {
       {total > 0 && (
         <ul className="divide-y divide-line">
           {parts.map((p) => (
-            <li key={p.code} className="flex items-center gap-3 py-2.5 text-[15px]">
+            <li key={p.code} className="flex items-center gap-3 py-2.5 text-base">
               <span className="flex-1 truncate">{p.name}</span>
               <span className="num text-sm text-muted">{Math.round((p.amount / total) * 100)}%</span>
               <span className="num w-28 text-right font-medium">{fmt(p.amount)}</span>
@@ -114,7 +114,7 @@ function Transactions({ items }) {
   return (
     <section className="rounded-card bg-card p-5 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="!text-[1.0625rem] !font-semibold">Recent money in and out</h2>
+        <h2 className="!text-[1rem] !font-semibold">Recent money in and out</h2>
         <Link
           href="/admin/finance/ledger"
           className="flex items-center gap-1 text-sm font-medium text-link no-underline hover:underline"
@@ -158,7 +158,7 @@ function Budgets({ lines, month, canManage }) {
   return (
     <section className="rounded-card bg-card p-5 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="!text-[1.0625rem] !font-semibold">
+        <h2 className="!text-[1rem] !font-semibold">
           Budget status <span className="text-sm font-normal text-muted">{monYear(month)}</span>
         </h2>
         {canManage && (

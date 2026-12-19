@@ -75,7 +75,7 @@ export default async function ServicePage({ params }) {
         <Section title="What to tell us" id="prepare">
           <ul className="grid gap-2 rounded-card bg-card p-5 shadow-sm sm:grid-cols-2">
             {asks.map((a) => (
-              <li key={a} className="flex items-center gap-2 text-[15px]">
+              <li key={a} className="flex items-center gap-2 text-base">
                 <Icon name="check" size={18} className="shrink-0 text-link" />
                 {a}
               </li>

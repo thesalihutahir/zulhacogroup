@@ -43,7 +43,7 @@ export default function ActivityList({ rows, empty = "No activity yet." }) {
             <button
               type="button"
               onClick={() => setOpen(r)}
-              className="flex w-full items-baseline justify-between gap-3 rounded-row bg-card px-3 py-2 text-left text-[13px] leading-snug shadow-sm transition-colors hover:bg-tint"
+              className="flex w-full items-baseline justify-between gap-3 rounded-row bg-card px-3 py-2 text-left text-sm leading-snug shadow-sm transition-colors hover:bg-tint"
             >
               <span className="min-w-0 [overflow-wrap:anywhere]">{r.text}</span>
               <span className="shrink-0 text-[11px] tabular-nums text-muted">{when(r.at)}</span>
@@ -54,7 +54,7 @@ export default function ActivityList({ rows, empty = "No activity yet." }) {
       <Modal open={!!open} onClose={() => setOpen(null)} title="Activity" size="sm">
         {open && (
           <div className="space-y-4">
-            <p className="text-[15px]">{open.text}</p>
+            <p className="text-base">{open.text}</p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted">Who</dt>
               <dd className="[overflow-wrap:anywhere]">{open.actor}</dd>

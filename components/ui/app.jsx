@@ -20,7 +20,7 @@ export function PageHeader({ title, sub, back, backLabel = "Back", action, class
         </Link>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="!text-[1.375rem] !font-semibold !leading-tight !tracking-[-0.02em]">{title}</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !leading-tight !tracking-[-0.02em]">{title}</h1>
         {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -60,7 +60,7 @@ export function Section({ title, action, className = "", children, id }) {
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
           {title && (
-            <h2 id={id} className="!text-[1.0625rem] !font-semibold !tracking-[-0.01em]">
+            <h2 id={id} className="!text-[1rem] !font-semibold !tracking-[-0.01em]">
               {title}
             </h2>
           )}
@@ -105,7 +105,7 @@ export function Row({ href, onClick, icon, lead, title, sub, value, valueSub, st
       {lead || (icon && <IconCircle icon={icon} size={40} />)}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 block font-medium">{title}</span>
-        {sub && <span className="block truncate text-[13px] text-muted">{sub}</span>}
+        {sub && <span className="block truncate text-sm text-muted">{sub}</span>}
       </span>
       {(value != null || status || valueSub) && (
         <span className="shrink-0 text-right">
@@ -115,7 +115,7 @@ export function Row({ href, onClick, icon, lead, title, sub, value, valueSub, st
               <StatusPill tone={tone}>{status}</StatusPill>
             </span>
           )}
-          {valueSub && <span className="block text-[13px] text-muted tabular-nums">{valueSub}</span>}
+          {valueSub && <span className="block text-sm text-muted tabular-nums">{valueSub}</span>}
         </span>
       )}
       {trail}
@@ -210,7 +210,7 @@ export function StatTile({ label, value, format, note, href, icon, className = "
         {icon && <IconCircle icon={icon} size={32} />}
       </span>
       <Figure value={value} format={format} className="mt-2 block" />
-      {note && <span className="mt-1 block text-[13px] text-muted">{note}</span>}
+      {note && <span className="mt-1 block text-sm text-muted">{note}</span>}
     </>
   );
   const cls = cx("block rounded-card bg-card p-4 text-fg shadow-sm sm:p-5", className);
@@ -360,7 +360,7 @@ export function TileGrid({ items, className = "", cols = "grid-cols-2 sm:grid-co
             <IconCircle icon={t.icon || "apps"} size={40} />
             <span>
               <span className="block font-medium leading-snug">{t.label}</span>
-              {t.sub && <span className="mt-0.5 block text-[13px] text-muted">{t.sub}</span>}
+              {t.sub && <span className="mt-0.5 block text-sm text-muted">{t.sub}</span>}
             </span>
           </Link>
         </li>
