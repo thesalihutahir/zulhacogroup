@@ -9,6 +9,10 @@ import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, DatePicker, FileDropzone } from "@/components/ui/forms";
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "../useAct";
+import RegisterView from "./RegisterView";
+import { REGISTERS } from "@/lib/core/registers.js";
+
+const STATUTORY = ["members", "directors", "psc", "charges"];
 
 const FKINDS = [
   "Company registration (CAC) filing",
@@ -48,7 +52,7 @@ const RSTATUS = [
   { value: "rejected", label: "Not passed" },
 ];
 
-export default function GovernanceView({ filings, resolutions, docs, canFilings, canRes, today }) {
+export default function GovernanceView({ filings, resolutions, docs, canFilings, canRes, registers = {}, today }) {
   const { busy, run } = useAct(),
     dialogs = useDialogs();
   const tabs = [
@@ -61,15 +65,21 @@ export default function GovernanceView({ filings, resolutions, docs, canFilings,
           },
         ]
       : []),
+    ...(registers.tax ? [{ id: "tax", label: "Tax" }] : []),
     ...(canRes ? [{ id: "res", label: "Resolutions" }] : []),
+    ...(registers.minutes ? [{ id: "minutes", label: "Minutes" }] : []),
+    ...(STATUTORY.some((k) => registers[k]) ? [{ id: "registers", label: "Registers" }] : []),
+    ...(registers.contracts ? [{ id: "contracts", label: "Contracts and insurance" }] : []),
     ...(canFilings ? [{ id: "docs", label: "Documents and licences" }] : []),
   ];
+  const regKinds = STATUTORY.filter((k) => registers[k]);
   const [tab, setTab] = useState(tabs[0]?.id),
     [ff, setFf] = useState(null),
     [fd, setFd] = useState(null),
     [rf, setRf] = useState(null),
     [df, setDf] = useState(null),
-    [up, setUp] = useState(0);
+    [up, setUp] = useState(0),
+    [rk, setRk] = useState(regKinds[0]);
   const rLocked = !!(rf?.id && resolutions.find((r) => r.id === rf.id)?.status !== "draft"); // passed or rejected resolutions cannot change
   const call = (b, m) => run(() => post("/api/admin/governance", b), m);
   const dayLabel = (d) => {
@@ -97,6 +107,26 @@ export default function GovernanceView({ filings, resolutions, docs, canFilings,
   return (
     <div className="space-y-5">
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
+      {["tax", "minutes", "contracts"].includes(tab) && (
+        <RegisterView key={tab} kind={tab} entries={registers[tab] || []} today={today} />
+      )}
+      {tab === "registers" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Register">
+            {regKinds.map((k) => (
+              <Button key={k} size="sm" variant={rk === k ? "primary" : "soft"} onClick={() => setRk(k)}>
+                {REGISTERS[k].label}
+              </Button>
+            ))}
+          </div>
+          {!registers.members && (
+            <p className="text-sm text-muted">
+              The registers of members, directors and significant control are seen only by the company's directors.
+            </p>
+          )}
+          {rk && <RegisterView key={rk} kind={rk} entries={registers[rk] || []} today={today} />}
+        </div>
+      )}
       {tab === "filings" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

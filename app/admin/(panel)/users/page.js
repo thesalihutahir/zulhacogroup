@@ -26,6 +26,7 @@ export default async function Users() {
       title: u.title || "",
       photo: u.photo || u.googlePhoto || null,
       active: u.active,
+      director: u.director === true,
       protected: !!u.protected,
       assignments: (u.assignments || []).map((a) => ({ roleId: a.roleId, divisions: a.divisions || [] })),
     }));
@@ -54,6 +55,7 @@ export default async function Users() {
         assignable={assignable}
         divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))}
         canManage={canManage}
+        canSetDirector={!!me.protected || me.director === true}
       />
     </div>
   );

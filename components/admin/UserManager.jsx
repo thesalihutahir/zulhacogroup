@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/feedback";
 
 const blank = { name: "", email: "", title: "", assignments: [{ roleId: "", divisions: [] }], active: true };
 
-export default function UserManager({ staff, roles, assignable, divisions, canManage }) {
+export default function UserManager({ staff, roles, assignable, divisions, canManage, canSetDirector }) {
   const router = useRouter(),
     toast = useToast();
   const [open, setOpen] = useState(false),
@@ -47,6 +47,7 @@ export default function UserManager({ staff, roles, assignable, divisions, canMa
         name: form.name,
         title: form.title || "",
         active: form.active,
+        ...(canSetDirector ? { director: !!form.director } : {}),
         assignments: form.assignments
           .filter((a) => a.roleId)
           .map((a) => ({ roleId: a.roleId, divisions: byId[a.roleId]?.scope === "division" ? a.divisions : [] })),
@@ -84,6 +85,7 @@ export default function UserManager({ staff, roles, assignable, divisions, canMa
                     </Badge>
                   )}
                   {!u.active && <Badge tone="danger">Inactive</Badge>}
+                  {u.director && <Badge tone="neutral">Director</Badge>}
                 </div>
                 <p className="truncate text-sm text-muted">
                   {u.title ? `${u.title} · ` : ""}
@@ -194,6 +196,16 @@ export default function UserManager({ staff, roles, assignable, divisions, canMa
             onChange={(v) => set({ active: v })}
             label={form.active ? "Active: can sign in" : "Inactive: cannot sign in"}
           />
+          {canSetDirector && (
+            <div className="space-y-1">
+              <Switch
+                checked={!!form.director}
+                onChange={(v) => set({ director: v })}
+                label="Company director (sees the registers of members, directors and significant control)"
+              />
+              <p className="text-sm text-muted">Only the owner account and existing directors can change this.</p>
+            </div>
+          )}
         </div>
       </Drawer>
 

@@ -223,3 +223,27 @@ test("division staff stay inside their own division", () => {
   assert.deepEqual(visibleDivisions(opsPrints, "orders:view"), ["prints"]);
   assert.ok(!can(opsPrints, "reports:view_group"));
 });
+
+test("the accountant keeps the books but approves nothing", () => {
+  const acc = staff("a1", [{ roleId: "accountant", divisions: [] }]);
+  for (const cap of [
+    "finance:journals_post",
+    "payments:record",
+    "payroll:prepare",
+    "finance:reports_view",
+    "invoices:create",
+  ])
+    assert.ok(can(acc, cap, "prints"), cap);
+  for (const cap of [
+    "finance:expenses_approve",
+    "payroll:approve",
+    "payroll:disburse",
+    "payments:refund",
+    "invoices:void",
+    "finance:periods_close",
+    "quotes:approve",
+    "requests:view",
+  ])
+    assert.ok(!can(acc, cap), `not: ${cap}`);
+  assert.ok(isMoneyRole(BUILTIN_ROLES.accountant)); // so only the CEO can give it
+});
