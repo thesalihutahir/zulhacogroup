@@ -36,20 +36,34 @@ async function leave() {
   window.location.assign("/admin/login");
 }
 
-function UserMenu({ me, align = "end" }) {
+function UserMenu({ me, align = "end", onAppearance, tab = false, active = false }) {
   return (
     <DropdownMenu
       align={align}
-      trigger={({ toggle }) => (
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label="Account menu"
-          className="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-tint"
-        >
-          <Avatar name={me.name} src={me.photo} />
-        </button>
-      )}
+      trigger={({ toggle }) =>
+        tab ? (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label="Account menu"
+            className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${active ? "text-fg" : "text-muted"}`}
+          >
+            <span className="grid h-8 w-12 place-items-center">
+              <Avatar name={me.name} src={me.photo} size={28} />
+            </span>
+            Profile
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label="Account menu"
+            className="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-tint"
+          >
+            <Avatar name={me.name} src={me.photo} />
+          </button>
+        )
+      }
       items={[
         { label: me.name, icon: "user", disabled: true },
         { label: me.roles, icon: me.isProtected ? "lock" : "shield", disabled: true },
@@ -57,6 +71,7 @@ function UserMenu({ me, align = "end" }) {
         { label: "My profile", icon: "user", href: "/admin/me" },
         ...(me.employee === false ? [] : [{ label: "My pay", icon: "wallet", href: "/admin/me/pay" }]),
         { label: "Security", icon: "shield", href: "/admin/security" },
+        ...(onAppearance ? [{ label: "Appearance", icon: "sun", onClick: onAppearance }] : []),
         { label: "View public site", icon: "globe", href: "/" },
         { label: "Sign out", icon: "logout", onClick: leave, danger: true },
       ]}
@@ -99,7 +114,7 @@ function HubChips({ items, path }) {
 }
 
 /** Admin navigation (approved redesign): hubs instead of one long list.
- *  Phone: top bar, bottom tabs (Today, Requests, + New, Orders, Menu) and a menu sheet.
+ *  Phone: top bar, bottom tabs (Home, Requests, + New, Orders, Profile). Every page is on the Home menu and in search.
  *  Tablet: floating icon rail of hubs + page chips. Desktop: floating rail + a side panel listing the hub's pages. */
 export default function AdminNav({ items, me, canCreate = false, children }) {
   const path = usePathname() || "/admin";
@@ -117,7 +132,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
   const panel = hubItems.length > 1;
   const byHref = (h) => items.find((i) => i.href === h);
   const phoneTabs = [
-    { href: "/admin", label: "Today", icon: "home", exact: true },
+    { href: "/admin", label: "Home", icon: "home", exact: true },
     byHref("/admin/requests"),
     canCreate ? { href: "/admin/requests/new", label: "New", icon: "plus", main: true } : null,
     byHref("/admin/orders"),
@@ -126,7 +141,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
 
   return (
     <div
-      className={`min-h-screen bg-canvas [--tabbar:76px] sm:pl-[100px] sm:[--tabbar:0px] print:pl-0 ${panel ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
+      className={`min-h-screen bg-canvas [--tabbar:76px] sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pl-0 ${panel ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
     >
       {/* Phone top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center gap-1 bg-canvas/90 px-3 backdrop-blur safe-t print:hidden sm:hidden">
@@ -143,7 +158,6 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
         <p className="min-w-0 flex-1 truncate text-[15px] font-medium text-muted">{hub?.label || "Admin"}</p>
         <RoundButton icon="search" label="Search" onClick={openSearch} />
         <NotificationBell inbox={inbox} />
-        <UserMenu me={me} />
       </header>
 
       {/* Floating rail: hubs (tablet and desktop) */}
@@ -243,62 +257,31 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
                   >
                     <Icon name={i.icon} size={22} />
                   </span>
-                  {i.label === "Dashboard" ? "Today" : i.label}
+                  {i.label === "Dashboard" ? "Home" : i.label}
                 </Link>
               )}
             </li>
           ))}
           <li>
-            <button
-              type="button"
-              onClick={() => setMenu(true)}
-              className="flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted"
-            >
-              <span className="grid h-8 w-12 place-items-center rounded-full">
-                <Icon name="menu" size={22} />
-              </span>
-              Menu
-            </button>
+            <UserMenu
+              me={me}
+              tab
+              active={path.startsWith("/admin/me") || path.startsWith("/admin/security")}
+              onAppearance={() => setMenu(true)}
+            />
           </li>
         </ul>
       </nav>
 
       <CommandPalette items={items} open={search} onOpenChange={setSearch} />
-      <Modal open={menu} onClose={() => setMenu(false)} title="Menu" size="sm">
-        <div className="grid gap-5">
-          {hubs
-            .filter((h) => h.id !== "today")
-            .map((h) => (
-              <section key={h.id} aria-labelledby={`hub-${h.id}`}>
-                <h2 id={`hub-${h.id}`} className="mb-2 !text-[15px] !font-semibold">
-                  {h.label}
-                </h2>
-                <ul className="grid grid-cols-3 gap-2">
-                  {items
-                    .filter((i) => i.hub === h.id)
-                    .map((i) => (
-                      <li key={i.href}>
-                        <Link
-                          href={i.href}
-                          onClick={() => setMenu(false)}
-                          className="flex h-full flex-col items-center gap-1.5 rounded-row bg-tint px-2 py-3 text-center text-xs text-fg no-underline"
-                        >
-                          <Icon name={i.icon} size={22} />
-                          {i.label}
-                        </Link>
-                      </li>
-                    ))}
-                </ul>
-              </section>
-            ))}
-          <div className="flex items-center justify-between rounded-row bg-tint px-3 py-2">
-            <span className="text-sm text-muted">Appearance</span>
-            <ThemeToggle compact />
-          </div>
+      <Modal open={menu} onClose={() => setMenu(false)} title="Appearance" size="sm">
+        <div className="flex items-center justify-between rounded-row bg-tint px-3 py-2">
+          <span className="text-sm text-muted">Light, dark or follow this device</span>
+          <ThemeToggle compact />
         </div>
       </Modal>
-      <main className="px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:pt-7">
-        <div className="mx-auto w-full max-w-[1200px]">
+      <main className="px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:pt-7 print:p-0">
+        <div className="mx-auto w-full min-w-0 max-w-[1200px] [overflow-x:clip]">
           {!path.startsWith("/admin/hub/") && <HubChips items={hubItems} path={path} />}
           {children}
         </div>

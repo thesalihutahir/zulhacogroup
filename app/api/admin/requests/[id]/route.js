@@ -6,6 +6,8 @@ import { audit } from "@/lib/audit";
 import { notifyUser } from "@/lib/notify";
 import { esc } from "@/lib/format";
 import { idempotent } from "@/lib/idempotency";
+import { can as coreCan, normalizeStaff } from "@/lib/core/roles.js";
+import { protectedUid } from "@/lib/roles-store";
 
 async function handlePOST(req, { params }) {
   const { id } = await params;
@@ -27,6 +29,8 @@ async function handlePOST(req, { params }) {
     if (b.uid) {
       const s = await db().collection("staff").doc(String(b.uid)).get();
       if (!s.exists || s.data().active === false) return bad("That staff member is not available");
+      if (!coreCan(normalizeStaff(s.id, s.data(), protectedUid()), "requests:edit", r.division, staff.map))
+        return bad("That person does not work on this division's requests.");
       name = s.data().name || s.data().email;
       mail = s.data().email;
     }

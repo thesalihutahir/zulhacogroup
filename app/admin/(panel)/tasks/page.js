@@ -5,13 +5,16 @@ import { can, visibleDivisions } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 import { moduleOn } from "@/lib/modules";
 import { listStaff } from "@/lib/queries";
+import { normalizeStaff, visibleDivisions as divsFor } from "@/lib/core/roles.js";
+import { protectedUid } from "@/lib/roles-store";
 import { divisions } from "@/lib/content";
 import TasksView from "@/components/admin/TasksView";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tasks" };
 export default async function Tasks({ searchParams }) {
-  const staff = await requireStaff("tasks:view_own");
+  const staff = await requireStaff();
+  if (!["tasks:view_own", "tasks:view_all", "tasks:assign"].some((c) => can(staff, c))) redirect("/admin?denied=1");
   if (!moduleOn(await getSettings(), "tasks")) redirect("/admin");
   const q = await searchParams;
   const canViewAll = can(staff, "tasks:view_all"),
@@ -50,7 +53,14 @@ export default async function Tasks({ searchParams }) {
       </div>
       <TasksView
         tasks={tasks}
-        staff={team.filter((u) => u.active !== false).map((u) => ({ uid: u.uid, name: u.name || u.email }))}
+        staff={team
+          .filter((u) => u.active !== false)
+          .map((u) => ({
+            uid: u.uid,
+            name: u.name || u.email,
+            divs: divsFor(normalizeStaff(u.uid, u, protectedUid()), "tasks:view_own", staff.map),
+          }))
+          .filter((u) => u.divs === null || u.divs.length)}
         divisions={[
           ...divisions.map((d) => ({ slug: d.slug, name: d.name })),
           { slug: "group", name: "Group (general)" },

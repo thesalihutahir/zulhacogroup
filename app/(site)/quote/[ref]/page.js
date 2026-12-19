@@ -1,7 +1,7 @@
 import { db, snap } from "@/lib/firebase-admin";
 import { customerAuth, loadRequestByRef } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
-import { fromLines, itemRows } from "@/lib/doc-parts";
+import { fromLines, itemRows, docDate } from "@/lib/doc-parts";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import { Block } from "@/components/site/parts";
@@ -19,9 +19,7 @@ export default async function QuoteDoc({ params, searchParams }) {
       <Block>
         <div className="mx-auto max-w-md text-center">
           <h1 className="mb-3 !text-3xl">We couldn’t open that quote</h1>
-          <Button href="/track" icon="arrow">
-            Get a tracking link
-          </Button>
+          <Button href="/account/jobs">My jobs</Button>
         </div>
       </Block>
     );
@@ -40,25 +38,30 @@ export default async function QuoteDoc({ params, searchParams }) {
   return (
     <Block>
       <div className="mx-auto mb-4 flex max-w-3xl justify-end gap-3 print:hidden">
-        <Button href={`/track/${r.ref}?k=${k}`} variant="ghost" size="sm" icon="left">
-          Back to your request
+        <Button href={`/account/jobs/${r.ref}`} variant="ghost" size="sm" icon="left">
+          Back to your job
         </Button>
         <PrintButton />
       </div>
       <DocumentLayout
+        division={r.division}
         title="Quotation"
         number={`${r.ref} · v${q.version}`}
         from={fromLines(s)}
-        to={{ lines: [r.contact?.name, r.contact?.organisation, r.contact?.phone, r.customerEmail].filter(Boolean) }}
+        to={{
+          label: "Prepared for",
+          lines: [r.contact?.name, r.contact?.organisation, r.contact?.phone, r.customerEmail].filter(Boolean),
+        }}
         meta={[
           ["Reference", r.ref],
           ["Division", r.divisionLabel],
-          ["Valid until", q.validUntil ? new Date(q.validUntil + 3600000).toISOString().slice(0, 10) : "–"],
+          ["Valid until", q.validUntil ? docDate(new Date(q.validUntil + 3600000).toISOString().slice(0, 10)) : "–"],
           ["Status", q.status === "accepted" ? "Accepted" : "Open"],
         ]}
         rows={itemRows(q.items)}
         totals={[["Total", q.total, true]]}
         notes={q.notes}
+        footerLabel="Terms"
         footer="This quotation is an offer and not an invoice. An invoice is issued once the quote is accepted."
       />
     </Block>

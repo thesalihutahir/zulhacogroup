@@ -1,15 +1,6 @@
-import TrackLookup from "@/components/TrackLookup";
-import { PageHeader } from "@/components/ui/app";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Track your request", robots: { index: false } };
+/** Tracking moved into the client account: jobs are followed at /account/jobs. */
 export default function Track() {
-  return (
-    <div className="wrap max-w-xl pb-10 pt-4">
-      <PageHeader
-        title="Track a request"
-        sub="Use the link in your confirmation email, or enter your details and we’ll send it again."
-      />
-      <TrackLookup />
-    </div>
-  );
+  redirect("/account/jobs");
 }

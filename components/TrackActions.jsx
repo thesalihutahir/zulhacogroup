@@ -33,7 +33,7 @@ export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn
             {quoteId ? "accept or decline this quote" : "approve the proof or ask for changes"}. It keeps a record of
             what you agreed.
           </p>
-          <Button href={signIn} size="sm" icon="arrow">
+          <Button href={signIn} size="sm">
             Sign in
           </Button>
         </div>

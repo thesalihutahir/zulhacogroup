@@ -91,7 +91,7 @@ async function handlePOST(req) {
       subject: `We recorded your request ${ref}`,
       html: wrap(
         "We recorded your request",
-        `<p>Hello ${esc(b.contact.name)},</p><p>Your reference number is <strong>${ref}</strong>. You can follow progress any time.</p>${button(trackUrl({ ref, customerEmail: email, salt }), "Track your request")}`
+        `<p>Hello ${esc(b.contact.name)},</p><p>Your reference number is <strong>${ref}</strong>. You can follow it in your account: sign in with this email address.</p>${button(trackUrl({ ref, customerEmail: email, salt }), "See your request")}`
       ),
     });
   // Recorded from a website call-back request: that request is done, and its copy of the number goes.

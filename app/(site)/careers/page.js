@@ -38,9 +38,7 @@ export default async function Careers() {
                 {j.summary && <p className="text-muted">{j.summary}</p>}
                 <div className="mt-auto flex items-center justify-between pt-2">
                   <Badge>{j.type}</Badge>
-                  <span className="inline-flex items-center gap-2 text-link">
-                    View role <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" />
-                  </span>
+                  <span className="inline-flex items-center gap-2 text-link">View role</span>
                 </div>
               </Link>
             </li>

@@ -111,9 +111,8 @@ export default function NeedsYou({ todo }) {
             </button>
           </>
         ) : t.kind === "proof" ? (
-          <a href={`/track/${t.job.ref}`} className={`${bandBtn} bg-on-band text-band`}>
+          <a href={`/account/jobs/${t.job.ref}`} className={`${bandBtn} bg-on-band text-band`}>
             Review proof
-            <Icon name="arrow" size={18} />
           </a>
         ) : (
           <a
@@ -121,7 +120,6 @@ export default function NeedsYou({ todo }) {
             className={`${bandBtn} bg-on-band text-band`}
           >
             Pay {money(t.invoice.outstanding)}
-            <Icon name="arrow" size={18} />
           </a>
         )}
       </div>

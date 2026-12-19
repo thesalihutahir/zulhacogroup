@@ -23,8 +23,8 @@ export default function NotFound() {
         </div>
         <p className="mt-8 text-sm text-muted">
           Looking for a request?{" "}
-          <Link href="/track" className="underline">
-            Track it here
+          <Link href="/account/jobs" className="underline">
+            See your jobs
           </Link>
           .
         </p>

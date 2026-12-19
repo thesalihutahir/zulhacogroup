@@ -47,7 +47,7 @@ export default async function Account() {
               ) : (
                 <Row
                   key={t.key}
-                  href={`/track/${t.job.ref}`}
+                  href={`/account/jobs/${t.job.ref}`}
                   icon={t.kind === "quote" ? "quote" : "image"}
                   title={t.kind === "quote" ? "Quote ready" : "Proof to approve"}
                   sub={`${t.job.title} · ${t.job.ref}`}
@@ -71,7 +71,7 @@ export default async function Account() {
             {jobs.slice(0, 3).map((j) => (
               <Row
                 key={j.id}
-                href={`/track/${j.ref}`}
+                href={`/account/jobs/${j.ref}`}
                 icon="box"
                 title={j.title}
                 sub={j.ref}

@@ -9,7 +9,7 @@ export default function JobCard({ job }) {
   return (
     <li data-world={job.division} className="min-w-0">
       <div className="rounded-card bg-card p-5 shadow-sm">
-        <Link href={`/track/${job.ref}`} className="block text-fg no-underline">
+        <Link href={`/account/jobs/${job.ref}`} className="block text-fg no-underline">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="line-clamp-2 font-semibold">{job.title}</p>
@@ -32,7 +32,7 @@ export default function JobCard({ job }) {
                 Order again
               </Link>
             )}
-            <Link href={`/track/${job.ref}`} className="font-medium text-link no-underline">
+            <Link href={`/account/jobs/${job.ref}`} className="font-medium text-link no-underline">
               Open
             </Link>
           </span>

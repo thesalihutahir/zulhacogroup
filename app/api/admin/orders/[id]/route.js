@@ -72,7 +72,7 @@ async function handlePOST(req, { params }) {
         subject: `Update on ${o.ref}: ${ORDER_STATUS[b.status]}`,
         html: wrap(
           ORDER_STATUS[b.status],
-          `${b.note ? `<p>${esc(b.note)}</p>` : ""}${button(trackUrl(r), "Track your order")}`
+          `${b.note ? `<p>${esc(b.note)}</p>` : ""}${button(trackUrl(r), "See your order")}`
         ),
       });
     }

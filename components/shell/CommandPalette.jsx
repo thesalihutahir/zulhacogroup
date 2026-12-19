@@ -137,7 +137,7 @@ export default function CommandPalette({ items, trigger, open: cOpen, onOpenChan
                         {r.icon ? (
                           <Icon name={r.icon} size={18} />
                         ) : (
-                          <span className="text-[10px] uppercase tracking-wide text-muted">{r.type.slice(0, 3)}</span>
+                          <span className="text-[11px] text-muted">{r.type}</span>
                         )}
                       </span>
                       <span className="min-w-0 flex-1">

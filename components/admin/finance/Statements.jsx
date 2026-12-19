@@ -7,25 +7,31 @@ import { lastMonths, monthLabel } from "@/lib/kpis";
 import { naira } from "@/lib/format";
 import ReportFilters from "@/components/admin/finance/ReportFilters";
 import { Badge } from "@/components/ui/core";
+import { DocSheet, DocTotals } from "@/components/docs/DocumentLayout";
 
-const Money = ({ n }) => <span className={n < 0 ? "text-danger-fg" : ""}>{naira(n / 100)}</span>;
+// Negative figures in brackets as well as red, so they still read as negative on a black-and-white print.
+const Money = ({ n }) => (
+  <span className={n < 0 ? "text-danger-fg print:text-inherit" : ""}>
+    {n < 0 ? `(${naira(-n / 100)})` : naira(n / 100)}
+  </span>
+);
 const Table = ({ rows, total, label }) => (
-  <table className="table">
+  <table className="doc-table">
     <tbody>
       {rows.map((r) => (
         <tr key={r.code}>
           <td>
             {r.code} {r.name}
           </td>
-          <td className="text-right">
+          <td className="num">
             <Money n={r.amount} />
           </td>
         </tr>
       ))}
       {total !== undefined && (
-        <tr className="border-t-2 border-line">
+        <tr className="total">
           <td>{label}</td>
-          <td className="text-right">
+          <td className="num">
             <Money n={total} />
           </td>
         </tr>
@@ -69,32 +75,28 @@ export default async function Statements({ staff, q, view: asked }) {
         divisions={divs.map((d) => ({ slug: d.slug, name: d.name }))}
         canGroup={canGroup}
       />
-      <section className="space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-8 print:shadow-none print:ring-0">
-        <div>
-          <h2 className="!text-xl !font-semibold">{title}</h2>
-          <p className="text-sm text-muted">
-            {scope} ·{" "}
-            {view === "bs" || view === "tb" ? `as at ${monthLabel(to)}` : `${monthLabel(from)} to ${monthLabel(to)}`}
-          </p>
-        </div>
+      <DocSheet
+        division={division || "group"}
+        title={title}
+        subtitle={`${scope} · ${
+          view === "bs" || view === "tb" ? `as at ${monthLabel(to)}` : `${monthLabel(from)} to ${monthLabel(to)}`
+        }`}
+      >
         {pl && (
           <div className="space-y-5">
             <div>
-              <h3 className="mb-2 !text-lg">Income</h3>
+              <h3>Income</h3>
               <Table rows={pl.income} total={pl.totalIncome} label="Total income" />
             </div>
             <div>
-              <h3 className="mb-2 !text-lg">Expenses</h3>
+              <h3>Expenses</h3>
               <Table rows={pl.expenses} total={pl.totalExpenses} label="Total expenses" />
             </div>
-            <p className="flex justify-between border-t-2 border-line pt-3 text-xl">
-              <span>{pl.profit >= 0 ? "Profit" : "Loss"}</span>
-              <Money n={pl.profit} />
-            </p>
+            <DocTotals totals={[[pl.profit >= 0 ? "Profit" : "Loss", <Money key="p" n={pl.profit} />, true]]} />
             {canGroup && !division && (
               <div>
-                <h3 className="mb-2 !text-lg">By division</h3>
-                <table className="table">
+                <h3>By division</h3>
+                <table className="doc-table">
                   <thead>
                     <tr>
                       <th>Division</th>
@@ -109,13 +111,13 @@ export default async function Statements({ staff, q, view: asked }) {
                       return x.totalIncome || x.totalExpenses ? (
                         <tr key={d}>
                           <td>{divisions.find((y) => y.slug === d)?.name || "Head office (no division)"}</td>
-                          <td className="text-right">
+                          <td className="num">
                             <Money n={x.totalIncome} />
                           </td>
-                          <td className="text-right">
+                          <td className="num">
                             <Money n={x.totalExpenses} />
                           </td>
-                          <td className="text-right">
+                          <td className="num">
                             <Money n={x.profit} />
                           </td>
                         </tr>
@@ -129,7 +131,7 @@ export default async function Statements({ staff, q, view: asked }) {
         )}
         {tb && (
           <div>
-            <table className="table">
+            <table className="doc-table">
               <thead>
                 <tr>
                   <th>Account</th>
@@ -143,16 +145,16 @@ export default async function Statements({ staff, q, view: asked }) {
                     <td>
                       {r.code} {r.name}
                     </td>
-                    <td className="text-right">{r.debit ? <Money n={r.debit} /> : ""}</td>
-                    <td className="text-right">{r.credit ? <Money n={r.credit} /> : ""}</td>
+                    <td className="num">{r.debit ? <Money n={r.debit} /> : ""}</td>
+                    <td className="num">{r.credit ? <Money n={r.credit} /> : ""}</td>
                   </tr>
                 ))}
-                <tr className="border-t-2 border-line">
+                <tr className="total">
                   <td>Total</td>
-                  <td className="text-right">
+                  <td className="num">
                     <Money n={tb.debit} />
                   </td>
-                  <td className="text-right">
+                  <td className="num">
                     <Money n={tb.credit} />
                   </td>
                 </tr>
@@ -168,15 +170,15 @@ export default async function Statements({ staff, q, view: asked }) {
         {bs && (
           <div className="space-y-5">
             <div>
-              <h3 className="mb-2 !text-lg">Assets</h3>
+              <h3>Assets</h3>
               <Table rows={bs.assets} total={bs.totalAssets} label="Total assets" />
             </div>
             <div>
-              <h3 className="mb-2 !text-lg">Liabilities</h3>
+              <h3>Liabilities</h3>
               <Table rows={bs.liabilities} total={bs.totalLiabilities} label="Total liabilities" />
             </div>
             <div>
-              <h3 className="mb-2 !text-lg">Equity</h3>
+              <h3>Equity</h3>
               <Table
                 rows={[...bs.equity, { code: "", name: "Profit to date", amount: bs.earnings }]}
                 total={bs.totalEquity}
@@ -188,12 +190,12 @@ export default async function Statements({ staff, q, view: asked }) {
             </Badge>
           </div>
         )}
-        <p className="border-t border-line pt-4 text-xs text-muted">
+        <p className="doc-label">
           Prepared from postings in the system. Revenue is recognised when an invoice is issued, and expenses when they
           are marked paid. Your accountant should review the chart of accounts and these policies before you rely on
           them for statutory reporting.
         </p>
-      </section>
+      </DocSheet>
     </div>
   );
 }

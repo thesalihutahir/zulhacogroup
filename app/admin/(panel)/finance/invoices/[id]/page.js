@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
-import { fromLines, bankFooter, itemRows } from "@/lib/doc-parts";
+import { fromLines, bankFooter, itemRows, docDate } from "@/lib/doc-parts";
 import { fmtDate, naira } from "@/lib/format";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
@@ -44,6 +44,7 @@ export default async function InvoiceAdmin({ params }) {
         <PrintButton />
       </div>
       <DocumentLayout
+        division={inv.division}
         title="Invoice"
         number={inv.number}
         from={fromLines(settings)}
@@ -55,7 +56,7 @@ export default async function InvoiceAdmin({ params }) {
         meta={[
           ["Order", inv.ref],
           ["Issued", fmtDate(inv.createdMs).split(",")[0]],
-          ["Due", inv.dueDate || "On receipt"],
+          ["Due", docDate(inv.dueDate) || "On receipt"],
           ["Status", LABEL[inv.status]],
         ]}
         rows={itemRows(inv.items)}

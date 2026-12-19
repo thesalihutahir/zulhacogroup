@@ -150,7 +150,7 @@ export default function ContactForm() {
         onChange={(v) => set("optin", v)}
         label={<span className="text-sm text-muted">Optional: send me news and offers from Zulhaco.</span>}
       />
-      <Button size="lg" icon="arrow" loading={busy} onClick={submit} className="w-full sm:w-auto">
+      <Button size="lg" loading={busy} onClick={submit} className="w-full sm:w-auto">
         Send message
       </Button>
     </form>

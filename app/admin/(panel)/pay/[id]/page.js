@@ -6,7 +6,7 @@ import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 import { fromLines } from "@/lib/doc-parts";
 import { fmtDate, naira } from "@/lib/format";
-import DocumentLayout from "@/components/docs/DocumentLayout";
+import DocumentLayout, { DocTable, DocTotals } from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import { Icon } from "@/components/ui/core";
 
@@ -42,6 +42,7 @@ export default async function Payslip({ params }) {
         <PrintButton />
       </div>
       <DocumentLayout
+        division={p.division}
         title="Payslip"
         number={p.label}
         from={fromLines(settings)}
@@ -50,40 +51,17 @@ export default async function Payslip({ params }) {
           ["Pay period", p.label],
           ["Status", p.status === "paid" ? "Paid" : "Approved"],
           ["Paid on", p.paidAt ? fmtDate(p.paidAt).split(",")[0] : "Pending"],
-          ["Charged to", p.division === "group" ? "Head office" : p.division],
+          [
+            "Charged to",
+            p.division === "group" ? "Head office" : p.division.charAt(0).toUpperCase() + p.division.slice(1),
+          ],
         ]}
         columns={["Earnings", "Amount"]}
         rows={earnings.map(([l, v]) => [l, naira(v)])}
         totals={[["Gross pay", k(c.gross), true]]}
       >
-        <table className="mt-6 w-full text-sm">
-          <thead>
-            <tr className="border-b-2 border-[#0C1D32]/70 text-left text-xs uppercase tracking-widest">
-              <th className="py-2 font-normal">Deductions</th>
-              <th className="py-2 text-right font-normal">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {c.deductions.length ? (
-              c.deductions.map((x, i) => (
-                <tr key={i} className="border-b border-[#0C1D32]/15">
-                  <td className="py-2.5">{x.label}</td>
-                  <td className="py-2.5 text-right">{naira(k(x.amount))}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td className="py-2.5" colSpan={2}>
-                  None
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-        <div className="ml-auto mt-4 flex w-full max-w-xs justify-between gap-6 border-t-2 border-[#0C1D32]/70 pt-2 text-lg">
-          <span>Net pay</span>
-          <span>{naira(k(c.net))}</span>
-        </div>
+        <DocTable columns={["Deductions", "Amount"]} rows={c.deductions.map((x) => [x.label, naira(k(x.amount))])} />
+        <DocTotals totals={[["Net pay", k(c.net), true]]} />
       </DocumentLayout>
     </div>
   );

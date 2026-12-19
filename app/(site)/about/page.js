@@ -128,9 +128,7 @@ export default function About() {
 
       <div className={`${card} mt-8 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center`}>
         <p className="font-medium">Let’s work together.</p>
-        <Button href="/request-quote" icon="arrow">
-          Request a quote
-        </Button>
+        <Button href="/request-quote">Request a quote</Button>
       </div>
     </div>
   );

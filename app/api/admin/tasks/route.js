@@ -3,6 +3,8 @@ import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
 import { can } from "@/lib/rbac";
+import { can as coreCan, normalizeStaff } from "@/lib/core/roles.js";
+import { protectedUid } from "@/lib/roles-store";
 import { DIVISION_CODES } from "@/lib/constants";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
@@ -25,16 +27,19 @@ const fields = z.object({
 });
 const STATUS = ["todo", "doing", "done"];
 
-async function assignee(uid) {
+/** The person a task goes to: active, and holding a role that takes tasks in that division. */
+async function assignee(uid, division, map) {
   if (!uid) return { uid: null, name: null, email: null };
   const s = await db().collection("staff").doc(uid).get();
   if (!s.exists || s.data().active === false) return null;
+  const who = normalizeStaff(uid, s.data(), protectedUid());
+  if (!coreCan(who, "tasks:view_own", division === "group" ? null : division, map)) return null;
   return { uid, name: s.data().name || s.data().email, email: s.data().email };
 }
 
 async function handlePOST(req) {
   const b = await readJson(req);
-  const g = await staffGuard("tasks:view_own");
+  const g = await staffGuard(null);
   if (g.error) return g.error;
   const me = g.staff,
     who = me.name || me.email;
@@ -44,8 +49,8 @@ async function handlePOST(req) {
     if (!p.success) return bad("Check the task details.");
     const t = p.data;
     if (!can(me, "tasks:assign", t.division)) return bad("You cannot assign tasks in this division.", 403);
-    const a = await assignee(t.assignedTo || null);
-    if (!a) return bad("That staff member is not available.");
+    const a = await assignee(t.assignedTo || null, t.division, me.map);
+    if (!a) return bad("That person does not take tasks in this division.");
     const base = { ...t, assignedTo: a.uid, assignedName: a.name, updatedAt: FieldValue.serverTimestamp() };
     let id = b.id;
     if (b.action === "create") {

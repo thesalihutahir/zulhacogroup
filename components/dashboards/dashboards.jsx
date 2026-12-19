@@ -8,7 +8,8 @@ import { statusTone } from "@/lib/status";
 import { fmtDate, naira } from "@/lib/format";
 import { businessMinutesBetween } from "@/lib/hours.js";
 import { daysUntil } from "@/lib/core/reminders.js";
-import { describeActivity } from "@/lib/core/activity-text.js";
+import { activityRow } from "@/lib/core/activity-text.js";
+import ActivityList from "@/components/admin/ActivityList";
 import {
   byDay,
   countBy,
@@ -50,7 +51,7 @@ function ApprovalList({ quotes, limit }) {
         p.slice(0, 8).map((q) => (
           <Row key={q.id}>
             <span>
-              <Link href={`/admin/requests/${q.requestId}`} className="underline">
+              <Link href="/admin/approvals" className="underline">
                 {q.ref}
               </Link>
               <span className="ml-2 text-muted">{DIV[q.division]}</span>
@@ -141,7 +142,7 @@ function NeedsAttention({ items }) {
   );
 }
 
-export function GroupDash({ data, menu }) {
+export function GroupDash({ data, menu, figures }) {
   const { settings: s, requests, orders, quotes, payments, orderDivision, donations } = data,
     may = data.may || {},
     now = Date.now();
@@ -158,11 +159,11 @@ export function GroupDash({ data, menu }) {
       <NeedsAttention
         items={[
           { label: "Requests past the response target", n: sla.overdue, href: "/admin/requests?status=new" },
-          { label: "Quotes awaiting approval", n: pendingQuotes(quotes).length, href: "/admin/requests" },
+          { label: "Quotes awaiting approval", n: pendingQuotes(quotes).length, href: "/admin/approvals" },
           ...(may.orders ? [{ label: "Overdue orders", n: overdueOrders(orders).length, href: "/admin/orders" }] : []),
         ]}
       />
-      <Grid cols="grid-cols-2 xl:grid-cols-4">
+      <Grid arrange={figures} cols="grid-cols-2 xl:grid-cols-4">
         <Stat
           label="New requests"
           value={requests.filter((r) => r.status === "new").length}
@@ -264,7 +265,7 @@ export function GroupDash({ data, menu }) {
   );
 }
 
-export function FinanceDash({ data, menu }) {
+export function FinanceDash({ data, menu, figures }) {
   const { orders, payments, orderDivision, donations, quotes, settings: s } = data,
     now = Date.now();
   const rev30 = sum(
@@ -292,7 +293,7 @@ export function FinanceDash({ data, menu }) {
   const donated = donations.filter((d) => d.status === "success");
   return (
     <div className="space-y-4">
-      <Grid>
+      <Grid arrange={figures}>
         <Stat
           label={data.unpaidInvoices != null ? "Unpaid invoices" : "Owed on active orders"}
           value={data.unpaidInvoices ?? receivables(orders)}
@@ -361,7 +362,7 @@ const STAGE_GROUPS = {
   ],
 };
 
-export function DivisionDash({ data, menu, slug }) {
+export function DivisionDash({ data, menu, figures, slug }) {
   const s = data.settings,
     may = data.may || {};
   const reqs = data.requests.filter((r) => r.division === slug),
@@ -397,7 +398,7 @@ export function DivisionDash({ data, menu, slug }) {
   );
   return (
     <div data-world={slug} className="space-y-4">
-      <Grid>
+      <Grid arrange={figures}>
         <Stat
           label="New requests"
           value={reqs.filter((r) => r.status === "new").length}
@@ -532,7 +533,7 @@ export function DivisionDash({ data, menu, slug }) {
   );
 }
 
-export function QueueDash({ data, menu, staff }) {
+export function QueueDash({ data, menu, figures, staff }) {
   const s = data.settings,
     mine = data.requests.filter((r) => r.assignedTo === staff.uid && open(r)),
     unassigned = data.requests.filter((r) => r.status === "new" && !r.assignedTo);
@@ -558,7 +559,7 @@ export function QueueDash({ data, menu, staff }) {
   );
   return (
     <div className="space-y-4">
-      <Grid cols="grid-cols-2 sm:grid-cols-3">
+      <Grid arrange={figures} cols="grid-cols-2 sm:grid-cols-3">
         <Stat
           label="Unassigned new requests"
           value={unassigned.length}
@@ -590,12 +591,12 @@ export function QueueDash({ data, menu, staff }) {
   );
 }
 
-export function MyWorkDash({ data, menu, staff }) {
+export function MyWorkDash({ data, menu, figures, staff }) {
   const reqs = data.requests.filter((r) => r.assignedTo === staff.uid && open(r)),
     orders = data.orders.filter((o) => o.assignedTo === staff.uid && isActiveOrder(o));
   return (
     <div className="space-y-4">
-      <Grid cols="grid-cols-2 sm:grid-cols-3">
+      <Grid arrange={figures} cols="grid-cols-2 sm:grid-cols-3">
         <Stat label="Requests assigned to me" value={reqs.length} icon="list" />
         <Stat label="Orders assigned to me" value={orders.length} icon="box" />
         <Stat
@@ -664,7 +665,7 @@ export function MyWorkDash({ data, menu, staff }) {
   );
 }
 
-export function SystemDash({ data, menu }) {
+export function SystemDash({ data, menu, figures }) {
   const sys = data.sys || { health: {}, pendingFiles: 0, notifications: [], activity: [] },
     now = Date.now();
   const age = (ms) => (ms ? `${Math.round((now - ms) / 60000)} min ago` : "never");
@@ -676,7 +677,7 @@ export function SystemDash({ data, menu }) {
   const stale = (ms) => !ms || now - ms > 20 * 60000;
   return (
     <div className="space-y-4">
-      <Grid>
+      <Grid arrange={figures}>
         {jobs.map(([l, at]) => (
           <Stat
             key={l}
@@ -717,17 +718,15 @@ export function SystemDash({ data, menu }) {
           </Row>
           <p className="mt-3 text-sm text-muted">Change switches under Settings.</p>
         </Panel>
-        <Panel title="Recent activity">
-          {sys.activity.length ? (
-            sys.activity.slice(0, 8).map((a) => (
-              <Row key={a.id}>
-                <span className="min-w-0">{describeActivity(a)}</span>
-                <span className="shrink-0 text-xs text-muted">{fmtDate(a.at)}</span>
-              </Row>
-            ))
-          ) : (
-            <p className="text-sm text-muted">No activity yet.</p>
-          )}
+        <Panel
+          title="Recent activity"
+          action={
+            <a href="/admin/activity" className="text-sm text-link">
+              All
+            </a>
+          }
+        >
+          <ActivityList rows={sys.activity.slice(0, 8).map(activityRow)} />
         </Panel>
       </div>
     </div>

@@ -23,9 +23,7 @@ export default async function Insights() {
               <p className="text-sm text-muted">{fmtDate(p.date).split(",")[0]}</p>
               <h2 className="!text-lg !font-semibold">{p.title}</h2>
               {p.excerpt && <p className="text-muted">{p.excerpt}</p>}
-              <span className="mt-2 inline-flex items-center gap-2 text-link">
-                Read <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" />
-              </span>
+              <span className="mt-2 inline-flex items-center gap-2 text-link">Read</span>
             </Link>
           ))}
         </div>

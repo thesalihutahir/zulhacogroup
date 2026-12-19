@@ -1,7 +1,92 @@
 import { naira } from "@/lib/format";
 
-/** A printable business document (invoice, quote, receipt, payslip). Always white, like paper; hides everything else when printed. */
+const DIVS = ["prints", "multimedia", "apparel", "aid"];
+const worldOf = (d) => (DIVS.includes(d) ? d : "group");
+const NAMES = {
+  group: "Zulhaco Group",
+  prints: "Zulhaco Prints",
+  multimedia: "Zulhaco Multimedia",
+  apparel: "Zulhaco Apparel",
+  aid: "Zulhaco Aid",
+};
+
+/** The paper every document sits on: white, in the division's ink, and built from outlines rather than fills
+ *  so it prints cleanly on a black-and-white printer. Everything outside it is hidden when printed. */
+export function DocSheet({ division, title, number, subtitle, aside, children }) {
+  const w = worldOf(division);
+  return (
+    <article data-doc={w} className="doc mx-auto w-full max-w-3xl">
+      <header className="doc-head">
+        <img src={`/brand/logo-${w}.svg`} alt={NAMES[w]} className="h-12 w-auto sm:h-14" />
+        <div className="text-right">
+          <p className="doc-title">{title}</p>
+          {number && <p className="doc-number">{number}</p>}
+          {subtitle && <p className="doc-sub">{subtitle}</p>}
+          {aside}
+        </div>
+      </header>
+      <div className="space-y-5">{children}</div>
+    </article>
+  );
+}
+
+/** An outlined card with a small label. */
+export const DocCard = ({ label, className = "", children }) => (
+  <section className={`doc-card ${className}`}>
+    {label && <p className="doc-label">{label}</p>}
+    {children}
+  </section>
+);
+
+/** A simple ruled table: first column left, the rest right-aligned figures. */
+export function DocTable({ columns, rows, empty = "None" }) {
+  return (
+    <table className="doc-table">
+      <thead>
+        <tr>
+          {columns.map((c, i) => (
+            <th key={c} className={i > 0 ? "text-right" : ""}>
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.length ? (
+          rows.map((r, n) => (
+            <tr key={n}>
+              {r.map((c, i) => (
+                <td key={i} className={i > 0 ? "num" : ""}>
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))
+        ) : (
+          <tr>
+            <td colSpan={columns.length}>{empty}</td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  );
+}
+
+/** Totals, with the last strong line set apart by a heavier rule. */
+export const DocTotals = ({ totals }) => (
+  <div className="doc-totals">
+    {totals.map(([k, v, strong], i) => (
+      <div key={i} className={strong ? "strong" : ""}>
+        <span>{k}</span>
+        <span className="num">{typeof v === "number" ? naira(v) : v}</span>
+      </div>
+    ))}
+  </div>
+);
+
+/** A business document: invoice, quote, receipt or payslip. */
 export default function DocumentLayout({
+  division,
   title,
   number,
   meta = [],
@@ -12,89 +97,50 @@ export default function DocumentLayout({
   totals = [],
   notes,
   footer,
+  footerLabel = "Payment details",
   children,
 }) {
   return (
-    <article className="mx-auto w-full max-w-3xl rounded-card bg-white p-6 text-[#0C1D32] shadow-md ring-1 ring-black/10 sm:p-10 print:max-w-none print:rounded-none print:p-0 print:shadow-none print:ring-0">
-      <header className="mb-8 flex flex-wrap items-start justify-between gap-6">
-        <img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-14 w-auto" />
-        <div className="text-right">
-          <p className="text-3xl uppercase tracking-[0.12em] text-[#0C1D32]/70">{title}</p>
-          {number && <p className="text-lg">{number}</p>}
-        </div>
-      </header>
-      <div className="mb-8 grid gap-6 sm:grid-cols-2">
-        <div className="text-sm leading-relaxed">
-          <p className="mb-1 text-xs uppercase tracking-widest text-[#0C1D32]/60">From</p>
+    <DocSheet division={division} title={title} number={number}>
+      <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">
+        <DocCard label="From">
           {from.map((l, i) => (
-            <p key={i} className={i === 0 ? "text-base" : ""}>
+            <p key={i} className={i === 0 ? "font-semibold" : "doc-soft"}>
               {l}
             </p>
           ))}
-        </div>
-        <div className="text-sm leading-relaxed sm:text-right">
-          <p className="mb-1 text-xs uppercase tracking-widest text-[#0C1D32]/60">{to.label || "To"}</p>
+        </DocCard>
+        <DocCard label={to.label || "Billed to"}>
           {to.lines.map((l, i) => (
-            <p key={i} className={i === 0 ? "text-base" : ""}>
+            <p key={i} className={i === 0 ? "font-semibold" : "doc-soft"}>
               {l}
             </p>
           ))}
-        </div>
+        </DocCard>
       </div>
       {meta.length > 0 && (
-        <dl className="mb-8 grid gap-3 rounded-2xl bg-[#0C1D32]/5 p-4 text-sm sm:grid-cols-4">
+        <dl className="doc-meta">
           {meta.map(([k, v]) => (
             <div key={k}>
-              <dt className="text-xs uppercase tracking-widest text-[#0C1D32]/60">{k}</dt>
+              <dt>{k}</dt>
               <dd>{v}</dd>
             </div>
           ))}
         </dl>
       )}
-      {rows.length > 0 && (
-        <table className="mb-6 w-full text-sm">
-          <thead>
-            <tr className="border-b-2 border-[#0C1D32]/70 text-left text-xs uppercase tracking-widest">
-              {columns.map((c, i) => (
-                <th key={c} className={`py-2 font-normal ${i > 0 ? "text-right" : ""}`}>
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, n) => (
-              <tr key={n} className="border-b border-[#0C1D32]/15 align-top">
-                {r.map((c, i) => (
-                  <td key={i} className={`py-2.5 ${i > 0 ? "text-right" : ""}`}>
-                    {c}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {totals.length > 0 && (
-        <div className="ml-auto w-full max-w-xs space-y-1.5 text-sm">
-          {totals.map(([k, v, strong], i) => (
-            <div
-              key={i}
-              className={`flex justify-between gap-6 ${strong ? "border-t-2 border-[#0C1D32]/70 pt-2 text-lg" : ""}`}
-            >
-              <span>{k}</span>
-              <span>{typeof v === "number" ? naira(v) : v}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {rows.length > 0 && <DocTable columns={columns} rows={rows} />}
+      {totals.length > 0 && <DocTotals totals={totals} />}
       {children}
-      {notes && <p className="mt-8 whitespace-pre-wrap text-sm text-[#0C1D32]/80">{notes}</p>}
-      {footer && (
-        <footer className="mt-10 border-t border-[#0C1D32]/20 pt-4 text-xs leading-relaxed text-[#0C1D32]/70">
-          {footer}
-        </footer>
+      {notes && (
+        <DocCard label="Notes">
+          <p className="whitespace-pre-wrap">{notes}</p>
+        </DocCard>
       )}
-    </article>
+      {footer && (
+        <DocCard label={footerLabel}>
+          <p className="whitespace-pre-wrap doc-soft">{footer}</p>
+        </DocCard>
+      )}
+    </DocSheet>
   );
 }

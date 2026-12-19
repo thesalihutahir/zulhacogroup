@@ -131,7 +131,6 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
           <HomeActions
             division={slug}
             quoteHref={quote}
-            trackHref={`/track?division=${slug}`}
             whatsapp={waLink(settings.whatsapp, `Hello ${d.name}, I'd like to make an enquiry.`)}
           />
         </div>
@@ -147,7 +146,6 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-card px-4 text-[15px] text-fg no-underline shadow-sm transition-shadow hover:shadow-md"
                 >
                   {p}
-                  <Icon name="arrow" size={14} className="text-link" />
                 </Link>
               </li>
             ))}
