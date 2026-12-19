@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
-import { fromLines, bankFooter, itemRows, docDate, receiptDoc } from "@/lib/doc-parts";
+import { fromLines, paymentLines, contactLines, itemRows, docDate, receiptDoc } from "@/lib/doc-parts";
 import { fmtDate, naira } from "@/lib/format";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
@@ -58,6 +58,7 @@ export default async function InvoiceAdmin({ params, searchParams }) {
           division={inv.division}
           title="Invoice"
           number={inv.number}
+          date={fmtDate(inv.createdMs).split(",")[0]}
           from={fromLines(settings)}
           to={{
             lines: [inv.customer?.name, inv.customer?.organisation, inv.customer?.phone, inv.customerEmail].filter(
@@ -73,7 +74,9 @@ export default async function InvoiceAdmin({ params, searchParams }) {
           rows={itemRows(inv.items)}
           totals={totals}
           notes={inv.notes}
-          footer={bankFooter(settings)}
+          payment={paymentLines(settings, inv.division, inv.number)}
+          contact={contactLines(settings)}
+          terms="Please use the invoice number as your payment reference. Work starts once the deposit or full payment is received."
         />
       )}
       <div className="mx-auto grid max-w-3xl gap-4 print:hidden sm:grid-cols-2">

@@ -1,7 +1,7 @@
 import { db, snap } from "@/lib/firebase-admin";
 import { customerAuth, loadRequestByRef } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
-import { fromLines, itemRows, docDate } from "@/lib/doc-parts";
+import { fromLines, paymentLines, contactLines, itemRows, docDate } from "@/lib/doc-parts";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import { Block } from "@/components/site/parts";
@@ -61,8 +61,10 @@ export default async function QuoteDoc({ params, searchParams }) {
         rows={itemRows(q.items)}
         totals={[["Total", q.total, true]]}
         notes={q.notes}
-        footerLabel="Terms"
-        footer="This quotation is an offer and not an invoice. An invoice is issued once the quote is accepted."
+        date={q.createdAt ? docDate(new Date(q.createdAt + 3600000).toISOString().slice(0, 10)) : undefined}
+        contact={contactLines(s)}
+        payment={paymentLines(s, r.division)}
+        terms="This quotation is an offer, not an invoice. Once you accept it, we send an invoice to pay before work starts."
       />
     </Block>
   );

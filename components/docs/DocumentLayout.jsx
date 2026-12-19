@@ -10,17 +10,18 @@ const NAMES = {
   aid: "Zulhaco Aid",
 };
 
-/** Each kind of document has its own colour, icon and badge so it can be told apart at a glance, even from across a
- *  room: the colour band, the big title and (for receipts) a PAID stamp. Keys are matched from the title. */
+/** Each kind of document is told apart at a glance by the block behind its big title, built only from the brand
+ *  colours: a quotation is outlined, an invoice is solid in the division colour, a receipt is solid green with a PAID
+ *  stamp, a payslip uses the division's accent, and internal papers (statements, books, reports) a soft fill. */
 export const DOC_TYPES = {
-  quotation: { icon: "M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h5", stamp: null },
-  invoice: { icon: "M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6", stamp: null },
-  receipt: { icon: "M5 12l4 4L19 6", stamp: "PAID" },
-  payslip: { icon: "M3 7h18v10H3z M7 12h.01 M17 12h.01 M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4", stamp: null },
-  statement: { icon: "M4 19V5 M4 19h16 M8 15l3-4 3 2 4-6", stamp: null },
-  books: { icon: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11", stamp: null },
-  report: { icon: "M6 3h9l4 4v14H6z M9 13h7 M9 17h5", stamp: null },
-  credit: { icon: "M5 12h14 M12 5l-7 7 7 7", stamp: "CREDIT" },
+  quotation: { stamp: null },
+  invoice: { stamp: null },
+  receipt: { stamp: "PAID" },
+  payslip: { stamp: null },
+  statement: { stamp: null },
+  books: { stamp: null },
+  report: { stamp: null },
+  credit: { stamp: "CREDIT" },
 };
 const typeOf = (t = "") => {
   const x = t.toLowerCase();
@@ -33,31 +34,23 @@ const typeOf = (t = "") => {
   if (x.includes("report")) return "report";
   return "statement";
 };
-const TAGLINE = "Ethics at Heart, Value in Hand.";
 
-/** The paper every document sits on: logo and the document's own coloured band at the top, the company line and
- *  tagline at the bottom. Everything else on the page (menus, buttons) is hidden when printed or saved as PDF. */
-export function DocSheet({ division, title, number, subtitle, aside, type, children }) {
+/** The paper every document sits on: logo on the left, the big type block on the right, the company line at the
+ *  bottom (or, for customer papers, the Questions / Payment / Terms columns). Menus and buttons never print. */
+export function DocSheet({ division, title, number, subtitle, date, aside, type, foot, children }) {
   const w = worldOf(division),
     k = type || typeOf(title),
     T = DOC_TYPES[k];
   return (
     <article data-doc={w} data-type={k} className="doc mx-auto w-full max-w-3xl">
       <header className="doc-head">
-        <div className="doc-brand">
-          <img src={`/brand/logo-${w}.svg`} alt={NAMES[w]} className="h-11 w-auto sm:h-14" />
-          <span className="doc-tagline">{TAGLINE}</span>
-        </div>
-        <div className="doc-banner">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="doc-banner-icon">
-            <path d={T.icon} />
-          </svg>
-          <div>
-            <p className="doc-title">{title}</p>
-            {number && <p className="doc-number">{number}</p>}
-            {subtitle && <p className="doc-sub">{subtitle}</p>}
-            {aside}
-          </div>
+        <img src={`/brand/logo-${w}.svg`} alt={NAMES[w]} className="doc-logo" />
+        <div className="doc-titlebox">
+          <p className="doc-title">{title}</p>
+          {number && <p className="doc-number">{number}</p>}
+          {date && <p className="doc-date">{date}</p>}
+          {subtitle && <p className="doc-sub">{subtitle}</p>}
+          {aside}
         </div>
       </header>
       {T.stamp && (
@@ -67,15 +60,45 @@ export function DocSheet({ division, title, number, subtitle, aside, type, child
       )}
       <div className="doc-body space-y-5">{children}</div>
       <footer className="doc-foot">
+        {foot?.length ? (
+          <div className="doc-foot-cols">
+            {foot.map(([label, lines]) => (
+              <div key={label}>
+                <p className="doc-foot-label">{label}</p>
+                {lines.map((l, i) =>
+                  Array.isArray(l) ? (
+                    <p key={i} className="doc-kv">
+                      <span>{l[0]}</span>
+                      <span>{l[1]}</span>
+                    </p>
+                  ) : (
+                    <p key={i}>{l}</p>
+                  )
+                )}
+              </div>
+            ))}
+          </div>
+        ) : null}
         <p className="doc-foot-line">
-          <span>{NAMES[w] === NAMES.group ? "Zulhaco Horizon Ltd" : `${NAMES[w]} · Zulhaco Horizon Ltd`}</span>
-          <span>Kaduna, Nigeria</span>
+          <span>{w === "group" ? "Zulhaco Horizon Ltd" : `${NAMES[w]} · Zulhaco Horizon Ltd`}</span>
+          <span>RC 7960361 · Kaduna, Nigeria</span>
         </p>
-        <p className="doc-foot-band">{TAGLINE}</p>
       </footer>
     </article>
   );
 }
+
+/** A plain block with a small coloured label (From, To, Notes). */
+export const DocParty = ({ label, lines, className = "" }) => (
+  <section className={`doc-party ${className}`}>
+    <p className="doc-label">{label}</p>
+    {lines.map((l, i) => (
+      <p key={i} className={i === 0 ? "doc-party-name" : "doc-soft"}>
+        {l}
+      </p>
+    ))}
+  </section>
+);
 
 /** An outlined card with a small label. */
 export const DocCard = ({ label, className = "", children }) => (
@@ -133,11 +156,13 @@ export const DocTotals = ({ totals }) => (
   </div>
 );
 
-/** A business document: invoice, quote, receipt or payslip. */
+/** A business document: invoice, quote, receipt or payslip. `payment` is a list of [label, value] bank lines and
+ *  `terms` a short paragraph; both go in the footer columns with the contact details. */
 export default function DocumentLayout({
   division,
   title,
   number,
+  date,
   meta = [],
   from,
   to,
@@ -145,28 +170,23 @@ export default function DocumentLayout({
   rows = [],
   totals = [],
   notes,
-  footer,
-  footerLabel = "Payment details",
+  terms,
+  payment,
+  contact,
+  thanks = "Thank you for your business",
   type,
   children,
 }) {
+  const foot = [
+    ...(contact?.length ? [["Questions?", contact]] : []),
+    ...(payment?.length ? [["Payment details", payment]] : []),
+    ...(terms ? [["Terms and notes", [terms]]] : []),
+  ];
   return (
-    <DocSheet division={division} title={title} number={number} type={type}>
-      <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">
-        <DocCard label="From">
-          {from.map((l, i) => (
-            <p key={i} className={i === 0 ? "font-semibold" : "doc-soft"}>
-              {l}
-            </p>
-          ))}
-        </DocCard>
-        <DocCard label={to.label || "Billed to"}>
-          {to.lines.map((l, i) => (
-            <p key={i} className={i === 0 ? "font-semibold" : "doc-soft"}>
-              {l}
-            </p>
-          ))}
-        </DocCard>
+    <DocSheet division={division} title={title} number={number} date={date} type={type} foot={foot}>
+      <div className="doc-parties">
+        <DocParty label="From" lines={from} />
+        <DocParty label={to.label || "Billed to"} lines={to.lines} />
       </div>
       {meta.length > 0 && (
         <dl className="doc-meta">
@@ -179,19 +199,21 @@ export default function DocumentLayout({
         </dl>
       )}
       {rows.length > 0 && <DocTable columns={columns} rows={rows} />}
-      {totals.length > 0 && <DocTotals totals={totals} />}
+      {(totals.length > 0 || notes) && (
+        <div className="doc-after">
+          <div className="doc-notes">
+            {notes && (
+              <>
+                <p className="doc-label">Note</p>
+                <p className="whitespace-pre-wrap">{notes}</p>
+              </>
+            )}
+          </div>
+          {totals.length > 0 && <DocTotals totals={totals} />}
+        </div>
+      )}
       {children}
-      {notes && (
-        <DocCard label="Notes">
-          <p className="whitespace-pre-wrap">{notes}</p>
-        </DocCard>
-      )}
-      {footer && (
-        <section className="doc-note">
-          <p className="doc-label">{footerLabel}</p>
-          <p className="whitespace-pre-wrap">{footer}</p>
-        </section>
-      )}
+      {thanks && <p className="doc-thanks">{thanks}</p>}
     </DocSheet>
   );
 }

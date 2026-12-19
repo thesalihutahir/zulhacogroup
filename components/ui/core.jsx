@@ -156,7 +156,7 @@ export function DataTable({ columns, rows, rowKey = "id", empty, onRowHref }) {
   const cell = (c, r) => (c.render ? c.render(r) : (r[c.key] ?? "–"));
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-card bg-card shadow-sm sm:block">
+      <div className="hidden overflow-x-auto sm:block">
         <table className="table">
           <thead>
             <tr>
@@ -169,7 +169,7 @@ export function DataTable({ columns, rows, rowKey = "id", empty, onRowHref }) {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r[rowKey]} className="transition hover:bg-panel/60">
+              <tr key={r[rowKey]}>
                 {columns.map((c) => (
                   <td key={c.key} className={c.className}>
                     {cell(c, r)}

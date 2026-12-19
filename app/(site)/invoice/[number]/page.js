@@ -3,7 +3,7 @@ import { customerAuth, loadRequest } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { fromMinor } from "@/lib/core/ledger.js";
-import { fromLines, bankFooter, itemRows, docDate, receiptDoc } from "@/lib/doc-parts";
+import { fromLines, paymentLines, contactLines, itemRows, docDate, receiptDoc } from "@/lib/doc-parts";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import PayInvoiceButton from "@/components/docs/PayInvoiceButton";
@@ -88,6 +88,7 @@ export default async function InvoicePage({ params, searchParams }) {
           division={inv.division || r.division}
           title="Invoice"
           number={inv.number}
+          date={docDate(new Date(inv.createdMs + 3600000).toISOString().slice(0, 10))}
           from={fromLines(settings)}
           to={{
             lines: [inv.customer?.name, inv.customer?.organisation, inv.customer?.phone, inv.customerEmail].filter(
@@ -103,7 +104,9 @@ export default async function InvoicePage({ params, searchParams }) {
           rows={itemRows(inv.items)}
           totals={totals}
           notes={inv.notes}
-          footer={bankFooter(settings)}
+          payment={paymentLines(settings, inv.division || r.division, inv.number)}
+          contact={contactLines(settings)}
+          terms="Please use the invoice number as your payment reference. Work starts once the deposit or full payment is received."
         />
       )}
     </div>

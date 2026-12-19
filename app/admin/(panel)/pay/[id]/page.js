@@ -4,7 +4,7 @@ import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
-import { fromLines } from "@/lib/doc-parts";
+import { fromLines, contactLines } from "@/lib/doc-parts";
 import { fmtDate, naira } from "@/lib/format";
 import DocumentLayout, { DocTable, DocTotals } from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
@@ -59,6 +59,9 @@ export default async function Payslip({ params }) {
         columns={["Earnings", "Amount"]}
         rows={earnings.map(([l, v]) => [l, naira(v)])}
         totals={[["Gross pay", k(c.gross), true]]}
+        contact={contactLines(settings)}
+        terms="Keep this payslip for your records. Speak to Finance if anything looks wrong."
+        thanks={null}
       >
         <DocTable columns={["Deductions", "Amount"]} rows={c.deductions.map((x) => [x.label, naira(k(x.amount))])} />
         <DocTotals totals={[["Net pay", k(c.net), true]]} />

@@ -3,6 +3,7 @@ import { customerAuth, loadRequest } from "@/lib/api";
 import { getSession } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
+import { banksFor } from "@/lib/doc-parts";
 import { paystackOn } from "@/lib/paystack";
 import { savedCards } from "@/lib/payments";
 import { WorldMark } from "@/components/theme/WorldSync";
@@ -66,7 +67,7 @@ export default async function PayInvoice({ params, searchParams }) {
               methods={methods}
               cards={cards}
               canSaveCard={signedIn}
-              manualBanks={settings.bankDetails || []}
+              manualBanks={banksFor(settings, inv.division)}
               doneHref={back}
               doneLabel="Back to invoice"
             />
