@@ -24,7 +24,7 @@ export default async function JobLabel({ params }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 print:hidden">
         <p className="text-sm text-muted">Print on a 100 × 150 mm label, or on A4 and cut it out.</p>
-        <PrintButton label="Print label" />
+        <PrintButton label="Print label" download={false} />
       </div>
       <div className="doc job-label" data-doc={w} data-type="label">
         <div className="job-label-brand">

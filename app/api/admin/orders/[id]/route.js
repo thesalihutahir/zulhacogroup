@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pushToCustomer } from "@/lib/push";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/api";
 import { ORDER_STATUS } from "@/lib/constants";
@@ -76,6 +77,13 @@ async function handlePOST(req, { params }) {
         ),
       });
     }
+    if (b.notify !== false)
+      await pushToCustomer(o.customerEmail, {
+        title: `${o.ref}: ${ORDER_STATUS[b.status]}`,
+        body: b.status === "ready" ? "Your job is ready. Open your account to see your collection code." : b.note || "",
+        href: `/account/jobs/${encodeURIComponent(o.ref)}`,
+        sound: b.status === "ready" ? "success" : "notify",
+      });
     await audit(g.staff, "order.status", { id, ref: o.ref }, { from: o.status, to: b.status });
     return json({ ok: true });
   }

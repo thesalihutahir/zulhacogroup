@@ -42,6 +42,7 @@ export default async function Payslip({ params }) {
       <DocumentLayout
         division={p.division}
         title="Payslip"
+        file={`Payslip_${p.name}_${p.label}`}
         subtitle={p.label}
         panel={[
           ["Pay date", p.paidAt ? fmtDate(p.paidAt).split(",")[0] : "Pending"],

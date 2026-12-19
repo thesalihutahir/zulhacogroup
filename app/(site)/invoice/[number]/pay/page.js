@@ -11,6 +11,7 @@ import Checkout from "@/components/pay/Checkout";
 import { Block } from "@/components/site/parts";
 import { Button, Icon } from "@/components/ui/core";
 import PhoneQr from "@/components/site/PhoneQr";
+import PayChoice from "@/components/pay/PayChoice";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pay invoice", robots: { index: false, follow: false } };
@@ -32,6 +33,10 @@ export default async function PayInvoice({ params, searchParams }) {
         </div>
       </Block>
     );
+  const order =
+    inv.orderId && inv.kind === "deposit" ? (await db().collection("orders").doc(inv.orderId).get()).data() : null;
+  const canChoose =
+    !!order && inv.status === "issued" && !(inv.paid > 0) && !(inv.credited > 0) && Number(order.total) > inv.total;
   const out = outstandingMinor(inv),
     settings = await getSettings();
   const methods = { transfer: true, ussd: true, card: true, ...(settings.payments?.methods || {}) };
@@ -62,16 +67,28 @@ export default async function PayInvoice({ params, searchParams }) {
               Online payment is not switched on yet. Please use the bank details on your invoice.
             </p>
           ) : (
-            <Checkout
-              payable={{ kind: "invoice", number: inv.number, k }}
-              amountKobo={out}
-              methods={methods}
-              cards={cards}
-              canSaveCard={signedIn}
-              manualBanks={banksFor(settings, inv.division)}
-              doneHref={back}
-              doneLabel="Back to invoice"
-            />
+            <>
+              {canChoose && (
+                <PayChoice
+                  number={inv.number}
+                  jobRef={r.ref}
+                  k={k}
+                  deposit={naira(out)}
+                  full={naira(Math.round(Number(order.total) * 100))}
+                  depositLabel={inv.items?.[0]?.description?.replace(/ for .*/, "") || "Deposit"}
+                />
+              )}
+              <Checkout
+                payable={{ kind: "invoice", number: inv.number, k }}
+                amountKobo={out}
+                methods={methods}
+                cards={cards}
+                canSaveCard={signedIn}
+                manualBanks={banksFor(settings, inv.division)}
+                doneHref={back}
+                doneLabel="Back to invoice"
+              />
+            </>
           )}
         </div>
         <aside className="h-fit rounded-2xl bg-panel/60 p-5 text-sm lg:sticky lg:top-24">

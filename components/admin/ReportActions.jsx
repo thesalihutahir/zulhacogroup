@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/core";
 import { Field, Textarea } from "@/components/ui/forms";
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "./useAct";
+import PrintButton from "@/components/docs/PrintButton";
 
 export default function ReportActions({
   division,
@@ -76,9 +77,7 @@ export default function ReportActions({
           )}
         </div>
       )}
-      <Button variant="outline" size="sm" icon="file" onClick={() => window.print()}>
-        Print or save as PDF
-      </Button>
+      <PrintButton />
     </div>
   );
 }

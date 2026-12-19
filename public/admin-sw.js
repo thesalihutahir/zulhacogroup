@@ -3,7 +3,8 @@
 //  - admin pages load fresh when online and fall back to their last saved copy when not;
 //  - actions taken offline are kept by the page's outbox (IndexedDB) and sent on reconnect.
 // Saved pages are this signed-in person's data: they are wiped on sign-out and never shared between accounts.
-const V = "zga-v1";
+importScripts("/push-handlers.js");
+const V = "zga-v2";
 const SHELL = `${V}-shell`, PAGES = `${V}-pages`;
 const OFFLINE = "/admin-offline.html";
 const NET_TIMEOUT = 6000;

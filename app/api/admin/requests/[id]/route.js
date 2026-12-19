@@ -1,4 +1,5 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
+import { pushToCustomer } from "@/lib/push";
 import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/api";
 import { REQUEST_STATUS } from "@/lib/constants";
 import { sendEmail, wrap, button } from "@/lib/email";
@@ -94,6 +95,12 @@ async function handlePOST(req, { params }) {
           "New message from Zulhaco",
           `<p>${esc(body).replace(/\n/g, "<br>")}</p>${button(trackUrl(r), "View and reply")}`
         ),
+      });
+      await pushToCustomer(r.customerEmail, {
+        title: `New message about ${r.ref}`,
+        body,
+        href: `/account/jobs/${encodeURIComponent(r.ref)}`,
+        sound: "message",
       });
     }
     await audit(staff, toCustomer ? "request.message" : "request.note", { id, ref: r.ref });

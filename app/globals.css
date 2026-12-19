@@ -317,6 +317,25 @@
   bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom));
 }
 
+/* The document sizes itself to the space it has (a container), not to the screen: on a phone it re-flows, in a
+   print or PDF (always wider than 640px) it takes the full A4 layout, and so does the copy made for Download. */
+.doc-wrap {
+  container: doc / inline-size;
+}
+/* Download: the copy laid out at A4 width (718px = 210mm less 10mm margins), matching the print. */
+.doc-export {
+  position: fixed;
+  left: -12000px;
+  top: 0;
+  width: 718px;
+  background: #fff;
+}
+.doc-export .doc {
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 10.5pt;
+}
 /* Documents. Layout from the user's final sample: a coloured side panel with a QR code, the logo and a big title,
    a white box of key numbers, the table (Profit and Loss look), totals, then contacts. Colours are only the brand's
    (app/tokens.css, light theme): --deep / --accent / --soft / --tint per division, the system's success green and
@@ -449,7 +468,7 @@
   padding-top: 20px;
 }
 /* On a phone screen the page itself is already open, so the code is left out (it still prints). */
-@media screen and (max-width: 639px) {
+@container doc (max-width: 639px) {
   .doc-qr,
   .doc-qronly,
   .doc-qrcap {
@@ -751,7 +770,7 @@
 }
 /* Phone screens: the same document, re-flowed to fit. Title first, the details panel in two columns, tables as
    stacked rows (no sideways scrolling). Screen only, so a PDF saved on a phone still comes out as A4. */
-@media screen and (max-width: 639px) {
+@container doc (max-width: 639px) {
   .doc {
     font-size: 13px;
     border-radius: 16px;
@@ -882,7 +901,7 @@
   }
 }
 /* The full A4 layout: wide screens, and every print or PDF, even one made on a phone. */
-@media print, screen and (min-width: 640px) {
+@container doc (min-width: 640px) {
   .doc-top {
     grid-template-columns: 250px minmax(0, 1fr);
     gap: 34px;

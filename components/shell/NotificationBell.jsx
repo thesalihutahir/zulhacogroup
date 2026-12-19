@@ -1,9 +1,10 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/api-client";
 import { Icon } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
+import { play, unlockSound } from "@/lib/sound";
 
 const ago = (ms) => {
   const m = Math.round((Date.now() - ms) / 60000);
@@ -20,6 +21,7 @@ const ICON = { request: "list", approval: "check", task: "task", leave: "calenda
 /** Unread count and list, polled once for the whole admin shell (not once per bell). */
 export function useInbox() {
   const [data, setData] = useState({ items: [], unread: 0 });
+  const last = useRef(null);
   const load = useCallback(async () => {
     try {
       const r = await fetch("/api/admin/inbox", { cache: "no-store" });
@@ -31,11 +33,15 @@ export function useInbox() {
       const r = await fetch("/api/admin/inbox?count=1", { cache: "no-store" });
       if (r.ok) {
         const j = await r.json();
+        // A new notification arrived since the last check (not on the first load).
+        if (last.current !== null && j.unread > last.current) play("notify", { voice: "admin" });
+        last.current = j.unread;
         setData((d) => ({ ...d, unread: j.unread }));
       }
     } catch {}
   }, []);
   useEffect(() => {
+    unlockSound();
     check();
     const t = setInterval(() => {
       if (document.visibilityState === "visible") check();

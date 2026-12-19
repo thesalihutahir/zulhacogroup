@@ -51,7 +51,29 @@ const Glyph = ({ d }) => (
 /** The paper every document sits on. Top: the side panel (QR code, dates, who it is for) and, beside it, the logo,
  *  the big title, a white box with two key numbers and a short block such as payment details. Bottom: a thank-you
  *  line with terms, and the contact details. Menus and buttons never print. */
+/** The reference in a file name: the document's own number, else its "… no." box, else the period in the subtitle. */
+const refFor = (number, boxes, title, subtitle) => {
+  if (number) return number;
+  const first = String(title).toLowerCase().split(" ")[0];
+  const refs = boxes.filter(([k]) => /\bno\.|number/i.test(k));
+  const box = refs.find(([k]) => String(k).toLowerCase().startsWith(first)) || refs[0];
+  return box ? box[1] : String(subtitle || "").split("·")[0];
+};
+/** A clear file name for Download, such as "Zulhaco-Prints_Invoice_INV-2026-0001.pdf". */
+const fileName = (given, parts) =>
+  `${(given ? [given] : parts)
+    .filter(Boolean)
+    .map((p) =>
+      String(p)
+        .trim()
+        .replace(/[^A-Za-z0-9.-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+    )
+    .filter(Boolean)
+    .join("_")}.pdf`;
+
 export async function DocSheet({
+  file,
   division,
   title,
   type,
@@ -78,125 +100,132 @@ export async function DocSheet({
     address: "A05 Clara Street, Rafin Guza, Kaduna",
   };
   return (
-    <article data-doc={w} data-type={k} className="doc mx-auto w-full max-w-3xl">
-      <div className="doc-top">
-        <aside className="doc-panelcol">
-          {svg && (
-            <div className="doc-qr" role="img" aria-label={qr.caption || "QR code"}>
-              <span dangerouslySetInnerHTML={{ __html: svg }} />
-            </div>
-          )}
-          <div className={`doc-panel ${svg ? "" : "no-qr"}`}>
-            {number && (
-              <div>
-                <p className="doc-k">Number</p>
-                <p>{number}</p>
+    <div className="doc-wrap">
+      <article
+        data-doc={w}
+        data-type={k}
+        data-file={fileName(file, [NAMES[w], title, refFor(number, boxes, title, subtitle)])}
+        className="doc mx-auto w-full max-w-3xl"
+      >
+        <div className="doc-top">
+          <aside className="doc-panelcol">
+            {svg && (
+              <div className="doc-qr" role="img" aria-label={qr.caption || "QR code"}>
+                <span dangerouslySetInnerHTML={{ __html: svg }} />
               </div>
             )}
-            {panel.map(([a, b]) => (
-              <div key={a}>
-                <p className="doc-k">{a}</p>
-                <p>{b}</p>
-              </div>
-            ))}
-            {to?.lines?.length > 0 && (
-              <>
-                <span className="doc-rule" />
-                <div className="doc-to">
-                  <p className="doc-k">{to.label || "To"}</p>
-                  {to.lines.filter(Boolean).map((l, i) => (
-                    <p key={i}>{l}</p>
-                  ))}
+            <div className={`doc-panel ${svg ? "" : "no-qr"}`}>
+              {number && (
+                <div>
+                  <p className="doc-k">Number</p>
+                  <p>{number}</p>
                 </div>
-              </>
-            )}
-            {qr?.caption && (
-              <p className={`doc-qrnote${qr.code ? "" : " doc-qronly"}`}>
-                <span className="doc-qrcap">{qr.caption}</span>
-                {qr.code && <span className="doc-code">{qr.code}</span>}
-              </p>
-            )}
-          </div>
-        </aside>
-        <div className="doc-headcol">
-          <div className="doc-brand">
-            <img src={`/brand/logo-${w}.svg`} alt="" className="doc-logo" />
-            <div>
-              <p className="doc-brandname">{NAMES[w]}</p>
-              <p className="doc-soft">
-                {site.company.legal} · {site.company.rc}
-              </p>
-            </div>
-          </div>
-          <div>
-            <h2 className={`doc-title ${len <= 7 ? "" : len <= 9 ? "mid" : "long"}`}>{title}</h2>
-            {subtitle && <p className="doc-sub">{subtitle}</p>}
-          </div>
-          {boxes.length > 0 && (
-            <dl className="doc-boxes">
-              {boxes.map(([a, b]) => (
+              )}
+              {panel.map(([a, b]) => (
                 <div key={a}>
-                  <dt>{a}</dt>
-                  <dd>{b}</dd>
+                  <p className="doc-k">{a}</p>
+                  <p>{b}</p>
                 </div>
               ))}
-            </dl>
-          )}
-          {side?.lines?.length > 0 && (
-            <div className="doc-side">
+              {to?.lines?.length > 0 && (
+                <>
+                  <span className="doc-rule" />
+                  <div className="doc-to">
+                    <p className="doc-k">{to.label || "To"}</p>
+                    {to.lines.filter(Boolean).map((l, i) => (
+                      <p key={i}>{l}</p>
+                    ))}
+                  </div>
+                </>
+              )}
+              {qr?.caption && (
+                <p className={`doc-qrnote${qr.code ? "" : " doc-qronly"}`}>
+                  <span className="doc-qrcap">{qr.caption}</span>
+                  {qr.code && <span className="doc-code">{qr.code}</span>}
+                </p>
+              )}
+            </div>
+          </aside>
+          <div className="doc-headcol">
+            <div className="doc-brand">
+              <img src={`/brand/logo-${w}.svg`} alt="" className="doc-logo" />
               <div>
-                <p className="doc-strong doc-ink">{side.label}</p>
-                <span className="doc-rule ink" />
-              </div>
-              <div>
-                {side.lines.map((l, i) =>
-                  Array.isArray(l) ? (
-                    <p key={i} className="doc-kv">
-                      <span>{l[0]}</span>
-                      <span>{l[1]}</span>
-                    </p>
-                  ) : (
-                    <p key={i} className={i === 0 ? "doc-strong" : ""}>
-                      {l}
-                    </p>
-                  )
-                )}
+                <p className="doc-brandname">{NAMES[w]}</p>
+                <p className="doc-soft">
+                  {site.company.legal} · {site.company.rc}
+                </p>
               </div>
             </div>
-          )}
+            <div>
+              <h2 className={`doc-title ${len <= 7 ? "" : len <= 9 ? "mid" : "long"}`}>{title}</h2>
+              {subtitle && <p className="doc-sub">{subtitle}</p>}
+            </div>
+            {boxes.length > 0 && (
+              <dl className="doc-boxes">
+                {boxes.map(([a, b]) => (
+                  <div key={a}>
+                    <dt>{a}</dt>
+                    <dd>{b}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {side?.lines?.length > 0 && (
+              <div className="doc-side">
+                <div>
+                  <p className="doc-strong doc-ink">{side.label}</p>
+                  <span className="doc-rule ink" />
+                </div>
+                <div>
+                  {side.lines.map((l, i) =>
+                    Array.isArray(l) ? (
+                      <p key={i} className="doc-kv">
+                        <span>{l[0]}</span>
+                        <span>{l[1]}</span>
+                      </p>
+                    ) : (
+                      <p key={i} className={i === 0 ? "doc-strong" : ""}>
+                        {l}
+                      </p>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-      {T.stamp && (
-        <p className="doc-stamp" aria-hidden="true">
-          {T.stamp}
-        </p>
-      )}
-      <div className="doc-body space-y-5">{children}</div>
-      <footer className="doc-foot">
-        <div>
-          {thanks && <p className="doc-thanks">{thanks}</p>}
-          {terms && <p className="doc-soft">{terms}</p>}
-        </div>
-        <div className="doc-contact">
-          <p>
-            <Glyph d={ICONS.mail} />
-            {c.email}
+        {T.stamp && (
+          <p className="doc-stamp" aria-hidden="true">
+            {T.stamp}
           </p>
-          <p>
-            <Glyph d={ICONS.phone} />
-            {(c.phones || []).join(" · ")}
+        )}
+        <div className="doc-body space-y-5">{children}</div>
+        <footer className="doc-foot">
+          <div>
+            {thanks && <p className="doc-thanks">{thanks}</p>}
+            {terms && <p className="doc-soft">{terms}</p>}
+          </div>
+          <div className="doc-contact">
+            <p>
+              <Glyph d={ICONS.mail} />
+              {c.email}
+            </p>
+            <p>
+              <Glyph d={ICONS.phone} />
+              {(c.phones || []).join(" · ")}
+            </p>
+            <p>
+              <Glyph d={ICONS.pin} />
+              {c.address}
+            </p>
+          </div>
+          <p className="doc-foot-line">
+            {w === "group" ? site.company.legal : `${NAMES[w]} is a division of ${site.company.legal}`} ·{" "}
+            {site.company.rc}
           </p>
-          <p>
-            <Glyph d={ICONS.pin} />
-            {c.address}
-          </p>
-        </div>
-        <p className="doc-foot-line">
-          {w === "group" ? site.company.legal : `${NAMES[w]} is a division of ${site.company.legal}`} ·{" "}
-          {site.company.rc}
-        </p>
-      </footer>
-    </article>
+        </footer>
+      </article>
+    </div>
   );
 }
 

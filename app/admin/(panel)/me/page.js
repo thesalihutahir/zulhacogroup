@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/session";
 import { roleLabel } from "@/lib/core/roles.js";
 import { fmtISO } from "@/lib/format";
 import MyProfile from "@/components/admin/people/MyProfile";
+import AlertSettings from "@/components/AlertSettings";
 import { photoOf } from "@/lib/core/avatar.js";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function Me() {
         }}
         managerName={managerName}
       />
+      <AlertSettings admin />
     </div>
   );
 }

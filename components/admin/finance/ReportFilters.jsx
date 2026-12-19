@@ -23,7 +23,7 @@ export default function ReportFilters({ view, from, to, division, months, divisi
       />
       <Select value={from} onChange={(v) => go({ from: v })} ariaLabel="From month" options={mo} />
       <Select value={to} onChange={(v) => go({ to: v })} ariaLabel="To month" options={mo} />
-      <PrintButton label="Print" />
+      <PrintButton />
     </div>
   );
 }

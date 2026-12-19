@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pushToCustomer } from "@/lib/push";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, trackUrl, siteUrl, loadRequest, trackKeyFor } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
@@ -95,6 +96,11 @@ async function handlePOST(req) {
           `<p>Amount due: <strong>${naira(inv.total)}</strong><br>Due by ${esc(due)}.</p>${button(`${siteUrl()}/invoice/${inv.number}?k=${trackKeyFor(r)}`, "View and pay your invoice")}`
         ),
       });
+    await pushToCustomer(order.customerEmail, {
+      title: `Invoice ${inv.number}`,
+      body: `Amount due: ${naira(inv.total)}. Tap to view and pay.`,
+      href: `/account/jobs/${encodeURIComponent(order.ref)}`,
+    });
     await audit(g.staff, "invoice.issue", { id: inv.id, ref: order.ref }, { total: inv.total, kind: p.data.kind });
     return json({ ok: true, ...inv });
   }

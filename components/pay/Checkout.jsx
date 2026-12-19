@@ -1,4 +1,5 @@
 "use client";
+import { play } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { post } from "@/lib/api-client";
 import { Button, Icon, Spinner } from "@/components/ui/core";
@@ -92,6 +93,7 @@ export default function Checkout({
         );
         if (r.status === "success") {
           setState("paid");
+          play("payment");
           return;
         }
         if (["failed", "abandoned", "reversed", "amount_mismatch", "mismatch"].includes(r.status)) {
@@ -137,8 +139,10 @@ export default function Checkout({
         return;
       }
       if (r.method === "saved") {
-        if (r.status === "success") setState("paid");
-        else watch(r.reference);
+        if (r.status === "success") {
+          setState("paid");
+          play("payment");
+        } else watch(r.reference);
         return;
       }
       setState("showing");

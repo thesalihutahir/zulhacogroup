@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { Icon, Button } from "./core";
 import { Modal } from "./overlay";
 import { Field } from "./forms";
+import { play } from "@/lib/sound";
 
 const Ctx = createContext(null);
 export const useToast = () => useContext(Ctx).toast;
@@ -53,6 +54,8 @@ export function FeedbackProvider({ children }) {
   const remove = useCallback((id) => setToasts((p) => p.filter((x) => x.id !== id)), []);
   const push = useCallback((tone, message, o = {}) => {
     const id = ++idRef.current;
+    if (tone === "success" || tone === "error")
+      play(tone, { voice: location.pathname.startsWith("/admin") ? "admin" : "site" });
     setToasts((p) => [
       ...p.slice(-3),
       { id, tone, message, title: o.title, duration: o.duration ?? (tone === "error" ? 7000 : 4000) },
