@@ -59,11 +59,11 @@ export async function POST(req, { params }) {
       .doc(String(b.id))
       .set({ ...data, updatedAt: FieldValue.serverTimestamp(), updatedBy: staff.uid }, { merge: true });
     refreshPublicSite();
-    await audit(staff, "content.update", { type, id: b.id }, { published: data.published });
+    await audit(staff, "content.update", { type, id: b.id, label: data.title || null }, { published: data.published });
     return json({ ok: true, id: b.id, publishedForced: b.data?.published === true && !data.published });
   }
   const ref = await coll.add({ ...data, createdAt: FieldValue.serverTimestamp(), createdBy: staff.uid });
   refreshPublicSite();
-  await audit(staff, "content.create", { type, id: ref.id }, { published: data.published });
+  await audit(staff, "content.create", { type, id: ref.id, label: data.title || null }, { published: data.published });
   return json({ ok: true, id: ref.id, publishedForced: b.data?.published === true && !data.published });
 }

@@ -75,7 +75,7 @@ export async function POST(req) {
       },
       { excludeUid: me.uid }
     );
-    await audit(me, "leave.request", { id: r.id }, { days });
+    await audit(me, "leave.request", { id: r.id, label: t.label }, { days });
     return json({ ok: true });
   }
   const d = await db()
@@ -124,7 +124,7 @@ export async function POST(req) {
       href: "/admin/leave",
       type: "leave",
     });
-    await audit(me, `leave.${to}`, { id: l.id });
+    await audit(me, `leave.${to}`, { id: l.id, label: l.name || l.email || null }, { days: l.days || null });
     return json({ ok: true });
   }
   return bad("Unknown action");

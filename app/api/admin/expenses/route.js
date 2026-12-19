@@ -70,7 +70,7 @@ async function handlePOST(req) {
       },
       { excludeUid: me.uid }
     );
-    await audit(me, "expense.submit", { id: ref.id }, { amount: e.amount });
+    await audit(me, "expense.submit", { id: ref.id, label: e.description }, { amount: e.amount });
     return json({ ok: true, id: ref.id });
   }
 
@@ -100,7 +100,7 @@ async function handlePOST(req) {
       href: "/admin/finance/expenses",
       type: "money",
     });
-    await audit(me, `expense.${to}`, { id: x.id }, { amount: x.amount });
+    await audit(me, `expense.${to}`, { id: x.id, label: x.description }, { amount: x.amount });
     return json({ ok: true });
   }
   if (b.action === "paid") {
@@ -136,7 +136,7 @@ async function handlePOST(req) {
     } catch (e) {
       return bad(e.message);
     }
-    await audit(me, "expense.paid", { id: x.id }, { amount: x.amount });
+    await audit(me, "expense.paid", { id: x.id, label: x.description }, { amount: x.amount });
     return json({ ok: true });
   }
   if (b.action === "delete") {

@@ -61,6 +61,11 @@ export async function POST(req) {
     { merge: true }
   );
   forget("roles");
-  await audit(me, ex.exists ? "role.update" : "role.create", { id }, { capabilities: caps.length });
+  await audit(
+    me,
+    ex.exists ? "role.update" : "role.create",
+    { id, label: r.name || id },
+    { capabilities: caps.length }
+  );
   return json({ ok: true, id });
 }

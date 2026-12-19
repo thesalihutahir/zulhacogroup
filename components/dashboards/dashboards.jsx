@@ -8,6 +8,7 @@ import { statusTone } from "@/lib/status";
 import { fmtDate, naira } from "@/lib/format";
 import { businessMinutesBetween } from "@/lib/hours.js";
 import { daysUntil } from "@/lib/core/reminders.js";
+import { describeActivity } from "@/lib/core/activity-text.js";
 import {
   byDay,
   countBy,
@@ -714,10 +715,7 @@ export function SystemDash({ data }) {
           {sys.activity.length ? (
             sys.activity.slice(0, 8).map((a) => (
               <Row key={a.id}>
-                <span className="truncate">
-                  {a.action}
-                  <span className="ml-2 text-muted">{a.actor?.name || a.actor?.email || "system"}</span>
-                </span>
+                <span className="min-w-0">{describeActivity(a)}</span>
                 <span className="shrink-0 text-xs text-muted">{fmtDate(a.at)}</span>
               </Row>
             ))

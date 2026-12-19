@@ -101,7 +101,7 @@ export async function POST(req) {
         if (!(qty >= 0) || (b.type !== "adjust" && qty <= 0) || !["in", "out", "adjust"].includes(b.type))
           return bad("Enter a valid quantity.");
         await move(me, it, b.type, qty, b.reason);
-        await audit(me, "stock.move", { id: it.id }, { type: b.type, qty });
+        await audit(me, "stock.move", { id: it.id, label: it.name }, { type: b.type, qty });
         return json({ ok: true });
       }
       case "stock.delete": {
