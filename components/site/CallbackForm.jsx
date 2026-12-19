@@ -118,7 +118,7 @@ export default function CallbackForm({
           </span>
         }
       />
-      <Button type="submit" loading={busy} icon="arrow" disabled={!s.consent}>
+      <Button type="submit" loading={busy} disabled={!s.consent}>
         Ask for a call back
       </Button>
     </form>

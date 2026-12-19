@@ -27,13 +27,13 @@ export default async function System() {
         <h2 className="mb-3 !text-[1.0625rem] !font-semibold">Configuration</h2>
         <ul className="divide-y divide-line">
           {cfg.map((c) => (
-            <li key={c.id} className="flex items-center gap-3 py-3">
+            <li key={c.id} className="flex items-center gap-3 py-3 [&>*:last-child]:shrink-0">
               <Icon
                 name={c.ok ? "success" : c.need ? "error" : "info"}
                 size={20}
                 className={c.ok ? "text-success-fg" : c.need ? "text-danger-fg" : "text-muted"}
               />
-              <span className="flex-1">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {c.label}
                 {c.note && <span className="ml-2 text-sm text-muted">{c.note}</span>}
               </span>

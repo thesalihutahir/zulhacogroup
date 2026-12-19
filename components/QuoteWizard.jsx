@@ -588,12 +588,12 @@ export default function QuoteWizard({
             </Button>
           )}
           {step < STEPS.length - 1 ? (
-            <Button onClick={goNext} icon="arrow" block className="sm:ml-auto sm:w-auto">
+            <Button onClick={goNext} block className="sm:ml-auto sm:w-auto">
               Continue
             </Button>
           ) : (
             account && (
-              <Button onClick={submit} loading={busy} icon="arrow" block className="sm:ml-auto sm:w-auto">
+              <Button onClick={submit} loading={busy} block className="sm:ml-auto sm:w-auto">
                 Send request
               </Button>
             )

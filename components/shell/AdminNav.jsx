@@ -281,7 +281,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
         </div>
       </Modal>
       <main className="px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:pt-7">
-        <div className="mx-auto w-full max-w-[1200px]">
+        <div className="mx-auto w-full min-w-0 max-w-[1200px] [overflow-x:clip]">
           {!path.startsWith("/admin/hub/") && <HubChips items={hubItems} path={path} />}
           {children}
         </div>

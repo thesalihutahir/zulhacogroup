@@ -121,7 +121,6 @@ export default function NewRequestForm({ divisions, services, lead = null }) {
       </Field>
       <Button
         loading={busy}
-        icon="arrow"
         onClick={save}
         disabled={s.name.trim().length < 2 || s.phone.replace(/\D/g, "").length < 7 || s.notes.trim().length < 2}
       >

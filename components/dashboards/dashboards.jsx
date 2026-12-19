@@ -8,7 +8,8 @@ import { statusTone } from "@/lib/status";
 import { fmtDate, naira } from "@/lib/format";
 import { businessMinutesBetween } from "@/lib/hours.js";
 import { daysUntil } from "@/lib/core/reminders.js";
-import { describeActivity } from "@/lib/core/activity-text.js";
+import { activityRow } from "@/lib/core/activity-text.js";
+import ActivityList from "@/components/admin/ActivityList";
 import {
   byDay,
   countBy,
@@ -717,17 +718,15 @@ export function SystemDash({ data, menu, figures }) {
           </Row>
           <p className="mt-3 text-sm text-muted">Change switches under Settings.</p>
         </Panel>
-        <Panel title="Recent activity">
-          {sys.activity.length ? (
-            sys.activity.slice(0, 8).map((a) => (
-              <Row key={a.id}>
-                <span className="min-w-0">{describeActivity(a)}</span>
-                <span className="shrink-0 text-xs text-muted">{fmtDate(a.at)}</span>
-              </Row>
-            ))
-          ) : (
-            <p className="text-sm text-muted">No activity yet.</p>
-          )}
+        <Panel
+          title="Recent activity"
+          action={
+            <a href="/admin/activity" className="text-sm text-link">
+              All
+            </a>
+          }
+        >
+          <ActivityList rows={sys.activity.slice(0, 8).map(activityRow)} />
         </Panel>
       </div>
     </div>

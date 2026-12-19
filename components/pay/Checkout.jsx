@@ -160,11 +160,7 @@ export default function Checkout({
           {naira(amountKobo)} confirmed{recurring ? ", and your monthly gift is set up" : ""}. Paystack emails you a
           receipt.
         </p>
-        {doneHref && (
-          <Button href={doneHref} icon="arrow">
-            {doneLabel || "Done"}
-          </Button>
-        )}
+        {doneHref && <Button href={doneHref}>{doneLabel || "Done"}</Button>}
       </div>
     );
   if (state === "review")

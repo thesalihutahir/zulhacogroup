@@ -83,7 +83,6 @@ export default function RunView({ run, canPrepare, canApprove, canDisburse, requ
         {draft && canPrepare && (
           <>
             <Button
-              icon="arrow"
               disabled={busy}
               onClick={async () => {
                 if (

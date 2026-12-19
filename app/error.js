@@ -15,9 +15,7 @@ export default function Error({ error, reset }) {
           We hit an unexpected problem. Please try again. If it keeps happening, contact us.
         </p>
         <div className="flex flex-col justify-center gap-3 sm:flex-row">
-          <Button onClick={() => reset()} icon="arrow">
-            Try again
-          </Button>
+          <Button onClick={() => reset()}>Try again</Button>
           <Button href="/" variant="outline">
             Go home
           </Button>

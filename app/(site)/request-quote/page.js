@@ -28,9 +28,7 @@ export default async function RequestQuote({ searchParams }) {
           title="Recording a customer's request?"
           lead="Walk-in, phone and WhatsApp requests are recorded in the admin, so they are tracked with the customer's details and your name on them."
         />
-        <Button href={`/admin/requests/new${division ? `?division=${division}` : ""}`} icon="arrow">
-          Record a walk-in request
-        </Button>
+        <Button href={`/admin/requests/new${division ? `?division=${division}` : ""}`}>Record a walk-in request</Button>
       </Block>
     );
 

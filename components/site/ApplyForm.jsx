@@ -189,7 +189,7 @@ export default function ApplyForm({ job }) {
         />
         {errs.consent && <p className="mt-1 text-sm text-danger-fg">{errs.consent}</p>}
       </div>
-      <Button size="lg" icon="arrow" loading={busy} onClick={submit}>
+      <Button size="lg" loading={busy} onClick={submit}>
         Submit application
       </Button>
     </form>

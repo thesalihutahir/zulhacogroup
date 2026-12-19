@@ -244,7 +244,6 @@ export function QuoteEditor({ requestId, quotes, hasOrder, tierLimit = 50000000,
               {q.status === "accepted" && !hasOrder && (
                 <Button
                   size="sm"
-                  icon="arrow"
                   disabled={busy}
                   onClick={async () => {
                     const r = await run(() => post("/api/admin/orders", { quoteId: q.id }), "Order created.");

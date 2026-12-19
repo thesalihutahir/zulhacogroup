@@ -72,7 +72,7 @@ export default async function Contact() {
               </li>
             ))}
           </ul>
-          <Button href="/request-quote" icon="arrow" className="w-full">
+          <Button href="/request-quote" className="w-full">
             Request a quote
           </Button>
           <section aria-label="Company" className="rounded-card bg-card p-5 text-sm shadow-sm">

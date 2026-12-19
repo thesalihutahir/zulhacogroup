@@ -101,7 +101,7 @@ export default async function OrderPage({ params }) {
                   <span className="text-slate">
                     {fmtDate(h.at)} · {h.by}
                   </span>{" "}
-                  {h.to ? `→ ${ORDER_STATUS[h.to] || h.to}` : ""} {h.note}
+                  {h.to ? `Moved to ${ORDER_STATUS[h.to] || h.to}.` : ""} {h.note}
                 </li>
               ))}
             </ul>

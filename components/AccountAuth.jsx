@@ -324,7 +324,7 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
             )}
           </Field>
         )}
-        <Button type="submit" loading={busy} icon="arrow" className="w-full">
+        <Button type="submit" loading={busy} className="w-full">
           {mode === "signup" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}
         </Button>
       </form>

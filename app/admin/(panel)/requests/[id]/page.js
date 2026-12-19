@@ -193,7 +193,7 @@ export default async function RequestPage({ params }) {
                   <span className="text-slate">
                     {fmtDate(h.at)} · {h.by}
                   </span>{" "}
-                  {h.to ? `→ ${REQUEST_STATUS[h.to] || h.to}` : ""} {h.note}
+                  {h.to ? `Moved to ${REQUEST_STATUS[h.to] || h.to}.` : ""} {h.note}
                 </li>
               ))}
             </ul>

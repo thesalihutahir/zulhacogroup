@@ -102,7 +102,7 @@ export default function DonateForm() {
         )}
       </Field>
       <Checkbox checked={s.anonymous} onChange={(v) => setS({ ...s, anonymous: v })} label="Keep my name private" />
-      <Button size="lg" loading={busy} icon="arrow" onClick={go} className="w-full">
+      <Button size="lg" loading={busy} onClick={go} className="w-full">
         {s.monthly ? "Give" : "Donate"} ₦{(Number(s.amount) || 0).toLocaleString()}
         {s.monthly ? " a month" : ""}
       </Button>

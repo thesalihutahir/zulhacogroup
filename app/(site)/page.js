@@ -103,9 +103,6 @@ export default async function Home() {
             >
               <span className="flex items-center justify-between">
                 <WorldLogo world="prints" className="h-10 self-start" label="" />
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-on-band/10 transition-transform group-hover:translate-x-0.5">
-                  <Icon name="arrow" size={20} />
-                </span>
               </span>
               <span>
                 <span className="block text-2xl font-semibold tracking-[-0.02em]">Zulhaco Prints</span>
