@@ -162,6 +162,25 @@ export default async function Books({ searchParams }) {
           </dl>
         </section>
 
+        {b.creditors && (b.creditors.opening || b.creditors.billed || b.creditors.closing) ? (
+          <section>
+            <h3>Creditors (what we owe suppliers)</h3>
+            <dl className="doc-meta">
+              {[
+                ["Owed at the start", b.creditors.opening],
+                ["New bills", b.creditors.billed],
+                ["Paid", b.creditors.paid],
+                ["Owed at the end", b.creditors.closing],
+              ].map(([l, v]) => (
+                <div key={l}>
+                  <dt>{l}</dt>
+                  <dd className="tabular-nums">{k(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null}
+
         {b.payroll.length > 0 && (
           <section>
             <h3>Payroll</h3>

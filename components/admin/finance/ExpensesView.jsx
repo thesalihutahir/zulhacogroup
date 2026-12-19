@@ -296,6 +296,7 @@ export default function ExpensesView({ rows, divisions, me, canApprove, canPay, 
                   options={[
                     { value: "transfer", label: "Bank transfer" },
                     { value: "cash", label: "Cash" },
+                    { value: "petty", label: "Petty cash" },
                     { value: "other", label: "Other" },
                   ]}
                 />

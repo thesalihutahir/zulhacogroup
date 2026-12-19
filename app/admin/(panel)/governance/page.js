@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { todayISO } from "@/lib/core/metrics.js";
 import GovernanceView from "@/components/admin/governance/GovernanceView";
+import { REGISTER_KINDS, mayUseRegister } from "@/lib/core/registers.js";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Governance" };
@@ -10,10 +11,29 @@ export default async function Governance() {
   const staff = await requireStaff();
   const canFilings = can(staff, "governance:filings"),
     canRes = can(staff, "governance:resolutions");
-  if (!canFilings && !canRes) {
+  const kinds = REGISTER_KINDS.filter((k) => mayUseRegister(staff, k, can));
+  if (!canFilings && !canRes && !kinds.length) {
     const { redirect } = await import("next/navigation");
     redirect("/admin?denied=1");
   }
+  const [rg, rf] = await Promise.all([
+    Promise.all(kinds.map((k) => db().collection("registers").where("kind", "==", k).limit(500).get())),
+    kinds.length ? db().collection("files").where("kind", "==", "record").limit(1000).get() : { docs: [] },
+  ]);
+  const regFiles = {};
+  rf.docs
+    .map(snap)
+    .filter((f) => kinds.includes(f.scope))
+    .forEach((f) => (regFiles[f.requestId] ||= []).push({ id: f.id, name: f.name }));
+  const registers = Object.fromEntries(
+    kinds.map((k, i) => [
+      k,
+      rg[i].docs
+        .map(snap)
+        .sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))
+        .map(({ createdAt, updatedAt, ...e }) => ({ ...e, files: regFiles[e.id] || [] })),
+    ])
+  );
   const [fs, rs, ds, fl] = await Promise.all([
     canFilings ? db().collection("filings").limit(300).get() : { docs: [] },
     canRes ? db().collection("resolutions").limit(300).get() : { docs: [] },
@@ -69,7 +89,9 @@ export default async function Governance() {
     <div className="space-y-5">
       <div>
         <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Governance</h1>
-        <p className="text-muted">Deadlines, resolutions and company documents, in one place.</p>
+        <p className="text-muted">
+          Deadlines, tax, resolutions, minutes, the company registers and documents, in one place.
+        </p>
       </div>
       <GovernanceView
         filings={filings}
@@ -77,6 +99,7 @@ export default async function Governance() {
         docs={docs}
         canFilings={canFilings}
         canRes={canRes}
+        registers={registers}
         today={todayISO()}
       />
     </div>
