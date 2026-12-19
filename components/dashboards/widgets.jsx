@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/core";
+import { IconCircle } from "@/components/ui/app";
 import CountUp from "./CountUp";
 
 /* Dashboard building blocks on the app kit. No charts: figures and plain lists only (DESIGN.md). */
@@ -21,26 +22,55 @@ export function Stat({ label, value, format = "number", hint, tone = "", href, i
       : tone === "warning"
         ? "bg-warning-bg text-warning-fg"
         : "bg-card";
-  const body = (
+  const figure = typeof value === "number" ? <CountUp value={value} format={format} /> : (value ?? "–");
+  // Phones: one row in a card list (icon, label, figure), like a bank app's recent transactions.
+  const row = (
+    <div className="flex items-center gap-3 px-4 py-3 sm:hidden">
+      <IconCircle
+        icon={icon || "chart"}
+        size={40}
+        className={
+          tone === "danger"
+            ? "!bg-danger-bg !text-danger-fg"
+            : tone === "warning"
+              ? "!bg-warning-bg !text-warning-fg"
+              : ""
+        }
+      />
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium leading-snug text-fg">{label}</p>
+        {hint && <p className="truncate text-xs text-muted">{hint}</p>}
+      </div>
+      <p
+        className={`shrink-0 text-[1.0625rem] font-semibold tabular-nums ${tone === "danger" ? "text-danger-fg" : tone === "warning" ? "text-warning-fg" : "text-fg"}`}
+      >
+        {figure}
+      </p>
+      {href && <Icon name="right" size={16} className="shrink-0 text-muted" />}
+    </div>
+  );
+  const tile = (
     <div
-      className={`flex h-full flex-col justify-between gap-2 rounded-card p-4 shadow-sm transition-shadow sm:p-5 ${toneCls} ${href ? "hover:shadow-md" : ""}`}
+      className={`hidden h-full flex-col justify-between gap-2 rounded-card p-4 shadow-sm transition-shadow sm:flex sm:p-5 ${toneCls} ${href ? "hover:shadow-md" : ""}`}
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm opacity-80">{label}</p>
         {icon && <Icon name={icon} size={18} className="shrink-0 opacity-60" />}
       </div>
-      <p className="text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">
-        {typeof value === "number" ? <CountUp value={value} format={format} /> : (value ?? "–")}
-      </p>
+      <p className="text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{figure}</p>
       {hint && <p className="text-xs opacity-75">{hint}</p>}
     </div>
   );
   return href ? (
-    <a href={href} className="text-fg no-underline">
-      {body}
+    <a href={href} className="block text-fg no-underline">
+      {row}
+      {tile}
     </a>
   ) : (
-    body
+    <div>
+      {row}
+      {tile}
+    </div>
   );
 }
 /** Daily counts as plain figures: the total, this week and the week before. data: [{day, n}] */
@@ -79,8 +109,13 @@ export function BarList({ rows, format = (n) => n, empty = "Nothing yet." }) {
     </ul>
   );
 }
+/** Figures: one card of rows on phones, a grid of tiles from small tablets up. */
 export const Grid = ({ children, cols = "grid-cols-2 lg:grid-cols-4" }) => (
-  <div className={`grid gap-3 sm:gap-4 ${cols}`}>{children}</div>
+  <div
+    className={`flex flex-col divide-y divide-line overflow-hidden rounded-card bg-card shadow-sm sm:grid sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:bg-transparent sm:shadow-none sm:gap-4 ${cols}`}
+  >
+    {children}
+  </div>
 );
 export const Row = ({ children }) => (
   <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[15px] last:border-0">

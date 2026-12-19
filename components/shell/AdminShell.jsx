@@ -1,4 +1,4 @@
-import { ADMIN_NAV, hubOf } from "@/lib/nav";
+import { navItemsFor, hubOf } from "@/lib/nav";
 import { can } from "@/lib/rbac";
 import { roleLabel, isSystemAccount } from "@/lib/core/roles.js";
 import AdminNav from "./AdminNav";
@@ -6,12 +6,7 @@ import { photoOf } from "@/lib/core/avatar.js";
 
 export default function AdminShell({ staff, modules = {}, children }) {
   const system = isSystemAccount(staff);
-  const items = ADMIN_NAV.filter(
-    (i) =>
-      (!i.cap || [].concat(i.cap).some((c) => can(staff, c))) &&
-      (!i.module || modules[i.module] !== false) &&
-      !(i.employee && system)
-  ).map(({ href, label, icon, section, phone, exact }) => ({
+  const items = navItemsFor(staff, modules, { can, system }).map(({ href, label, icon, section, phone, exact }) => ({
     href,
     label,
     icon,
