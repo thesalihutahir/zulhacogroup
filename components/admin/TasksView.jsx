@@ -57,8 +57,14 @@ export default function TasksView({ tasks, staff, divisions, me, canAssign, assi
   const divOpts = divisions
     .filter((d) => assignDivisions === null || assignDivisions.includes(d.slug))
     .map((d) => ({ value: d.slug, label: d.name }));
-  const staffOpts = [{ value: "", label: "Unassigned" }, ...staff.map((s) => ({ value: s.uid, label: s.name }))];
   const form = open || {};
+  // Only people who take tasks in the task's division (executives without a working role are never on this list).
+  const takes = (s) =>
+    s.divs === null || (form.division === "group" ? s.divs.length > 0 : s.divs.includes(form.division));
+  const staffOpts = [
+    { value: "", label: "Unassigned" },
+    ...staff.filter((s) => takes(s) || s.uid === form.assignedTo).map((s) => ({ value: s.uid, label: s.name })),
+  ];
   const set = (patch) => setOpen({ ...open, ...patch });
   const editable = canAssign && (open?.new || canAssignFor(open));
   function canAssignFor(t) {

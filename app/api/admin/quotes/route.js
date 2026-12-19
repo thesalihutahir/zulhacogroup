@@ -77,7 +77,7 @@ export async function POST(req) {
         {
           title: `Quote needs approval: ${r.ref}`,
           body: `₦${Number(t).toLocaleString("en-NG")}`,
-          href: `/admin/requests/${r.id}`,
+          href: "/admin/approvals",
           type: "approval",
         },
         { excludeUid: g.staff.uid }

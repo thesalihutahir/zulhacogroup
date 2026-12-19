@@ -178,3 +178,48 @@ test("Staff is per division; older group-wide Staff counts as all divisions", ()
   assert.ok(can(printsOnly, "tasks:view_own", "prints"));
   assert.ok(!can(printsOnly, "tasks:view_own", "apparel"));
 });
+
+test("executives see only what they answer for", () => {
+  const cmo = staff("cmo1", [{ roleId: "cmo", divisions: [] }]);
+  for (const x of [cfo, cmo]) {
+    assert.ok(!can(x, "requests:view"), "no request queue");
+    assert.ok(!can(x, "tasks:view_own"), "not given tasks");
+  }
+  assert.ok(!can(cmo, "tasks:assign"));
+  assert.ok(can(cfo, "quotes:approve_executive") && can(cfo, "invoices:view"));
+  assert.ok(can(cmo, "marketing:campaigns") && can(cmo, "content:publish"));
+  // A CFO who also holds a working role can be given tasks in that division only.
+  const cfoAndOps = staff("c2", [
+    { roleId: "cfo", divisions: [] },
+    { roleId: "operations", divisions: ["prints"] },
+  ]);
+  assert.ok(can(cfoAndOps, "tasks:view_own", "prints") && !can(cfoAndOps, "tasks:view_own", "apparel"));
+});
+
+test("the CEO oversees everything but moves no money alone", () => {
+  for (const cap of ["requests:view", "orders:view", "tasks:view_all", "tasks:assign", "finance:ledger_view"])
+    assert.ok(can(ceo, cap), cap);
+  for (const cap of ["payroll:approve", "quotes:approve_executive", "finance:expenses_approve"])
+    assert.ok(can(ceo, cap), `approves: ${cap}`);
+  for (const cap of [
+    "payments:record",
+    "payments:refund",
+    "invoices:void",
+    "finance:journals_post",
+    "finance:budgets_manage",
+    "payroll:prepare",
+    "payroll:disburse",
+    "tasks:view_own",
+  ])
+    assert.ok(!can(ceo, cap), `held back: ${cap}`);
+});
+
+test("division staff stay inside their own division", () => {
+  const opsPrints = staff("o1", [{ roleId: "operations", divisions: ["prints"] }]);
+  for (const d of ["apparel", "multimedia", "aid"]) {
+    assert.ok(!can(opsPrints, "orders:view", d));
+    assert.ok(!can(opsPrints, "reports:view_division", d));
+  }
+  assert.deepEqual(visibleDivisions(opsPrints, "orders:view"), ["prints"]);
+  assert.ok(!can(opsPrints, "reports:view_group"));
+});

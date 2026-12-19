@@ -220,7 +220,7 @@ export default function PublicNav({ hide = [], contact, children }) {
 
   return (
     <div
-      className={`min-h-screen pb-[calc(80px+env(safe-area-inset-bottom))] [--tabbar:80px] sm:pb-0 sm:pl-[100px] sm:[--tabbar:0px] print:pl-0 ${section ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
+      className={`min-h-screen pb-[calc(80px+env(safe-area-inset-bottom))] [--tabbar:80px] sm:pb-0 sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pb-0 print:pl-0 ${section ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
     >
       {/* Phone top bar */}
       <header className="print:hidden sticky top-0 z-30 bg-canvas/90 backdrop-blur-md safe-t sm:hidden">

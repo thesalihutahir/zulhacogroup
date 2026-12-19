@@ -141,7 +141,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
 
   return (
     <div
-      className={`min-h-screen bg-canvas [--tabbar:76px] sm:pl-[100px] sm:[--tabbar:0px] print:pl-0 ${panel ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
+      className={`min-h-screen bg-canvas [--tabbar:76px] sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pl-0 ${panel ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
     >
       {/* Phone top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center gap-1 bg-canvas/90 px-3 backdrop-blur safe-t print:hidden sm:hidden">
@@ -280,7 +280,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
           <ThemeToggle compact />
         </div>
       </Modal>
-      <main className="px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:pt-7">
+      <main className="px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:pt-7 print:p-0">
         <div className="mx-auto w-full min-w-0 max-w-[1200px] [overflow-x:clip]">
           {!path.startsWith("/admin/hub/") && <HubChips items={hubItems} path={path} />}
           {children}

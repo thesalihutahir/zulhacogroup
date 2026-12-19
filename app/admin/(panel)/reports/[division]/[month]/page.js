@@ -11,6 +11,7 @@ import { METRICS, fmtMetric, monthLabel } from "@/lib/kpis";
 import { progress } from "@/lib/core/metrics.js";
 import ReportActions from "@/components/admin/ReportActions";
 import { Badge, Icon } from "@/components/ui/core";
+import { DocSheet, DocCard } from "@/components/docs/DocumentLayout";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Division report" };
@@ -31,7 +32,7 @@ export default async function Report({ params }) {
   const stats = frozen ? r.stats : await divisionMonthStats(division, month);
   return (
     <div data-world={division} className="space-y-5">
-      <div>
+      <div className="print:hidden">
         <Link href="/admin/reports" className="mb-2 inline-flex items-center gap-1 text-sm no-underline print:hidden">
           <Icon name="left" size={14} />
           All reports
@@ -46,22 +47,39 @@ export default async function Report({ params }) {
           {frozen ? "Numbers are frozen as submitted." : "Numbers are live until the report is submitted."}
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {METRICS.map((m) => {
-          const pr = progress(stats[m.key], targets?.[m.key], m.lowerIsBetter);
-          return (
-            <div key={m.key} className="rounded-card bg-card p-5 shadow-sm">
-              <p className="text-sm text-muted">{m.label}</p>
-              <p className="my-2 text-3xl">{fmtMetric(m, stats[m.key])}</p>
-              <p className="text-sm text-muted">
-                {targets?.[m.key] !== undefined && targets?.[m.key] !== null
-                  ? `Target ${fmtMetric(m, targets[m.key])}${pr !== null ? ` · ${pr}%` : ""}`
-                  : "No target set"}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+      <DocSheet
+        division={division}
+        title="Monthly report"
+        subtitle={`${monthLabel(month)} · ${
+          r?.status === "reviewed" ? "Reviewed" : r?.status === "submitted" ? "Submitted" : "Draft, numbers live"
+        }`}
+      >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
+          {METRICS.map((m) => {
+            const pr = progress(stats[m.key], targets?.[m.key], m.lowerIsBetter);
+            return (
+              <DocCard key={m.key} label={m.label}>
+                <p className="text-2xl font-semibold tabular-nums">{fmtMetric(m, stats[m.key])}</p>
+                <p className="doc-label !mb-0 !mt-1">
+                  {targets?.[m.key] !== undefined && targets?.[m.key] !== null
+                    ? `Target ${fmtMetric(m, targets[m.key])}${pr !== null ? ` · ${pr}%` : ""}`
+                    : "No target set"}
+                </p>
+              </DocCard>
+            );
+          })}
+        </div>
+        {r?.comment && (
+          <DocCard label="Division comment">
+            <p className="whitespace-pre-wrap">{r.comment}</p>
+          </DocCard>
+        )}
+        {r?.reviewComment && (
+          <DocCard label="Review">
+            <p className="whitespace-pre-wrap">{r.reviewComment}</p>
+          </DocCard>
+        )}
+      </DocSheet>
       <ReportActions
         division={division}
         month={month}

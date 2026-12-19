@@ -51,7 +51,7 @@ function ApprovalList({ quotes, limit }) {
         p.slice(0, 8).map((q) => (
           <Row key={q.id}>
             <span>
-              <Link href={`/admin/requests/${q.requestId}`} className="underline">
+              <Link href="/admin/approvals" className="underline">
                 {q.ref}
               </Link>
               <span className="ml-2 text-muted">{DIV[q.division]}</span>
@@ -159,7 +159,7 @@ export function GroupDash({ data, menu, figures }) {
       <NeedsAttention
         items={[
           { label: "Requests past the response target", n: sla.overdue, href: "/admin/requests?status=new" },
-          { label: "Quotes awaiting approval", n: pendingQuotes(quotes).length, href: "/admin/requests" },
+          { label: "Quotes awaiting approval", n: pendingQuotes(quotes).length, href: "/admin/approvals" },
           ...(may.orders ? [{ label: "Overdue orders", n: overdueOrders(orders).length, href: "/admin/orders" }] : []),
         ]}
       />

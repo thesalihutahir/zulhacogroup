@@ -3,7 +3,7 @@ import { customerAuth, loadRequest } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { fromMinor } from "@/lib/core/ledger.js";
-import { fromLines, bankFooter, itemRows } from "@/lib/doc-parts";
+import { fromLines, bankFooter, itemRows, docDate } from "@/lib/doc-parts";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import PayInvoiceButton from "@/components/docs/PayInvoiceButton";
@@ -71,6 +71,7 @@ export default async function InvoicePage({ params, searchParams }) {
         </div>
       </div>
       <DocumentLayout
+        division={inv.division || r.division}
         title="Invoice"
         number={inv.number}
         from={fromLines(settings)}
@@ -81,8 +82,8 @@ export default async function InvoicePage({ params, searchParams }) {
         }}
         meta={[
           ["Order", inv.ref],
-          ["Issued", new Date(inv.createdMs + 3600000).toISOString().slice(0, 10)],
-          ["Due", inv.dueDate || "On receipt"],
+          ["Issued", docDate(new Date(inv.createdMs + 3600000).toISOString().slice(0, 10))],
+          ["Due", docDate(inv.dueDate) || "On receipt"],
           ["Status", LABEL[inv.status]],
         ]}
         rows={itemRows(inv.items)}

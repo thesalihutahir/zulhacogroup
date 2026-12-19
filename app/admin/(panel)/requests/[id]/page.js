@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
+import { can as coreCan, normalizeStaff } from "@/lib/core/roles.js";
+import { protectedUid } from "@/lib/roles-store";
 import { listStaff } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 import { loadRequest } from "@/lib/api";
@@ -148,7 +150,14 @@ export default async function RequestPage({ params }) {
               id={id}
               status={r.status}
               assignedTo={r.assignedTo}
-              staffList={team.filter((t) => t.active !== false).map((t) => ({ uid: t.uid, name: t.name || t.email }))}
+              staffList={team
+                .filter(
+                  (t) =>
+                    t.active !== false &&
+                    (t.uid === r.assignedTo ||
+                      coreCan(normalizeStaff(t.uid, t, protectedUid()), "requests:edit", r.division, staff.map))
+                )
+                .map((t) => ({ uid: t.uid, name: t.name || t.email }))}
             />
           )}
           {(can(staff, "quotes:create", r.division) ||
