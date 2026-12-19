@@ -49,7 +49,7 @@ export default async function PayInvoice({ params, searchParams }) {
             <Icon name="left" size={14} />
             Invoice {inv.number}
           </a>
-          <h1 className="mb-6 !text-[clamp(1.9rem,5vw,2.6rem)]">Pay {naira(out)}</h1>
+          <h1 className="mb-6 !text-[clamp(1.625rem,5vw,2.375rem)]">Pay {naira(out)}</h1>
           {!["issued", "part_paid"].includes(inv.status) || out <= 0 ? (
             <div>
               <p className="mb-5 text-muted">This invoice has nothing left to pay. Thank you.</p>

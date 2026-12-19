@@ -386,7 +386,7 @@ export default function QuoteWizard({
                 Files <span className="text-base text-muted">(optional)</span>
               </h2>
               {!account ? (
-                <p className="flex gap-3 rounded-row bg-tint p-4 text-[15px]">
+                <p className="flex gap-3 rounded-row bg-tint p-4 text-base">
                   <Icon name="info" size={20} className="mt-0.5 shrink-0 text-link" />
                   You can attach files once you sign in at the last step. Your answers are kept on this device until
                   then.
@@ -484,7 +484,7 @@ export default function QuoteWizard({
                 ) : (
                   <div>
                     <p className="field-label">Email</p>
-                    <p className="flex min-h-[48px] items-center rounded-lg bg-tint px-3 text-[15px] text-muted">
+                    <p className="flex min-h-[48px] items-center rounded-lg bg-tint px-3 text-base text-muted">
                       Your account email, at the last step
                     </p>
                   </div>
@@ -539,7 +539,7 @@ export default function QuoteWizard({
               </dl>
               {!account ? (
                 <div className="space-y-3">
-                  <p className="flex gap-3 rounded-row bg-tint p-4 text-[15px]">
+                  <p className="flex gap-3 rounded-row bg-tint p-4 text-base">
                     <Icon name="lock" size={20} className="mt-0.5 shrink-0 text-link" />
                     Last step: sign in or create your free account to send this request. Your account keeps every quote,
                     order and invoice in one place, and only you can accept quotes for it.

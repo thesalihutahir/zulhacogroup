@@ -52,7 +52,7 @@ export default async function RequestPage({ params }) {
           <Link href="/admin/requests" className="text-sm underline">
             ← Requests
           </Link>
-          <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">{r.ref}</h1>
+          <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">{r.ref}</h1>
           <p className="text-slate">
             {r.divisionLabel}
             {r.serviceTitle ? ` · ${r.serviceTitle}` : ""} · {fmtDate(r.createdMs)}

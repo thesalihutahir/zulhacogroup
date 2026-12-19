@@ -10,7 +10,7 @@ export default function Thanks() {
           <span className="mx-auto mb-5 grid h-20 w-20 place-items-center rounded-full bg-tint text-link">
             <Icon name="heart" size={36} />
           </span>
-          <h1 className="mb-3 !text-[clamp(2rem,6vw,3rem)]">Thank you.</h1>
+          <h1 className="mb-3 !text-[clamp(1.625rem,5.5vw,2.75rem)]">Thank you.</h1>
           <p className="mb-8 text-muted">
             If your payment went through, Paystack will email you a receipt. May Allah reward your generosity.
           </p>

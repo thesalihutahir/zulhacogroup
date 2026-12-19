@@ -29,7 +29,7 @@ function Arranger({ items, onSave, onCancel, busy }) {
         {list.map((it, i) => (
           <li key={it.key} className="flex items-center gap-2 py-1.5 pl-1">
             <span className="w-6 text-right text-sm tabular-nums text-muted">{i + 1}</span>
-            <span className="min-w-0 flex-1 truncate text-[15px]">{it.label}</span>
+            <span className="min-w-0 flex-1 truncate text-base">{it.label}</span>
             <button
               type="button"
               onClick={() => move(i, -1)}
@@ -87,7 +87,7 @@ function useArrange(id, items, order) {
 function Heading({ title, onArrange, editing }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-3">
-      <h2 className="!text-[1.0625rem] !font-semibold !tracking-[-0.01em]">{title}</h2>
+      <h2 className="!text-[1rem] !font-semibold !tracking-[-0.01em]">{title}</h2>
       {!editing && (
         <button
           type="button"
@@ -146,7 +146,7 @@ export function ArrangeMenu({ id = "menu", title = "Menu", items, order }) {
   const fits = a.sorted.length <= 4;
   const shown = fits || a.all ? a.sorted : a.sorted.slice(0, 3);
   const tile =
-    "flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-row bg-card px-1 py-3 text-center text-[13px] font-medium leading-tight text-fg no-underline shadow-sm active:scale-[0.98]";
+    "flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-row bg-card px-1 py-3 text-center text-sm font-medium leading-tight text-fg no-underline shadow-sm active:scale-[0.98]";
   return (
     <section aria-label={title} className="sm:hidden">
       <Heading title={title} editing={a.editing} onArrange={() => a.setEditing(true)} />

@@ -10,7 +10,7 @@ export const Panel = ({ title, action, children, className = "" }) => (
   <section className={`rounded-card bg-card p-5 shadow-sm ${className}`}>
     {(title || action) && (
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="!text-[1.0625rem] !font-semibold !tracking-[-0.01em]">{title}</h3>
+        <h3 className="!text-[1rem] !font-semibold !tracking-[-0.01em]">{title}</h3>
         {action}
       </div>
     )}
@@ -40,7 +40,7 @@ export function Stat({ label, value, format = "number", hint, tone = "", href, i
         }
       />
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-medium leading-snug text-fg">{label}</p>
+        <p className="text-base font-medium leading-snug text-fg">{label}</p>
         {hint && <p className="truncate text-xs text-muted">{hint}</p>}
       </div>
       <p
@@ -103,7 +103,7 @@ export function BarList({ rows, format = (n) => n, empty = "Nothing yet." }) {
   return (
     <ul className="divide-y divide-line">
       {rows.map((r) => (
-        <li key={r.label} className="flex justify-between gap-3 py-2.5 text-[15px]">
+        <li key={r.label} className="flex justify-between gap-3 py-2.5 text-base">
           <span className="truncate">{r.label}</span>
           <span className="shrink-0 font-medium tabular-nums">{format(r.value)}</span>
         </li>
@@ -129,7 +129,7 @@ export const Grid = ({ children, cols = "grid-cols-2 lg:grid-cols-4", arrange })
   );
 };
 export const Row = ({ children }) => (
-  <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[15px] last:border-0">
+  <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-base last:border-0">
     {children}
   </div>
 );

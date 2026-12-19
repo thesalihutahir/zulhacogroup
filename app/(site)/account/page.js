@@ -40,8 +40,12 @@ export default async function Account() {
                   key={t.key}
                   href={`/invoice/${encodeURIComponent(t.invoice.number)}`}
                   icon="receipt"
-                  title={`Invoice ${t.invoice.number}`}
-                  sub={t.invoice.due ? `Due ${t.invoice.due}` : "To pay"}
+                  title="Invoice to pay"
+                  sub={
+                    t.invoice.due
+                      ? `Due ${new Date(`${t.invoice.due}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
+                      : t.invoice.number
+                  }
                   value={`₦${t.invoice.outstanding.toLocaleString("en-NG")}`}
                 />
               ) : (

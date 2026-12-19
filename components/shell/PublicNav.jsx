@@ -101,7 +101,7 @@ function PanelLink({ href, label, icon, active, world, onClick }) {
         href={href}
         onClick={onClick}
         aria-current={active ? "page" : undefined}
-        className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] no-underline transition-colors ${active ? "bg-tint font-medium text-link" : "text-fg hover:bg-tint"}`}
+        className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-base no-underline transition-colors ${active ? "bg-tint font-medium text-link" : "text-fg hover:bg-tint"}`}
       >
         {world ? <WorldLogo world={world} className="h-5" label="" /> : <Icon name={icon} size={18} />}
         {label}
@@ -169,7 +169,7 @@ function SidePanel({ section, path, div, hide, contact }) {
               href={contact.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[15px] text-fg no-underline hover:bg-tint"
+              className="mt-1 flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-base text-fg no-underline hover:bg-tint"
             >
               <Icon name="whatsapp" size={18} />
               Chat on WhatsApp
@@ -231,12 +231,12 @@ export default function PublicNav({ hide = [], contact, children }) {
             aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
           >
             <WorldLogo world={div || "group"} className="h-9" label="" />
-            {div && <span className="text-[15px] font-semibold tracking-tight">{DIVISION_SHORT[div]}</span>}
+            {div && <span className="text-base font-semibold tracking-tight">{DIVISION_SHORT[div]}</span>}
           </Link>
           {div && (
             <Link
               href="/"
-              className="ml-1 flex min-h-[36px] items-center gap-1 rounded-full bg-card px-3 text-[13px] text-muted no-underline shadow-sm"
+              className="ml-1 flex min-h-[36px] items-center gap-1 rounded-full bg-card px-3 text-sm text-muted no-underline shadow-sm"
             >
               <Icon name="left" size={12} />
               Group

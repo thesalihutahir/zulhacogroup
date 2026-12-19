@@ -26,7 +26,7 @@ export default async function Pricing() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Pricing</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Pricing</h1>
         <p className="text-muted">
           What each product costs you and the profit you add. Quotes use this list to price any quantity automatically.
         </p>

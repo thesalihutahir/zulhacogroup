@@ -34,7 +34,7 @@ export default function Divisions() {
                   </span>
                 </div>
                 {d.tagline && <p className="mt-0.5 text-sm font-medium text-primary">{d.tagline}</p>}
-                <p className="mt-2 text-[15px] text-muted">{d.summary}</p>
+                <p className="mt-2 text-base text-muted">{d.summary}</p>
               </div>
             </Link>
           </li>

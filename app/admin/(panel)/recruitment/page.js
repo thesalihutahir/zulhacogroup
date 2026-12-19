@@ -51,7 +51,7 @@ export default async function Recruitment() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Recruitment</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Recruitment</h1>
         <p className="text-muted">Publish positions, then move applicants through your hiring stages.</p>
       </div>
       <RecruitmentView jobs={jobs} apps={apps} divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))} />

@@ -24,7 +24,7 @@ export default function DonateForm() {
     }
   }
   const chip = (on) =>
-    `min-h-[44px] rounded-full px-4 text-[15px] font-medium transition-colors ${on ? "bg-primary text-on-primary" : "bg-tint text-fg hover:bg-line"}`;
+    `min-h-[44px] rounded-full px-4 text-base font-medium transition-colors ${on ? "bg-primary text-on-primary" : "bg-tint text-fg hover:bg-line"}`;
   return (
     <form onSubmit={go} className="space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-6">
       <div role="radiogroup" aria-label="How often" className="grid grid-cols-2 gap-1 rounded-full bg-tint p-1">
@@ -38,7 +38,7 @@ export default function DonateForm() {
             role="radio"
             aria-checked={s.monthly === v}
             onClick={() => setS({ ...s, monthly: v })}
-            className={`min-h-[40px] rounded-full text-[15px] font-medium transition-colors ${s.monthly === v ? "bg-card shadow-sm" : "text-muted"}`}
+            className={`min-h-[40px] rounded-full text-base font-medium transition-colors ${s.monthly === v ? "bg-card shadow-sm" : "text-muted"}`}
           >
             {l}
           </button>

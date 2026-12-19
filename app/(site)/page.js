@@ -61,7 +61,7 @@ export default async function Home() {
             mask: "url(/brand/logo-group.svg) center / contain no-repeat",
           }}
         />
-        <h1 className="relative max-w-3xl !text-[clamp(2.4rem,8vw,4.5rem)] !leading-[1] !tracking-[-0.035em]">
+        <h1 className="relative max-w-3xl !text-[clamp(1.75rem,6.5vw,3.5rem)] !leading-[1] !tracking-[-0.035em]">
           {c.tagline}
         </h1>
         <p className="relative mt-4 max-w-lg text-lg text-on-band/80">
@@ -106,7 +106,7 @@ export default async function Home() {
               </span>
               <span>
                 <span className="block text-2xl font-semibold tracking-[-0.02em]">Zulhaco Prints</span>
-                <span className="mt-1 block max-w-sm text-[15px] text-on-band/80">{prints.summary}</span>
+                <span className="mt-1 block max-w-sm text-base text-on-band/80">{prints.summary}</span>
               </span>
             </Link>
           </li>
@@ -120,7 +120,7 @@ export default async function Home() {
                 <WorldLogo world={d.slug} className="h-9 self-start" label="" />
                 <span>
                   <span className="block text-lg font-semibold leading-tight">{SHORT[d.slug]}</span>
-                  <span className="mt-1 block text-[13px] leading-snug text-on-band/75">{LINE[d.slug]}</span>
+                  <span className="mt-1 block text-sm leading-snug text-on-band/75">{LINE[d.slug]}</span>
                 </span>
               </Link>
             </li>
@@ -135,7 +135,7 @@ export default async function Home() {
               <IconCircle icon={icon} />
               <div>
                 <h3 className="!text-[17px] !font-semibold md:mt-4">{t}</h3>
-                <p className="mt-1 text-[15px] text-muted">{d}</p>
+                <p className="mt-1 text-base text-muted">{d}</p>
               </div>
             </li>
           ))}

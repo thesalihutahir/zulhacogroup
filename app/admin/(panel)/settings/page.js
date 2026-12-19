@@ -14,7 +14,7 @@ export default async function Settings() {
   const s = await getSettings();
   return (
     <div className="space-y-4">
-      <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Settings</h1>
+      <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Settings</h1>
       <SettingsForm allow={allow} settings={s} divisions={divisions.map((d) => ({ slug: d.slug, name: d.name }))} />
     </div>
   );

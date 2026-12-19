@@ -62,7 +62,7 @@ export default async function RunPage({ params }) {
           <Icon name="left" size={14} />
           Payroll
         </Link>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">{run.label}</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">{run.label}</h1>
       </div>
       <RunView
         run={slim}

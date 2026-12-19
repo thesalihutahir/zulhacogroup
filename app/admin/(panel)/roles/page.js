@@ -26,7 +26,7 @@ export default async function Roles() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Roles and permissions</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Roles and permissions</h1>
         <p className="text-muted">
           Built-in roles are locked. Create custom roles for anything else. You can only grant permissions you hold
           yourself.

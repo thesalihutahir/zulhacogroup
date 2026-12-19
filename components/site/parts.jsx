@@ -14,12 +14,12 @@ export const SectionHeading = ({ kicker, title, lead, className = "", as: H = "h
     <H
       className={
         H === "h1"
-          ? "!text-[1.5rem] !font-semibold !leading-tight !tracking-[-0.02em]"
-          : "!text-[1.0625rem] !font-semibold !tracking-[-0.01em]"
+          ? "!text-[1.25rem] !font-semibold !leading-tight !tracking-[-0.02em]"
+          : "!text-[1rem] !font-semibold !tracking-[-0.01em]"
       }
     >
       {title}
     </H>
-    {lead && <p className="mt-1 text-[15px] text-muted">{lead}</p>}
+    {lead && <p className="mt-1 text-base text-muted">{lead}</p>}
   </div>
 );

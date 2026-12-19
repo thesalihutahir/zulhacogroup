@@ -7,7 +7,7 @@ import { useToast, useDialogs } from "@/components/ui/feedback";
 
 const money = (n) => "₦" + Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const bandBtn =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold no-underline transition-transform active:scale-[0.98] disabled:opacity-60";
+  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-base font-semibold no-underline transition-transform active:scale-[0.98] disabled:opacity-60";
 
 function describe(t) {
   if (t.kind === "quote")

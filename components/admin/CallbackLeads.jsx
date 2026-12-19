@@ -20,7 +20,7 @@ export default function CallbackLeads({ leads, names }) {
   return (
     <section id="callbacks" className="space-y-3 rounded-card bg-card p-5 shadow-sm">
       <div>
-        <h2 className="!text-[1.0625rem] !font-semibold">
+        <h2 className="!text-[1rem] !font-semibold">
           Call-back requests{" "}
           <Badge tone="warning" className="ml-1">
             {leads.length}

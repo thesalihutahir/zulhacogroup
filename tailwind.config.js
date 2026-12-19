@@ -35,6 +35,16 @@ module.exports = {
         aqua: v("tint"),
         cta: v("primary"),
       },
+      // Type scale tuned for phones (compared with Moniepoint, Dec 2026): 14px body, 12.5px secondary text.
+      fontSize: {
+        xs: ["11.5px", { lineHeight: "16px" }],
+        sm: ["12.5px", { lineHeight: "18px" }],
+        base: ["14px", { lineHeight: "20px" }],
+        lg: ["16px", { lineHeight: "22px" }],
+        xl: ["18px", { lineHeight: "24px" }],
+        "2xl": ["20px", { lineHeight: "26px" }],
+        "3xl": ["24px", { lineHeight: "30px" }],
+      },
       fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
       borderRadius: { xl2: "16px", "3xl": "24px", row: "16px", card: "20px", hero: "24px" },
       maxWidth: { site: "1180px" },

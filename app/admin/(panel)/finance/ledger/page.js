@@ -32,7 +32,7 @@ export default async function Ledger() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Ledger</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Ledger</h1>
         <p className="text-muted">
           Every invoice, payment, expense and donation is posted here automatically, with a balanced double entry.
         </p>

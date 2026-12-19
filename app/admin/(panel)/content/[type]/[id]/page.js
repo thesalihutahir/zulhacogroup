@@ -25,7 +25,7 @@ export default async function ContentEdit({ params }) {
       <Link href={`/admin/content/${type}`} className="text-sm underline">
         ← {schema.label}
       </Link>
-      <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">
+      <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">
         {id === "new" ? `New ${schema.label.toLowerCase()} item` : "Edit"}
       </h1>
       <ContentForm
