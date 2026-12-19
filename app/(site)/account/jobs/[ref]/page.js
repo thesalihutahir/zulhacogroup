@@ -12,6 +12,8 @@ import FeedbackForm from "@/components/site/FeedbackForm";
 import { PageHeader, HeroCard, QuickActions, StatusPill, Figure, RowList, Row } from "@/components/ui/app";
 import { Button, Icon } from "@/components/ui/core";
 import { WorldMark } from "@/components/theme/WorldSync";
+import { qrSvg } from "@/lib/qr";
+import { verifyUrl, sigFor } from "@/lib/verify";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your job", robots: { index: false, follow: false } };
@@ -123,6 +125,21 @@ export default async function JobPage({ params }) {
             ].filter(Boolean)}
           />
 
+          {order?.status === "ready" && (
+            <section className={`${card} text-center`}>
+              <h2 className="!text-lg !font-semibold">Your collection code</h2>
+              <p className="mt-1 text-sm text-muted">
+                Your job is ready. Show this code at our office and we will hand it over.
+              </p>
+              <div
+                className="mx-auto mt-4 w-48 rounded-card bg-white p-3"
+                dangerouslySetInnerHTML={{ __html: await qrSvg(verifyUrl("o", order.ref)) }}
+              />
+              <p className="mt-3 font-mono text-sm tracking-wider">
+                {order.ref} · {sigFor("o", order.ref)}
+              </p>
+            </section>
+          )}
           {order && (
             <section className={card}>
               <h2 className="mb-4 !text-lg !font-semibold">Order progress</h2>

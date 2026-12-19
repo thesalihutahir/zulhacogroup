@@ -1,9 +1,10 @@
 import { db, snap } from "@/lib/firebase-admin";
-import { customerAuth, loadRequest } from "@/lib/api";
+import { customerAuth, loadRequest, trackKeyFor, siteUrl } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { fromMinor } from "@/lib/core/ledger.js";
-import { fromLines, paymentLines, contactLines, itemRows, docDate, receiptDoc } from "@/lib/doc-parts";
+import { invoiceDoc, receiptDoc, creditDoc } from "@/lib/doc-parts";
+import { verifyUrl, shortCode } from "@/lib/verify";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import PayInvoiceButton from "@/components/docs/PayInvoiceButton";
@@ -34,20 +35,17 @@ export default async function InvoicePage({ params, searchParams }) {
     );
   const settings = await getSettings(),
     out = fromMinor(outstandingMinor(inv));
-  const totals = [
-    ["Subtotal", inv.net],
-    ...(inv.vat ? [[`VAT (${inv.vatRate}%)`, inv.vat]] : []),
-    ["Total", inv.total],
-    ...(inv.paid ? [["Paid", inv.paid]] : []),
-    ...(inv.credited ? [["Credit notes", inv.credited]] : []),
-    ["Amount due", out, true],
-  ];
   const showReceipt = q?.view === "receipt" && inv.paid > 0;
   const payments = showReceipt
-    ? (await db().collection("payments").where("invoiceId", "==", inv.id).get()).docs.map(snap)
+    ? (await db().collection("payments").where("invoiceId", "==", inv.id).get()).docs
+        .map(snap)
+        .sort((x, y) => (x.at || 0) - (y.at || 0))
     : [];
-  const here = (v) =>
-    `/invoice/${encodeURIComponent(inv.number)}?${new URLSearchParams({ ...(k ? { k } : {}), ...(v ? { view: v } : {}) })}`;
+  const cns = (await db().collection("creditNotes").where("invoiceId", "==", inv.id).get()).docs.map(snap);
+  const cn = q?.view === "credit" ? cns.find((c) => c.id === q.cn) : null;
+  const payUrl = `${siteUrl()}/invoice/${encodeURIComponent(inv.number)}/pay?k=${trackKeyFor(r)}`;
+  const here = (v, id) =>
+    `/invoice/${encodeURIComponent(inv.number)}?${new URLSearchParams({ ...(k ? { k } : {}), ...(v ? { view: v } : {}), ...(id ? { cn: id } : {}) })}`;
   return (
     <div className="wrap pb-10 pt-4">
       <div className="mx-auto mb-4 max-w-3xl space-y-3 print:hidden">
@@ -73,41 +71,39 @@ export default async function InvoicePage({ params, searchParams }) {
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          {inv.paid > 0 && (
-            <Button href={here(showReceipt ? "" : "receipt")} variant="outline" size="sm" icon="receipt">
-              {showReceipt ? "Show the invoice" : "Show the receipt"}
+          {(showReceipt || cn) && (
+            <Button href={here("")} variant="outline" size="sm" icon="receipt">
+              Show the invoice
             </Button>
           )}
+          {inv.paid > 0 && !showReceipt && (
+            <Button href={here("receipt")} variant="outline" size="sm" icon="receipt">
+              Show the receipt
+            </Button>
+          )}
+          {cns
+            .filter((c) => c.id !== cn?.id)
+            .map((c) => (
+              <Button key={c.id} href={here("credit", c.id)} variant="outline" size="sm" icon="receipt">
+                Credit note {c.number}
+              </Button>
+            ))}
           <PrintButton />
         </div>
       </div>
-      {showReceipt ? (
-        <DocumentLayout {...receiptDoc(inv, payments, settings, out)} />
-      ) : (
+      {cn ? (
         <DocumentLayout
-          division={inv.division || r.division}
-          title="Invoice"
-          number={inv.number}
-          date={docDate(new Date(inv.createdMs + 3600000).toISOString().slice(0, 10))}
-          from={fromLines(settings)}
-          to={{
-            lines: [inv.customer?.name, inv.customer?.organisation, inv.customer?.phone, inv.customerEmail].filter(
-              Boolean
-            ),
-          }}
-          meta={[
-            ["Order", inv.ref],
-            ["Issued", docDate(new Date(inv.createdMs + 3600000).toISOString().slice(0, 10))],
-            ["Due", docDate(inv.dueDate) || "On receipt"],
-            ["Status", LABEL[inv.status]],
-          ]}
-          rows={itemRows(inv.items)}
-          totals={totals}
-          notes={inv.notes}
-          payment={paymentLines(settings, inv.division || r.division, inv.number)}
-          contact={contactLines(settings)}
-          terms="Please use the invoice number as your payment reference. Work starts once the deposit or full payment is received."
+          {...creditDoc(cn, inv, settings, { url: verifyUrl("c", cn.number), code: shortCode("c", cn.number) })}
         />
+      ) : showReceipt ? (
+        <DocumentLayout
+          {...receiptDoc(inv, payments, settings, out, {
+            url: verifyUrl("r", inv.number),
+            code: shortCode("r", inv.number),
+          })}
+        />
+      ) : (
+        <DocumentLayout {...invoiceDoc(inv, settings, { outstanding: out, status: LABEL[inv.status], payUrl })} />
       )}
     </div>
   );

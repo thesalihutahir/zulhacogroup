@@ -317,25 +317,23 @@
   bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom));
 }
 
-/* Documents (invoices, quotes, receipts, payslips, statements, books, reports). White paper in the division's own
-   brand colours (the same values as app/tokens.css, light theme); nothing outside the colour system.
-   --deep: division colour   --accent / --on-accent: division accent   --soft: light fill   --tint: zebra rows
-   --mark / --on-mark: the block behind the big title, which is what tells one kind of document from another. */
+/* Documents. Layout from the user's final sample: a coloured side panel with a QR code, the logo and a big title,
+   a white box of key numbers, the table (Profit and Loss look), totals, then contacts. Colours are only the brand's
+   (app/tokens.css, light theme): --deep / --accent / --soft / --tint per division, the system's success green and
+   error red. --mark / --on-mark fill the side panel and tell one kind of document from another. */
 .doc {
-  --ink: 12 29 50;
   --deep: 12 29 50;
   --accent: 0 122 173;
   --on-accent: 255 255 255;
   --soft: 217 226 233;
   --tint: 244 244 246;
-  --ok: 26 127 79; /* success colour from the system */
-  --bad: 198 47 62; /* error colour from the system */
   --mark: var(--deep);
   --on-mark: 255 255 255;
+  --muted: 56 69 86;
   position: relative;
   overflow: hidden;
-  color: rgb(var(--ink));
-  background: #fff;
+  color: rgb(var(--deep));
+  background: rgb(var(--tint));
   border-radius: 20px;
   box-shadow:
     0 1px 2px rgb(12 29 50 / 0.08),
@@ -343,44 +341,44 @@
   font-size: 13.5px;
   line-height: 1.5;
   color-scheme: light;
+  font-variant-numeric: tabular-nums;
 }
 .doc[data-doc="prints"] {
-  --ink: 6 79 85;
   --deep: 6 79 85;
   --accent: 16 130 135;
   --soft: 208 233 244;
   --tint: 241 248 252;
+  --muted: 51 111 116;
 }
 .doc[data-doc="multimedia"] {
-  --ink: 24 54 48;
   --deep: 24 54 48;
   --accent: 229 198 144;
   --on-accent: 24 54 48;
   --soft: 242 238 231;
   --tint: 248 246 242;
+  --muted: 61 84 76;
 }
 .doc[data-doc="apparel"] {
-  --ink: 47 69 92;
   --deep: 47 69 92;
   --accent: 184 154 125;
   --on-accent: 47 69 92;
   --soft: 221 213 203;
   --tint: 240 238 235;
+  --muted: 83 101 120;
 }
 .doc[data-doc="aid"] {
-  --ink: 0 65 46;
   --deep: 0 65 46;
   --accent: 150 191 138;
   --on-accent: 0 65 46;
   --soft: 232 234 229;
   --tint: 248 249 247;
+  --muted: 46 99 84;
 }
-/* The title block per kind of document. */
 .doc[data-type="receipt"] {
-  --mark: var(--ok);
+  --mark: 26 127 79;
 }
 .doc[data-type="credit"] {
-  --mark: var(--bad);
+  --mark: 198 47 62;
 }
 .doc[data-type="payslip"] {
   --mark: var(--accent);
@@ -392,111 +390,219 @@
   --mark: var(--soft);
   --on-mark: var(--deep);
 }
-.doc-head {
+.doc p {
+  margin: 0;
+}
+.doc-soft {
+  color: rgb(var(--muted));
+}
+.doc h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--deep));
+}
+.doc-strong {
+  font-weight: 600;
+}
+.doc-ink {
+  color: rgb(var(--deep));
+}
+.doc-top {
+  display: grid;
+  gap: 22px;
+  padding: 24px 18px 0;
+}
+.doc-panelcol {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px 18px 6px;
+  flex-direction: column;
 }
-.doc-logo {
-  height: 44px;
-  width: auto;
-  flex-shrink: 0;
+.doc-qr {
+  width: 112px;
+  height: 112px;
+  margin-left: 24px;
+  margin-bottom: -44px;
+  padding: 9px;
+  background: #fff;
+  border-radius: 6px;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 1px 3px rgb(12 29 50 / 0.18);
 }
-.doc-titlebox {
-  text-align: right;
+.doc-qr span,
+.doc-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.doc-panel {
   background: rgb(var(--mark));
   color: rgb(var(--on-mark));
   border: 2px solid rgb(var(--mark));
-  border-radius: 14px;
-  padding: 10px 16px;
-  min-width: 0;
+  border-radius: 6px;
+  padding: 60px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-.doc[data-type="quotation"] .doc-titlebox {
+.doc-panel.no-qr {
+  padding-top: 20px;
+}
+/* On a phone screen the page itself is already open, so the code is left out (it still prints). */
+@media screen and (max-width: 639px) {
+  .doc-qr,
+  .doc-qronly,
+  .doc-qrcap {
+    display: none;
+  }
+  .doc-panel {
+    padding-top: 20px;
+  }
+}
+.doc[data-type="quotation"] .doc-panel {
   background: #fff;
   color: rgb(var(--deep));
   border-color: rgb(var(--deep));
 }
-.doc-title {
-  font-size: 24px;
-  line-height: 1.1;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.doc-number {
-  margin-top: 4px;
+.doc-k {
   font-weight: 600;
+  font-size: 12px;
+}
+.doc-rule {
+  display: block;
+  width: 28px;
+  border-top: 1.5px solid currentColor;
+  opacity: 0.7;
+}
+.doc-rule.ink {
+  margin-top: 6px;
+  border-top-width: 2px;
+  opacity: 1;
+  color: rgb(var(--deep));
+}
+.doc-qrnote {
+  font-size: 11px;
+  opacity: 0.9;
+}
+.doc-code {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.doc-headcol {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.doc-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.doc-logo {
+  height: 44px;
+  width: auto;
+}
+.doc-brandname {
+  font-weight: 600;
+  font-size: 15px;
+}
+.doc-brand .doc-soft {
+  font-size: 11.5px;
+}
+.doc-title {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: rgb(var(--deep));
+  overflow-wrap: anywhere;
+}
+.doc-title.mid {
+  font-size: 38px;
+}
+.doc-title.long {
+  font-size: 30px;
+}
+.doc-sub {
+  margin-top: 6px;
+  color: rgb(var(--muted));
+}
+.doc-boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  background: #fff;
+  border-radius: 6px;
+  padding: 14px 0;
+}
+.doc-boxes > div {
+  text-align: center;
+  padding: 0 10px;
+}
+.doc-boxes > div + div {
+  border-left: 1px solid rgb(12 29 50 / 0.14);
+}
+.doc-boxes dt {
+  font-size: 12px;
+  color: rgb(var(--muted));
+}
+.doc-boxes dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.doc-side {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
   font-size: 12.5px;
 }
-.doc-date,
-.doc-sub {
-  font-size: 12px;
-  opacity: 0.85;
+.doc-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.doc-kv > span:first-child {
+  color: rgb(var(--muted));
+}
+.doc-kv > span:last-child {
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .doc-stamp {
   position: relative;
   display: table;
-  margin: 8px 18px 0 auto;
-  font-size: 18px;
+  margin: 14px 18px 0 auto;
   transform: rotate(-10deg);
   border: 3px solid rgb(var(--mark));
   color: rgb(var(--mark));
   border-radius: 10px;
   padding: 2px 14px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 700;
   letter-spacing: 0.12em;
   opacity: 0.85;
-  pointer-events: none;
-  z-index: 2;
   background: rgb(255 255 255 / 0.7);
 }
 .doc-body {
-  padding: 14px 18px 18px;
+  padding: 22px 18px 18px;
 }
 .doc-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: rgb(var(--deep));
-  margin-bottom: 4px;
-}
-.doc-soft {
-  color: rgb(var(--ink) / 0.75);
-}
-.doc-parties {
-  display: grid;
-  gap: 16px;
-}
-.doc-party-name {
-  font-weight: 700;
+  margin-bottom: 4px !important;
 }
 .doc-card {
-  border: 1px solid rgb(var(--ink) / 0.14);
-  border-radius: 12px;
+  background: #fff;
+  border-radius: 10px;
   padding: 12px 14px;
-}
-.doc-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1.5px solid rgb(var(--deep));
-  border-bottom: 1px solid rgb(var(--ink) / 0.14);
-  break-inside: avoid;
-}
-.doc-meta > div {
-  padding: 8px 4px;
-}
-.doc-meta dt {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: rgb(var(--ink) / 0.6);
-}
-.doc-meta dd {
-  font-weight: 600;
 }
 .doc-scroll {
   overflow-x: auto;
@@ -506,13 +612,14 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid rgb(var(--ink) / 0.14);
+  border: 1px solid rgb(12 29 50 / 0.12);
   border-radius: 12px;
   overflow: hidden;
+  background: #fff;
 }
 .doc-table th {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #fff;
@@ -525,7 +632,7 @@
 }
 .doc-table td {
   padding: 10px 12px;
-  border-top: 1px solid rgb(var(--ink) / 0.1);
+  border-top: 1px solid rgb(12 29 50 / 0.08);
   vertical-align: top;
 }
 .doc-table tbody tr:nth-child(even) td {
@@ -536,7 +643,6 @@
 }
 .doc-table tr {
   break-inside: avoid;
-  page-break-inside: avoid;
 }
 .doc-table tfoot td,
 .doc-table tr.total td {
@@ -545,7 +651,6 @@
 }
 .doc .num {
   text-align: right;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .doc-after {
@@ -555,122 +660,197 @@
 }
 .doc-notes {
   font-size: 12.5px;
-  color: rgb(var(--ink) / 0.8);
+  color: rgb(var(--muted));
 }
 .doc-totals {
   margin-left: auto;
   width: 100%;
-  max-width: 340px;
+  max-width: 320px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 12px;
   break-inside: avoid;
 }
 .doc-totals > div {
   display: flex;
   justify-content: space-between;
-  gap: 24px;
-  padding: 3px 4px;
-  font-weight: 500;
+  gap: 16px;
+  padding: 3px 2px;
 }
 .doc-totals > div > span:first-child {
-  color: rgb(var(--ink) / 0.75);
+  color: rgb(var(--muted));
 }
 .doc-totals > div.strong {
-  margin-top: 10px;
-  padding: 12px 16px;
-  border-radius: 10px;
+  margin-top: 8px;
+  padding: 11px 14px;
+  border-radius: 8px;
   background: rgb(var(--mark));
   color: rgb(var(--on-mark));
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
 }
-.doc[data-type="quotation"] .doc-totals > div.strong {
+.doc[data-type="quotation"] .doc-totals > div.strong,
+.doc[data-type="statement"] .doc-totals > div.strong,
+.doc[data-type="books"] .doc-totals > div.strong,
+.doc[data-type="report"] .doc-totals > div.strong {
   background: rgb(var(--deep));
   color: #fff;
 }
 .doc-totals > div.strong > span:first-child {
   color: inherit;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.doc-thanks {
-  font-weight: 700;
-  font-size: 15px;
-  color: rgb(var(--deep));
+  letter-spacing: 0.03em;
 }
 .doc-foot {
   margin: 0 18px;
-  padding: 14px 0 18px;
+  padding: 18px 0 20px;
   border-top: 1.5px solid rgb(var(--deep));
-  font-size: 11.5px;
-  break-inside: avoid;
-}
-.doc-foot-cols {
   display: grid;
   gap: 14px;
-  margin-bottom: 14px;
+  font-size: 12px;
+  break-inside: avoid;
 }
-.doc-foot-label {
-  font-weight: 700;
-  font-size: 12.5px;
-  color: rgb(var(--deep));
-  margin-bottom: 4px;
-}
-.doc-kv {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px;
-}
-.doc-kv > span:first-child {
-  color: rgb(var(--ink) / 0.65);
-}
-.doc-kv > span:last-child {
+.doc-thanks {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin-bottom: 4px !important;
+}
+.doc-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.doc-contact p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.doc-glyph {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: rgb(var(--deep));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.doc-glyph svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .doc-foot-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  color: rgb(var(--ink) / 0.6);
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: rgb(var(--muted));
 }
 @media (min-width: 640px) {
-  .doc-head {
-    padding: 32px 36px 8px;
+  .doc-top {
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 34px;
+    padding: 36px 40px 0;
+  }
+  .doc-headcol {
+    padding-top: 4px;
   }
   .doc-logo {
-    height: 68px;
-  }
-  .doc-titlebox {
-    padding: 12px 22px;
+    height: 50px;
   }
   .doc-title {
-    font-size: 32px;
+    font-size: 56px;
+  }
+  .doc-title.mid {
+    font-size: 46px;
+  }
+  .doc-title.long {
+    font-size: 34px;
   }
   .doc-body {
-    padding: 18px 36px 22px;
+    padding: 26px 40px 20px;
   }
   .doc-foot {
-    margin: 0 36px;
+    margin: 0 40px;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 14px 28px;
   }
+  /* Beside the totals, in the empty space under the note, so it never covers a figure. */
   .doc-stamp {
     position: absolute;
     margin: 0;
-    top: 170px;
-    right: 44px;
+    left: 64px;
+    bottom: 170px;
     font-size: 30px;
   }
-  .doc-parties {
-    grid-template-columns: 1fr 1fr;
-  }
-  .doc-meta {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .doc-after {
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: minmax(0, 1fr) 320px;
     align-items: start;
   }
-  .doc-foot-cols {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* Job label: a small card stuck on finished work. 100 x 150 mm when printed. */
+.job-label {
+  max-width: 380px;
+  padding: 24px;
+  background: #fff;
+  border: 2px solid rgb(var(--deep));
+}
+.job-label-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.job-label-ref {
+  margin-top: 14px !important;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.job-label dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 14px 0 0;
+}
+.job-label dt {
+  color: rgb(var(--muted));
+}
+.job-label dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.job-label-qr {
+  width: 150px;
+  margin: 18px auto 0;
+}
+.job-label-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.job-label-note {
+  margin-top: 6px !important;
+  text-align: center;
+  font-size: 12px;
+  color: rgb(var(--muted));
+}
+@media print {
+  @page label {
+    size: 100mm 150mm;
+    margin: 6mm;
+  }
+  .job-label {
+    page: label;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
   }
 }
 @media print {
@@ -711,6 +891,9 @@
     font-size: 10.5pt;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  .doc h3 {
+    break-after: avoid;
   }
   .doc + .doc {
     break-before: page;

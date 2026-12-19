@@ -1,4 +1,6 @@
+import site from "@/lib/site.json";
 import { naira } from "@/lib/format";
+import { qrSvg } from "@/lib/qr";
 
 const DIVS = ["prints", "multimedia", "apparel", "aid"];
 const worldOf = (d) => (DIVS.includes(d) ? d : "group");
@@ -10,18 +12,18 @@ const NAMES = {
   aid: "Zulhaco Aid",
 };
 
-/** Each kind of document is told apart at a glance by the block behind its big title, built only from the brand
- *  colours: a quotation is outlined, an invoice is solid in the division colour, a receipt is solid green with a PAID
- *  stamp, a payslip uses the division's accent, and internal papers (statements, books, reports) a soft fill. */
+/** Each kind of document is told apart from far away by its big title and the fill of its side panel, built only
+ *  from the brand colours: quotation outlined, invoice solid division colour, receipt green with a PAID stamp, credit
+ *  note red with a CREDIT stamp, payslip in the division accent, and statements, books and reports a light fill. */
 export const DOC_TYPES = {
   quotation: { stamp: null },
   invoice: { stamp: null },
   receipt: { stamp: "PAID" },
+  credit: { stamp: "CREDIT" },
   payslip: { stamp: null },
   statement: { stamp: null },
   books: { stamp: null },
   report: { stamp: null },
-  credit: { stamp: "CREDIT" },
 };
 const typeOf = (t = "") => {
   const x = t.toLowerCase();
@@ -34,25 +36,136 @@ const typeOf = (t = "") => {
   if (x.includes("report")) return "report";
   return "statement";
 };
-
-/** The paper every document sits on: logo on the left, the big type block on the right, the company line at the
- *  bottom (or, for customer papers, the Questions / Payment / Terms columns). Menus and buttons never print. */
-export function DocSheet({ division, title, number, subtitle, date, aside, type, foot, children }) {
+const ICONS = {
+  mail: "M3 5h18v14H3z M3 7l9 6 9-6",
+  phone: "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2",
+  pin: "M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
+};
+const Glyph = ({ d }) => (
+  <span className="doc-glyph" aria-hidden="true">
+    <svg viewBox="0 0 24 24">
+      <path d={d} />
+    </svg>
+  </span>
+);
+/** The paper every document sits on. Top: the side panel (QR code, dates, who it is for) and, beside it, the logo,
+ *  the big title, a white box with two key numbers and a short block such as payment details. Bottom: a thank-you
+ *  line with terms, and the contact details. Menus and buttons never print. */
+export async function DocSheet({
+  division,
+  title,
+  type,
+  number,
+  subtitle,
+  panel = [],
+  to,
+  boxes = [],
+  side,
+  qr,
+  thanks,
+  terms,
+  contact,
+  children,
+}) {
   const w = worldOf(division),
     k = type || typeOf(title),
-    T = DOC_TYPES[k];
+    T = DOC_TYPES[k],
+    svg = qr?.url ? await qrSvg(qr.url) : null,
+    len = String(title).length;
+  const c = contact || {
+    email: site.company.email,
+    phones: site.company.phones,
+    address: "A05 Clara Street, Rafin Guza, Kaduna",
+  };
   return (
     <article data-doc={w} data-type={k} className="doc mx-auto w-full max-w-3xl">
-      <header className="doc-head">
-        <img src={`/brand/logo-${w}.svg`} alt={NAMES[w]} className="doc-logo" />
-        <div className="doc-titlebox">
-          <p className="doc-title">{title}</p>
-          {number && <p className="doc-number">{number}</p>}
-          {date && <p className="doc-date">{date}</p>}
-          {subtitle && <p className="doc-sub">{subtitle}</p>}
-          {aside}
+      <div className="doc-top">
+        <aside className="doc-panelcol">
+          {svg && (
+            <div className="doc-qr" role="img" aria-label={qr.caption || "QR code"}>
+              <span dangerouslySetInnerHTML={{ __html: svg }} />
+            </div>
+          )}
+          <div className={`doc-panel ${svg ? "" : "no-qr"}`}>
+            {number && (
+              <div>
+                <p className="doc-k">Number</p>
+                <p>{number}</p>
+              </div>
+            )}
+            {panel.map(([a, b]) => (
+              <div key={a}>
+                <p className="doc-k">{a}</p>
+                <p>{b}</p>
+              </div>
+            ))}
+            {to?.lines?.length > 0 && (
+              <>
+                <span className="doc-rule" />
+                <div>
+                  <p className="doc-k">{to.label || "To"}</p>
+                  {to.lines.filter(Boolean).map((l, i) => (
+                    <p key={i}>{l}</p>
+                  ))}
+                </div>
+              </>
+            )}
+            {qr?.caption && (
+              <p className={`doc-qrnote${qr.code ? "" : " doc-qronly"}`}>
+                <span className="doc-qrcap">{qr.caption}</span>
+                {qr.code && <span className="doc-code">{qr.code}</span>}
+              </p>
+            )}
+          </div>
+        </aside>
+        <div className="doc-headcol">
+          <div className="doc-brand">
+            <img src={`/brand/logo-${w}.svg`} alt="" className="doc-logo" />
+            <div>
+              <p className="doc-brandname">{NAMES[w]}</p>
+              <p className="doc-soft">
+                {site.company.legal} · {site.company.rc}
+              </p>
+            </div>
+          </div>
+          <div>
+            <h2 className={`doc-title ${len <= 7 ? "" : len <= 9 ? "mid" : "long"}`}>{title}</h2>
+            {subtitle && <p className="doc-sub">{subtitle}</p>}
+          </div>
+          {boxes.length > 0 && (
+            <dl className="doc-boxes">
+              {boxes.map(([a, b]) => (
+                <div key={a}>
+                  <dt>{a}</dt>
+                  <dd>{b}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {side?.lines?.length > 0 && (
+            <div className="doc-side">
+              <div>
+                <p className="doc-strong doc-ink">{side.label}</p>
+                <span className="doc-rule ink" />
+              </div>
+              <div>
+                {side.lines.map((l, i) =>
+                  Array.isArray(l) ? (
+                    <p key={i} className="doc-kv">
+                      <span>{l[0]}</span>
+                      <span>{l[1]}</span>
+                    </p>
+                  ) : (
+                    <p key={i} className={i === 0 ? "doc-strong" : ""}>
+                      {l}
+                    </p>
+                  )
+                )}
+              </div>
+            </div>
+          )}
         </div>
-      </header>
+      </div>
       {T.stamp && (
         <p className="doc-stamp" aria-hidden="true">
           {T.stamp}
@@ -60,55 +173,42 @@ export function DocSheet({ division, title, number, subtitle, date, aside, type,
       )}
       <div className="doc-body space-y-5">{children}</div>
       <footer className="doc-foot">
-        {foot?.length ? (
-          <div className="doc-foot-cols">
-            {foot.map(([label, lines]) => (
-              <div key={label}>
-                <p className="doc-foot-label">{label}</p>
-                {lines.map((l, i) =>
-                  Array.isArray(l) ? (
-                    <p key={i} className="doc-kv">
-                      <span>{l[0]}</span>
-                      <span>{l[1]}</span>
-                    </p>
-                  ) : (
-                    <p key={i}>{l}</p>
-                  )
-                )}
-              </div>
-            ))}
-          </div>
-        ) : null}
+        <div>
+          {thanks && <p className="doc-thanks">{thanks}</p>}
+          {terms && <p className="doc-soft">{terms}</p>}
+        </div>
+        <div className="doc-contact">
+          <p>
+            <Glyph d={ICONS.mail} />
+            {c.email}
+          </p>
+          <p>
+            <Glyph d={ICONS.phone} />
+            {(c.phones || []).join(" · ")}
+          </p>
+          <p>
+            <Glyph d={ICONS.pin} />
+            {c.address}
+          </p>
+        </div>
         <p className="doc-foot-line">
-          <span>{w === "group" ? "Zulhaco Horizon Ltd" : `${NAMES[w]} · Zulhaco Horizon Ltd`}</span>
-          <span>RC 7960361 · Kaduna, Nigeria</span>
+          {w === "group" ? site.company.legal : `${NAMES[w]} is a division of ${site.company.legal}`} ·{" "}
+          {site.company.rc}
         </p>
       </footer>
     </article>
   );
 }
 
-/** A plain block with a small coloured label (From, To, Notes). */
-export const DocParty = ({ label, lines, className = "" }) => (
-  <section className={`doc-party ${className}`}>
-    <p className="doc-label">{label}</p>
-    {lines.map((l, i) => (
-      <p key={i} className={i === 0 ? "doc-party-name" : "doc-soft"}>
-        {l}
-      </p>
-    ))}
-  </section>
-);
-
-/** An outlined card with a small label. */
+/** A small block with a coloured label, for report figures and comments. */
 export const DocCard = ({ label, className = "", children }) => (
   <section className={`doc-card ${className}`}>
-    {label && <p className="doc-label doc-tab">{label}</p>}
+    {label && <p className="doc-label">{label}</p>}
     {children}
   </section>
 );
 
-/** A simple ruled table: first column left, the rest right-aligned figures. */
+/** Tables everywhere follow the Profit and Loss look: first column left, the rest right-aligned figures. */
 export function DocTable({ columns, rows, empty = "None" }) {
   return (
     <div className="doc-scroll">
@@ -144,60 +244,29 @@ export function DocTable({ columns, rows, empty = "None" }) {
   );
 }
 
-/** Totals, with the last strong line set apart by a heavier rule. */
+/** Totals: plain lines, then the last strong line as a solid block. */
 export const DocTotals = ({ totals }) => (
   <div className="doc-totals">
     {totals.map(([k, v, strong], i) => (
       <div key={i} className={strong ? "strong" : ""}>
         <span>{k}</span>
-        <span className="num">{typeof v === "number" ? naira(v) : v}</span>
+        <span className="num">{typeof v === "number" ? (v < 0 ? `−${naira(-v)}` : naira(v)) : v}</span>
       </div>
     ))}
   </div>
 );
 
-/** A business document: invoice, quote, receipt or payslip. `payment` is a list of [label, value] bank lines and
- *  `terms` a short paragraph; both go in the footer columns with the contact details. */
+/** A business document: quotation, invoice, receipt, credit note or payslip. */
 export default function DocumentLayout({
-  division,
-  title,
-  number,
-  date,
-  meta = [],
-  from,
-  to,
   columns = ["Description", "Qty", "Unit price", "Amount"],
   rows = [],
   totals = [],
   notes,
-  terms,
-  payment,
-  contact,
-  thanks = "Thank you for your business",
-  type,
   children,
+  ...sheet
 }) {
-  const foot = [
-    ...(contact?.length ? [["Questions?", contact]] : []),
-    ...(payment?.length ? [["Payment details", payment]] : []),
-    ...(terms ? [["Terms and notes", [terms]]] : []),
-  ];
   return (
-    <DocSheet division={division} title={title} number={number} date={date} type={type} foot={foot}>
-      <div className="doc-parties">
-        <DocParty label="From" lines={from} />
-        <DocParty label={to.label || "Billed to"} lines={to.lines} />
-      </div>
-      {meta.length > 0 && (
-        <dl className="doc-meta">
-          {meta.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+    <DocSheet {...sheet}>
       {rows.length > 0 && <DocTable columns={columns} rows={rows} />}
       {(totals.length > 0 || notes) && (
         <div className="doc-after">
@@ -213,7 +282,6 @@ export default function DocumentLayout({
         </div>
       )}
       {children}
-      {thanks && <p className="doc-thanks">{thanks}</p>}
     </DocSheet>
   );
 }
