@@ -28,7 +28,7 @@ import { bankMonth } from "@/lib/records";
 const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const div = z.string().refine((d) => d in DIVISION_CODES);
 const money = z.number().positive().max(1e12);
-const method = z.enum(["transfer", "cash", "petty", "paystack"]);
+const method = z.enum(["transfer", "jaiz", "cash", "petty", "paystack"]);
 const category = z.string().refine((c) => EXPENSE_CATEGORIES.includes(c));
 const at = (d) => Date.parse(`${d}T12:00:00+01:00`);
 const today = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
@@ -44,7 +44,7 @@ const assetIn = z.object({
   cost: money,
   residual: z.number().min(0).max(1e12).default(0),
   lifeYears: z.number().min(0).max(50),
-  funding: z.enum(["transfer", "cash", "credit", "owner", "opening"]),
+  funding: z.enum(["transfer", "jaiz", "cash", "credit", "owner", "opening"]),
   supplier: z.string().max(120).optional().default(""),
   notes: z.string().max(1000).optional().default(""),
 });
@@ -96,7 +96,8 @@ const ownerIn = z.object({
   division: div.default("group"),
   note: z.string().max(300).optional().default(""),
 });
-const BANK_ACCOUNTS = ["4000", "4900", "1100", "2000", "2400", "2500", "1000", "1050", "1020", "5290", "3000"];
+const POSTABLE = ["4000", "4010", "4020", "4030", "4040", "4050", "4060", "4900", "1100", "1150", "2000", "2400", "2500", "2600", "1000", "1010", "1050", "1020", "3000"];
+const BANKS = ["1000", "1010"];
 
 async function commit(date, docs, journal) {
   await assertPeriodOpen(at(date));
@@ -557,6 +558,7 @@ export async function POST(req) {
       const p = z
         .object({
           bank: z.string().min(2).max(60),
+          account: z.enum(["1000", "1010"]).default("1000"),
           lines: z
             .array(
               z.object({
@@ -574,14 +576,14 @@ export async function POST(req) {
       if (!p.success) return bad("The statement could not be read. Check the columns.");
       let added = 0;
       for (const l of p.data.lines) {
-        const id = lineKey(l, "1010");
+        const id = lineKey(l, p.data.account);
         try {
           await db()
             .collection("bankLines")
             .doc(id)
             .create({
               ...l,
-              account: "1010",
+              account: p.data.account,
               bank: p.data.bank,
               month: l.date.slice(0, 7),
               matched: null,
@@ -600,9 +602,10 @@ export async function POST(req) {
       });
     }
     if (action === "bank.match") {
-      const month = String(b.month || "").slice(0, 7);
+      const month = String(b.month || "").slice(0, 7),
+        acc = BANKS.includes(b.account) ? b.account : "1000";
       if (!/^\d{4}-\d{2}$/.test(month)) return bad("Choose a month.");
-      const { statement, ledger } = await bankMonth(month);
+      const { statement, ledger } = await bankMonth(month, acc);
       const r = autoMatch(
         statement.filter((s) => !s.matched),
         ledger.filter((l) => !statement.some((s) => s.matched === l.id))
@@ -635,19 +638,21 @@ export async function POST(req) {
         account = String(b.account || ""),
         division = String(b.division || "group");
       if (l.matched) return bad("This line is already matched.");
-      if (!BANK_ACCOUNTS.includes(account) && ACCOUNT[account]?.type !== "expense") return bad("Choose an account.");
+      const bankAcc = BANKS.includes(l.account) ? l.account : "1000";
+      if (account === bankAcc || ACCOUNT[account]?.retired || (!POSTABLE.includes(account) && ACCOUNT[account]?.type !== "expense"))
+        return bad("Choose an account.");
       if (!(division in DIVISION_CODES)) return bad("Choose a division.");
       const amt = kobo(Math.abs(l.amount)),
         d1 = division === "group" ? null : division,
         lines =
           l.amount > 0
             ? [
-                { account: "1010", debit: amt, credit: 0, division: d1 },
+                { account: bankAcc, debit: amt, credit: 0, division: d1 },
                 { account, debit: 0, credit: amt, division: d1 },
               ]
             : [
                 { account, debit: amt, credit: 0, division: d1 },
-                { account: "1010", debit: 0, credit: amt, division: d1 },
+                { account: bankAcc, debit: 0, credit: amt, division: d1 },
               ];
       const jid = `bank-${l.id}`;
       await commit(l.date, [{ ref: d.ref, mode: "update", data: { matched: jid, matchedBy: who } }], {
@@ -661,16 +666,18 @@ export async function POST(req) {
       return json({ ok: true });
     }
     if (action === "bank.close") {
-      const month = String(b.month || "").slice(0, 7);
+      const month = String(b.month || "").slice(0, 7),
+        acc = BANKS.includes(b.account) ? b.account : "1000";
       if (!/^\d{4}-\d{2}$/.test(month)) return bad("Choose a month.");
-      const { statement, ledger } = await bankMonth(month);
+      const { statement, ledger } = await bankMonth(month, acc);
       const matchedIds = new Set(statement.map((s) => s.matched).filter(Boolean));
       const closing = [...statement].reverse().find((s) => s.balance != null)?.balance ?? null;
       await db()
         .collection("bankRecs")
-        .doc(month)
+        .doc(`${acc}_${month}`)
         .set({
           month,
+          account: acc,
           statementLines: statement.length,
           unmatchedBank: statement.filter((s) => !s.matched).length,
           unmatchedBooks: ledger.filter((l) => !matchedIds.has(l.id)).length,

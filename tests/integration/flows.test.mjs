@@ -57,7 +57,7 @@ test("closed months refuse new postings", async () => {
     date: Date.parse("2026-03-10T10:00:00Z"),
     lines: L.donationReceived({ amount: 1000 }),
   });
-  assert.equal(await bal("4100"), -1000);
+  assert.equal(await bal("2600"), -1000); // donations are held in the aid fund
 });
 
 test("invoice to payment: balances, statuses and over-payment protection", async () => {
@@ -104,7 +104,7 @@ test("invoice to payment: balances, statuses and over-payment protection", async
     /not open/
   );
   assert.equal(snap(await db().collection("orders").doc("o1").get()).paid, 10750);
-  assert.equal(await bal("1000"), 575000 + 0 + 0); // the cash part
+  assert.equal(await bal("1050"), 575000); // the cash part
   await recordPayment({ staff, orderId: "o1", amount: 2000, method: "transfer" }); // no invoice: held as a customer deposit
   assert.equal(await bal("2100", "prints"), -200000);
   const t = await tb();
@@ -260,7 +260,7 @@ test("payroll: approval posts balanced books, payslips follow, payments settle l
   await P.createPayslips(run);
   const gross = lines.reduce((s, l) => s + l.calc.gross, 0),
     net = lines.reduce((s, l) => s + l.calc.net, 0);
-  assert.equal(await bal("5100"), gross);
+  assert.equal((await bal("6020")) + (await bal("6010")), gross);
   assert.equal(-(await bal("2200")), net);
   const t = await tb();
   assert.equal(t.debit, t.credit);
@@ -426,7 +426,7 @@ test("new online payments: settle exactly once, fee booked, mismatch held, donat
     method: "transfer",
   });
   assert.match(ref, /^ZGI-/);
-  const before5290 = await bal("5290"),
+  const before6160 = await bal("6160"),
     before1020 = await bal("1020", "prints");
   assert.equal(
     await Pay.settle(ref, {
@@ -447,7 +447,7 @@ test("new online payments: settle exactly once, fee booked, mismatch held, donat
     "duplicate"
   );
   assert.equal(snap(await db().collection("invoices").doc(inv.id).get()).status, "paid");
-  assert.equal((await bal("5290")) - before5290, 10000); // Paystack fee is an expense
+  assert.equal((await bal("6160")) - before6160, 10000); // Paystack fee is an expense
   assert.equal((await bal("1020", "prints")) - before1020, 1000000 - 10000); // clearing holds the net
   const t = await tb();
   assert.equal(t.debit, t.credit);

@@ -37,8 +37,8 @@ export default async function Pricing() {
           .filter((d) => !vis || vis.includes(d.slug))
           .map((d) => ({ slug: d.slug, name: d.name.replace("Zulhaco ", "") }))}
         editDivisions={editDivs}
-        rules={settings.pricingRules || { minMarginPct: null, unitRoundTo: 1 }}
-        canRules={can(staff, "settings:business")}
+        rules={settings.pricingRules || {}}
+        canRules={staff.director === true || can(staff, "settings:business")}
       />
     </div>
   );

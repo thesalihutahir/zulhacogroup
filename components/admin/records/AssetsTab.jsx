@@ -7,8 +7,9 @@ import { useDialogs } from "@/components/ui/feedback";
 import { useRecords, Amount, Attach, num, kn, nn, METHODS, ASSET_TYPES, LIFE, Day } from "./parts";
 
 const FUNDING = [
-  { value: "transfer", label: "Paid from the bank" },
-  { value: "cash", label: "Paid in cash" },
+  { value: "transfer", label: "Paid from Moniepoint" },
+  { value: "jaiz", label: "Paid from Jaiz" },
+  { value: "cash", label: "Paid from petty cash" },
   { value: "credit", label: "Not paid yet (we owe the supplier)" },
   { value: "owner", label: "Paid by an owner personally" },
   { value: "opening", label: "Already owned when the books started" },

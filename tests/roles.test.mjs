@@ -181,7 +181,9 @@ test("Staff is per division; older group-wide Staff counts as all divisions", ()
 
 test("executives see only what they answer for", () => {
   const cmo = staff("cmo1", [{ roleId: "cmo", divisions: [] }]);
-  for (const x of [cfo, cmo]) {
+  const coo = staff("coo1", [{ roleId: "coo", divisions: [] }]);
+  assert.ok(can(coo, "orders:view", "prints") && can(coo, "inventory:view", "aid") && !can(coo, "orders:edit", "prints"));
+  for (const x of [cfo, cmo, coo]) {
     assert.ok(!can(x, "requests:view"), "no request queue");
     assert.ok(!can(x, "tasks:view_own"), "not given tasks");
   }

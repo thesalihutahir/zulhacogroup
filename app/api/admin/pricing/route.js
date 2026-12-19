@@ -15,8 +15,8 @@ const item = z.object({
   materialPerUnit: money.default(0),
   labourPerUnit: money.default(0),
   setupCost: money.default(0),
-  overheadPct: z.number().min(0).max(500).default(0),
-  profitPct: z.number().min(0).max(1000).default(0),
+  overheadPct: z.number().min(0).max(500).nullable().default(null), // empty = the pricing rules
+  profitPct: z.number().min(0).max(1000).nullable().default(null),
   marketPerUnit: money.nullable().default(null),
   minQty: z.number().int().min(0).max(1e7).default(0),
   options: z
@@ -26,9 +26,23 @@ const item = z.object({
   notes: z.string().max(500).optional().default(""),
   active: z.boolean().default(true),
 });
+const pct = (max) => z.number().min(0).max(max);
 const rules = z.object({
-  minMarginPct: z.number().min(0).max(95).nullable(),
-  unitRoundTo: z.number().int().min(1).max(10000),
+  overheadPct: pct(500),
+  profitPct: pct(1000),
+  floorPct: pct(500),
+  marketFlagPct: pct(500),
+  minMarginPct: pct(95).nullable(),
+  unitTiers: z
+    .array(z.object({ under: z.number().min(1).max(1e9).nullable(), step: z.number().min(1).max(1e6) }))
+    .min(1)
+    .max(6),
+  roundTotalTo: z.number().min(0).max(1e6),
+  urgentPct: pct(500),
+  designMin: z.number().min(0).max(1e8),
+  quoteValidDays: z.number().int().min(1).max(90),
+  depositPct: pct(100),
+  fullUpfrontUnder: z.number().min(0).max(1e10),
 });
 
 async function handlePOST(req) {
@@ -69,8 +83,9 @@ async function handlePOST(req) {
     return json({ ok: true });
   }
   if (b?.action === "rules.save") {
-    if (!can(me, "settings:business"))
-      return bad("Only those who set business settings can change pricing rules.", 403);
+    // The pricing rules are the directors' to set: a director, or whoever holds business settings when no director exists yet.
+    if (!(me.director === true || can(me, "settings:business")))
+      return bad("Only a director can change the pricing rules.", 403);
     const p = rules.safeParse(b.rules);
     if (!p.success) return bad("Check the pricing rules.");
     await db().collection("settings").doc("main").set({ pricingRules: p.data }, { merge: true });

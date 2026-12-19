@@ -10,7 +10,7 @@ import { Field, TextInput, Textarea, Select, DatePicker, Switch, Checkbox, FileD
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "./useAct";
 import { Modal } from "@/components/ui/overlay";
-import { price as priceJob, quoteLine } from "@/lib/core/pricing.js";
+import { price as priceJob, quoteLines, overrideNeeded, pricingRules as pricingRulesOf } from "@/lib/core/pricing.js";
 import PriceCalculator from "./pricing/PriceCalculator";
 
 const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
@@ -151,6 +151,8 @@ export function StaffUpload({ requestId }) {
 }
 
 const emptyLine = { description: "", qty: "1", unitPrice: "0" };
+/** What the line's price asks for: a director below the list price, both directors and a reason below the lowest. */
+const lineNeed = (l) => overrideNeeded({ ...l, unitPrice: num(l.unitPrice) });
 const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
 export function QuoteEditor({
   requestId,
@@ -166,29 +168,41 @@ export function QuoteEditor({
   const [qid, setQid] = useState(null),
     [lines, setLines] = useState([{ ...emptyLine }]),
     [notes, setNotes] = useState(""),
-    [days, setDays] = useState("14"),
+    [days, setDays] = useState(String(pricingRulesOf(pricingRules).quoteValidDays)),
+    [reason, setReason] = useState(""),
     [pick, setPick] = useState(null);
   const pickItem = pick ? priceList.find((x) => x.id === pick.id) : null;
   const total = lines.reduce((s, l) => s + num(l.qty) * num(l.unitPrice), 0);
   const load = (q) => {
     setQid(q.id);
-    setLines(q.items.map((i) => ({ description: i.description, qty: String(i.qty), unitPrice: String(i.unitPrice) })));
+    setLines(q.items.map((i) => ({ ...i, qty: String(i.qty), unitPrice: String(i.unitPrice) })));
     setNotes(q.notes || "");
-    setDays(String(q.validDays || 14));
+    setReason(q.overrideReason || "");
+    setDays(String(q.validDays || pricingRulesOf(pricingRules).quoteValidDays));
   };
   const body = () => ({
     requestId,
     quoteId: qid || undefined,
-    items: lines.map((l) => ({ description: l.description, qty: num(l.qty), unitPrice: num(l.unitPrice) })),
+    items: lines.map((l) => ({
+      description: l.description,
+      qty: num(l.qty),
+      unitPrice: num(l.unitPrice),
+      ...(l.priceItemId ? { priceItemId: l.priceItemId, options: l.options || [], urgent: !!l.urgent } : {}),
+      ...(l.kind === "design" ? { kind: "design" } : {}),
+    })),
     notes,
-    validDays: Math.max(1, Math.round(num(days)) || 14),
+    overrideReason: reason,
+    validDays: Math.max(1, Math.round(num(days)) || pricingRulesOf(pricingRules).quoteValidDays),
   });
   const setL = (i, k, v) => setLines((p) => p.map((l, n) => (n === i ? { ...l, [k]: v } : l)));
   const reset = () => {
     setQid(null);
     setLines([{ ...emptyLine }]);
     setNotes("");
+    setReason("");
   };
+  const needs = lines.map(lineNeed),
+    belowFloor = needs.includes("both");
   return (
     <div className="space-y-4">
       {quotes.map((q) => {
@@ -211,6 +225,13 @@ export function QuoteEditor({
                   ? ` · approved by ${q.approvedByName}`
                   : ""}
             </p>
+            {q.overrideNeed && q.overrideNeed !== "none" && (
+              <p className="text-sm text-warning-fg">
+                {q.overrideNeed === "both"
+                  ? `Below the lowest price: needs both directors. Reason: ${q.overrideReason || "none given"}`
+                  : "Below the list price: needs a director."}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               {pending && (
                 <>
@@ -305,12 +326,23 @@ export function QuoteEditor({
                 >
                   <Icon name="trash" size={16} />
                 </Button>
+                {needs[i] !== "none" && (
+                  <p className="text-xs text-warning-fg sm:col-span-4">
+                    {needs[i] === "both"
+                      ? `Below the lowest price (${naira(l.floorUnitPrice)} each): both directors must approve, with a reason.`
+                      : `Below the list price (${naira(l.listUnitPrice)} each): a director must approve.`}
+                  </p>
+                )}
               </div>
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
             {priceList.length > 0 && (
-              <Button size="sm" icon="coins" onClick={() => setPick({ id: "", qty: "", opts: [] })}>
+              <Button
+                size="sm"
+                icon="coins"
+                onClick={() => setPick({ id: "", qty: "", opts: [], extra: { urgent: false, design: "" } })}
+              >
                 Price from list
               </Button>
             )}
@@ -330,12 +362,23 @@ export function QuoteEditor({
                 <Button
                   disabled={!pickItem || !(Number(pick?.qty) > 0)}
                   onClick={() => {
-                    const l = quoteLine(
+                    const ls = quoteLines(
                       pickItem,
-                      priceJob(pickItem, pick.qty, { options: pick.opts, rules: pricingRules })
+                      priceJob(pickItem, pick.qty, {
+                        options: pick.opts,
+                        rules: pricingRules,
+                        urgent: pick.extra.urgent,
+                        design: num(pick.extra.design),
+                      })
+                    ).map((l, k) => ({
+                      ...l,
+                      qty: String(l.qty),
+                      unitPrice: String(l.unitPrice),
+                      ...(k === 0 ? { priceItemId: pickItem.id, options: pick.opts, urgent: pick.extra.urgent } : { kind: "design" }),
+                    }));
+                    setLines((p) =>
+                      p.length === 1 && !p[0].description && !num(p[0].unitPrice) ? ls : [...p, ...ls]
                     );
-                    const line = { description: l.description, qty: String(l.qty), unitPrice: String(l.unitPrice) };
-                    setLines((p) => (p.length === 1 && !p[0].description && !p[0].unitPrice ? [line] : [...p, line]));
                     setPick(null);
                   }}
                 >
@@ -353,7 +396,7 @@ export function QuoteEditor({
                       value={pick.id}
                       onChange={(v) => {
                         const it = priceList.find((x) => x.id === v);
-                        setPick({ id: v, qty: String(Math.max(it?.minQty || 0, 1)), opts: [] });
+                        setPick({ ...pick, id: v, qty: String(Math.max(it?.minQty || 0, 1)), opts: [] });
                       }}
                       options={priceList.map((x) => ({ value: x.id, label: x.name }))}
                       ariaLabel="Product"
@@ -369,11 +412,21 @@ export function QuoteEditor({
                     chosen={pick.opts}
                     setChosen={(v) => setPick({ ...pick, opts: v })}
                     rules={pricingRules}
+                    extra={pick.extra}
+                    setExtra={(v) => setPick({ ...pick, extra: v })}
                   />
                 )}
               </div>
             )}
           </Modal>
+          {belowFloor && (
+            <Field
+              label="Why is this below the lowest price?"
+              hint="Both directors see this when they approve. It is kept with the quote."
+            >
+              {(p) => <Textarea {...p} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
+            </Field>
+          )}
           <Field label="Notes for the customer">
             {(p) => (
               <Textarea

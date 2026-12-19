@@ -6,13 +6,18 @@ import { getSettings } from "@/lib/settings";
 import { moduleOn } from "@/lib/modules";
 import { divisions } from "@/lib/content";
 import ExpensesView from "@/components/admin/finance/ExpensesView";
+import { spendStep, SPEND_STEP_TEXT } from "@/lib/core/approvals.js";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Expenses" };
 export default async function Expenses() {
   const staff = await requireStaff("finance:expenses_submit");
-  if (!moduleOn(await getSettings(), "expenses")) redirect("/admin");
-  const approver = can(staff, "finance:expenses_approve"),
+  const settings = await getSettings();
+  if (!moduleOn(settings, "expenses")) redirect("/admin");
+  const directors = (await db().collection("staff").where("director", "==", true).get()).docs.filter(
+    (d) => d.data().active !== false
+  ).length;
+  const approver = can(staff, "finance:expenses_approve") || staff.director === true,
     all = (await db().collection("expenses").orderBy("createdAt", "desc").limit(300).get()).docs.map(snap);
   const vis = visibleDivisions(staff, "finance:ledger_view");
   const rows = all
@@ -35,6 +40,13 @@ export default async function Expenses() {
       submittedBy: e.submittedBy,
       submittedByName: e.submittedByName,
       createdMs: e.createdMs,
+      // Who must approve, by the spending limits (only once directors are set up).
+      needs:
+        e.status === "pending" && directors
+          ? `${SPEND_STEP_TEXT[spendStep(e, settings.spendLimits)]}${
+              (e.approvals || []).length ? ` Approved so far: ${e.approvals.map((a) => a.name).join(", ")}.` : ""
+            }`
+          : "",
     }));
   const sub = visibleDivisions(staff, "finance:expenses_submit");
   const opts = [
@@ -52,7 +64,7 @@ export default async function Expenses() {
         divisions={opts}
         me={staff.uid}
         canApprove={approver}
-        canPay={approver || can(staff, "payments:record")}
+        canPay={can(staff, "finance:expenses_approve") || can(staff, "payments:record")}
       />
     </div>
   );

@@ -94,14 +94,14 @@ export default async function Records({ searchParams }) {
   if (tab === "cash") {
     const [s, ...bal] = await Promise.all([
       db().collection("cashMoves").limit(500).get(),
-      ...["1000", "1050"].map((a) => db().collection("ledgerBalances").where("account", "==", a).limit(2000).get()),
+      ...["1000", "1010", "1050"].map((a) => db().collection("ledgerBalances").where("account", "==", a).limit(2000).get()),
     ]);
     const sum = (q) =>
       q.docs
         .map((d) => d.data())
         .filter((r) => inV(r.division))
         .reduce((t, r) => t + (r.debit || 0) - (r.credit || 0), 0);
-    data.balances = { cash: sum(bal[0]), petty: sum(bal[1]) };
+    data.balances = { moniepoint: sum(bal[0]), jaiz: sum(bal[1]), petty: sum(bal[2]) };
     data.moves = s.docs
       .map(snap)
       .filter((x) => !x.division || inV(x.division))
@@ -110,14 +110,16 @@ export default async function Records({ searchParams }) {
   }
   if (tab === "bank") {
     const months = lastMonths(18);
-    const month = months.includes(q?.month) ? q.month : months[0];
+    const month = months.includes(q?.month) ? q.month : months[0],
+      account = q?.bank === "1010" ? "1010" : "1000";
     const [{ statement, ledger }, rec, bal] = await Promise.all([
-      bankMonth(month),
-      db().collection("bankRecs").doc(month).get(),
-      db().collection("ledgerBalances").where("account", "==", "1010").limit(2000).get(),
+      bankMonth(month, account),
+      db().collection("bankRecs").doc(`${account}_${month}`).get(),
+      db().collection("ledgerBalances").where("account", "==", account).limit(2000).get(),
     ]);
     data.bank = {
       month,
+      account,
       months: months.map((m) => ({ value: m, label: monthLabel(m) })),
       statement,
       ledger,
