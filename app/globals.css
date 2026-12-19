@@ -307,21 +307,7 @@
   border-top: 0;
 }
 
-/* Bottom bar space: only inside a division, below desktop width */
-.above-tabbar {
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
-}
-@media (max-width: 1023.98px) {
-  :root[data-world="prints"] .with-tabbar,
-  :root[data-world="multimedia"] .with-tabbar,
-  :root[data-world="apparel"] .with-tabbar,
-  :root[data-world="aid"] .with-tabbar {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
-  }
-  :root[data-world="prints"] .above-tabbar,
-  :root[data-world="multimedia"] .above-tabbar,
-  :root[data-world="apparel"] .above-tabbar,
-  :root[data-world="aid"] .above-tabbar {
-    bottom: calc(92px + env(safe-area-inset-bottom));
-  }
+/* Sticky main action sits just above the bottom tab bar (each shell sets --tabbar to its bar height). */
+.sticky-bar {
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom));
 }

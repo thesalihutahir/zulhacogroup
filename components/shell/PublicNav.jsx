@@ -1,297 +1,226 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon, Button } from "@/components/ui/core";
-import { Popover } from "@/components/ui/overlay";
+import { Modal, Popover } from "@/components/ui/overlay";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import WorldLogo from "./WorldLogo";
 import { useWorld } from "@/components/theme/WorldSync";
-import { worldFromUrl, DIVISION_TABS, DIVISION_SHORT } from "@/lib/world";
-import { useEscape, useFocusTrap, useLockScroll } from "@/lib/hooks";
+import { worldFromUrl, DIVISION_SHORT } from "@/lib/world";
+import { GROUP_TABS, ACCOUNT_TABS, MORE_LINKS, divisionTabs, isActive } from "@/lib/app-nav";
 import site from "@/lib/site.json";
 
-const LINKS = [
-  ["/portfolio", "Portfolio"],
-  ["/about", "About"],
-  ["/insights", "Insights"],
-  ["/contact", "Contact"],
-];
-const MORE = [
-  ["/careers", "Careers"],
-  ["/track", "Track a request"],
-  ["/account", "My account"],
-  ["/faq", "FAQ"],
-];
-/** `hide` lists sections with nothing published yet (portfolio, insights, FAQ), so the menus don't lead to empty pages. */
-const shown =
-  (hide) =>
-  ([h]) =>
-    !hide.some((x) => h.startsWith(x));
-const on = (p, h) => (h === "/" ? p === "/" : p === h || p.startsWith(h + "/"));
-const tabHref = (world, h) => (h === "" ? `/divisions/${world}` : h.startsWith("#") ? `/divisions/${world}${h}` : h);
+/** `hide` lists sections with nothing published yet (portfolio, insights, FAQ), so menus never lead to empty pages. */
+const visible = (hide) => (href) => !hide.some((x) => href.startsWith(x));
 
-/** Full-screen menu: the four divisions as colour bands, then everything else. */
-function Menu({ open, onClose, world, hide }) {
-  const ref = useRef(null);
-  useLockScroll(open);
-  useEscape(onClose, open);
-  useFocusTrap(ref, open);
-  if (!open) return null;
+function MoreList({ hide, contact, onPick }) {
   return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Menu"
-      className="fixed inset-0 z-50 flex animate-fade-in flex-col overflow-y-auto overscroll-contain bg-page safe-t safe-b lg:hidden"
-    >
-      <div className="flex h-16 shrink-0 items-center justify-between px-4">
-        <Link href="/" onClick={onClose} className="text-fg" aria-label="Zulhaco Group home">
-          <WorldLogo className="h-9" />
-        </Link>
-        <button
-          type="button"
-          onClick={onClose}
-          className="grid h-11 w-11 place-items-center rounded-full bg-panel text-fg"
-          aria-label="Close menu"
-        >
-          <Icon name="close" size={20} />
-        </button>
-      </div>
-      <nav aria-label="Divisions" className="mt-2">
-        {site.divisions.map((d, i) => (
-          <Link
-            key={d.slug}
-            href={`/divisions/${d.slug}`}
-            onClick={onClose}
-            data-world={d.slug}
-            aria-current={world === d.slug ? "page" : undefined}
-            className="group flex animate-fade-up items-center gap-4 bg-band px-5 py-5 text-on-band no-underline"
-            style={{ animationDelay: `${i * 45}ms` }}
-          >
-            <span className="flex-1">
-              <span className="block text-2xl font-semibold tracking-tight">{DIVISION_SHORT[d.slug]}</span>
-              <span className="mt-0.5 block text-sm text-on-band/75">{d.summary.split(" for ")[0]}</span>
-            </span>
-            <Icon name="arrow" size={22} className="transition-transform group-hover:translate-x-1" />
-          </Link>
-        ))}
+    <div className="grid gap-4">
+      <nav aria-label="Divisions">
+        <ul className="grid grid-cols-2 gap-2">
+          {site.divisions.map((d) => (
+            <li key={d.slug}>
+              <Link
+                href={`/divisions/${d.slug}`}
+                onClick={onPick}
+                data-world={d.slug}
+                className="flex min-h-[64px] items-center gap-2 rounded-row bg-band px-3 text-on-band no-underline"
+              >
+                <WorldLogo world={d.slug} className="h-7" label="" />
+                <span className="font-semibold">{DIVISION_SHORT[d.slug]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
-      <nav aria-label="Site" className="grid grid-cols-2 gap-x-4 px-5 py-6">
-        {[["/", "Zulhaco Group"], ...LINKS, ...MORE].filter(shown(hide)).map(([h, l]) => (
-          <Link
-            key={h}
-            href={h}
-            onClick={onClose}
-            className="flex min-h-[48px] items-center border-b border-line text-[17px] font-medium text-fg no-underline"
-          >
-            {l}
-          </Link>
-        ))}
+      <nav aria-label="More">
+        <ul className="grid gap-1">
+          {MORE_LINKS.filter(([h]) => visible(hide)(h)).map(([h, l, icon]) => (
+            <li key={h}>
+              <Link
+                href={h}
+                onClick={onPick}
+                className="flex min-h-[48px] items-center gap-3 rounded-row px-2 text-fg no-underline hover:bg-tint"
+              >
+                <Icon name={icon} size={20} className="text-muted" />
+                {l}
+              </Link>
+            </li>
+          ))}
+          {contact?.whatsapp && (
+            <li>
+              <a
+                href={contact.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[48px] items-center gap-3 rounded-row px-2 text-fg no-underline hover:bg-tint"
+              >
+                <Icon name="whatsapp" size={20} className="text-muted" />
+                Chat on WhatsApp
+              </a>
+            </li>
+          )}
+        </ul>
       </nav>
-      <div className="mt-auto flex flex-col gap-4 px-5 pb-6">
-        <Button
-          href={world === "aid" ? "/donate" : world ? `/request-quote?division=${world}` : "/request-quote"}
-          onClick={onClose}
-          block
-          icon="arrow"
-        >
-          {world === "aid" ? "Donate" : "Request a Quote"}
-        </Button>
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted">Appearance</span>
-          <ThemeToggle />
-        </div>
+      <div className="flex items-center justify-between rounded-row bg-tint px-3 py-2">
+        <span className="text-sm text-muted">Appearance</span>
+        <ThemeToggle compact />
       </div>
     </div>
   );
 }
 
-/** Group pages: top bar and a menu (no bottom bar). Division pages: the division's own top bar and bottom bar. */
-export default function PublicNav({ hide = [] }) {
+/** App navigation for the public site and client account: top bar, phone bottom bar with a raised centre action,
+ *  slim desktop top bar. Inside a division everything follows the division's colour world. */
+export default function PublicNav({ hide = [], contact }) {
   const path = usePathname() || "/";
   const world = useWorld(worldFromUrl(path)) || null;
-  const div = world && DIVISION_TABS[world] ? world : null;
-  const tabs = div ? DIVISION_TABS[div].filter((t) => shown(hide)([t[2]])) : [];
-  const [menu, setMenu] = useState(false);
-  useEffect(() => setMenu(false), [path]);
+  const div = world && DIVISION_SHORT[world] ? world : null;
+  const account = path.startsWith("/account") && !/^\/account\/(login|verify)/.test(path);
+  const tabs = account ? ACCOUNT_TABS : div ? divisionTabs(div) : GROUP_TABS;
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [path]);
   const home = div ? `/divisions/${div}` : "/";
-  const quote = div === "aid" ? "/donate" : div ? `/request-quote?division=${div}` : "/request-quote";
+  const main = tabs.find((t) => t[3]);
 
   return (
     <>
-      <header className="print:hidden sticky top-0 z-30 border-b border-line/70 bg-page/90 backdrop-blur-md safe-t">
-        <div className="wrap flex h-16 items-center gap-3 lg:h-[76px] lg:gap-6">
+      <header className="print:hidden sticky top-0 z-30 bg-canvas/90 backdrop-blur-md safe-t">
+        <div className="wrap flex h-16 items-center gap-2 lg:h-[72px] lg:gap-4">
           <Link
             href={home}
-            className="flex items-center gap-3 text-fg no-underline"
+            className="flex min-h-[44px] items-center gap-2.5 text-fg no-underline"
             aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
           >
-            <WorldLogo
-              world={div || "group"}
-              className="h-9 lg:h-11"
-              label={div ? `Zulhaco ${DIVISION_SHORT[div]}` : "Zulhaco Group"}
-            />
-            {div && (
-              <span className="text-[15px] font-semibold leading-tight tracking-tight">
-                Zulhaco
-                <br />
-                {DIVISION_SHORT[div]}
-              </span>
-            )}
+            <WorldLogo world={div || "group"} className="h-9" label="" />
+            {div && <span className="text-[15px] font-semibold tracking-tight">{DIVISION_SHORT[div]}</span>}
           </Link>
+          {div && (
+            <Link
+              href="/"
+              className="ml-1 flex min-h-[36px] items-center gap-1 rounded-full bg-card px-3 text-[13px] text-muted no-underline shadow-sm lg:hidden"
+            >
+              <Icon name="left" size={12} />
+              Group
+            </Link>
+          )}
 
-          {/* Desktop links */}
-          <nav aria-label="Main" className="hidden flex-1 items-center gap-1 lg:flex">
-            {div ? (
-              <>
-                {DIVISION_TABS[div]
-                  .filter((t) => !t[3] && t[2] !== "" && shown(hide)([t[2]]))
-                  .map(([, l, h]) => (
-                    <Link
-                      key={l}
-                      href={tabHref(div, h)}
-                      className="flex min-h-[44px] items-center rounded-xl px-4 font-medium no-underline transition hover:bg-panel"
-                    >
-                      {l}
-                    </Link>
-                  ))}
+          {/* Desktop: the same destinations as text, plus More */}
+          <nav aria-label="Main" className="ml-4 hidden flex-1 items-center gap-1 lg:flex">
+            {tabs
+              .filter((t) => !t[3])
+              .map(([, label, href]) => (
                 <Link
-                  href="/"
-                  className="ml-auto flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-sm text-muted no-underline transition hover:bg-panel hover:text-fg"
+                  key={label}
+                  href={href}
+                  aria-current={isActive(path, href) ? "page" : undefined}
+                  className={`flex min-h-[40px] items-center rounded-full px-4 text-[15px] font-medium no-underline transition-colors ${isActive(path, href) ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"}`}
                 >
-                  <Icon name="left" size={14} />
-                  Zulhaco Group
+                  {label}
                 </Link>
-              </>
-            ) : (
-              <>
-                <Popover
-                  className="w-[24rem] overflow-hidden !p-0"
-                  trigger={({ toggle, open }) => (
-                    <button
-                      type="button"
-                      onClick={toggle}
-                      aria-expanded={open}
-                      className={`flex min-h-[44px] items-center gap-1 rounded-xl px-4 font-medium transition hover:bg-panel ${path.startsWith("/divisions") ? "text-link" : ""}`}
-                    >
-                      Divisions
-                      <Icon name="down" size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
-                    </button>
-                  )}
+              ))}
+            <Popover
+              align="start"
+              className="w-[22rem] p-4"
+              trigger={({ toggle, open }) => (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-expanded={open}
+                  className="flex min-h-[40px] items-center gap-1 rounded-full px-4 text-[15px] font-medium text-muted transition-colors hover:text-fg"
                 >
-                  {({ close }) => (
-                    <div>
-                      {site.divisions.map((d) => (
-                        <Link
-                          key={d.slug}
-                          href={`/divisions/${d.slug}`}
-                          onClick={close}
-                          data-world={d.slug}
-                          className="flex items-center gap-3 bg-band px-5 py-4 text-on-band no-underline transition hover:brightness-110"
-                        >
-                          <span className="flex-1">
-                            <span className="block font-semibold">{d.name}</span>
-                            <span className="block text-sm text-on-band/75">{d.summary.split(" for ")[0]}</span>
-                          </span>
-                          <Icon name="arrow" size={18} />
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </Popover>
-                {LINKS.filter(shown(hide)).map(([h, l]) => (
-                  <Link
-                    key={h}
-                    href={h}
-                    aria-current={on(path, h) ? "page" : undefined}
-                    className={`flex min-h-[44px] items-center rounded-xl px-4 font-medium no-underline transition hover:bg-panel ${on(path, h) ? "text-link" : ""}`}
-                  >
-                    {l}
-                  </Link>
-                ))}
-                <span className="flex-1" />
-                <Link href="/track" className="px-2 text-sm font-medium no-underline hover:underline">
-                  Track
-                </Link>
-                <Link href="/account" className="px-2 text-sm font-medium no-underline hover:underline">
-                  Account
-                </Link>
-              </>
+                  More
+                  <Icon name="down" size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+                </button>
+              )}
+            >
+              {({ close }) => <MoreList hide={hide} contact={contact} onPick={close} />}
+            </Popover>
+            {div && (
+              <Link
+                href="/"
+                className="ml-auto flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm text-muted no-underline hover:text-fg"
+              >
+                <Icon name="left" size={14} />
+                Zulhaco Group
+              </Link>
             )}
           </nav>
-          <div className="hidden lg:block">
-            <ThemeToggle compact />
-          </div>
-          <Button href={quote} size="sm" className="ml-auto hidden lg:ml-0 lg:inline-flex">
-            {div === "aid" ? "Donate" : "Request a Quote"}
-          </Button>
+          {main && (
+            <Button href={main[2]} size="sm" icon={main[0]} className="hidden lg:inline-flex">
+              {main[1] === "Request" || main[1] === "New" ? "Request a quote" : main[1]}
+            </Button>
+          )}
 
-          {/* Phone and tablet */}
-          <div className="ml-auto flex items-center gap-2 lg:hidden">
-            {!div && (
-              <Link
-                href="/request-quote"
-                className="hidden min-h-[40px] items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary no-underline sm:inline-flex"
+          <div className="ml-auto flex items-center gap-1 lg:hidden">
+            {contact?.whatsapp && (
+              <a
+                href={contact.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat on WhatsApp"
+                className="grid h-11 w-11 place-items-center rounded-full bg-card text-fg shadow-sm"
               >
-                Request a Quote
-              </Link>
+                <Icon name="whatsapp" size={20} />
+              </a>
             )}
             <button
               type="button"
-              onClick={() => setMenu(true)}
-              aria-expanded={menu}
-              className="flex h-11 items-center gap-2 rounded-full bg-panel pl-4 pr-3 text-sm font-semibold text-fg"
+              onClick={() => setMore(true)}
+              aria-expanded={more}
+              aria-label="More"
+              className="grid h-11 w-11 place-items-center rounded-full bg-card text-fg shadow-sm"
             >
-              Menu
-              <Icon name="menu" size={20} />
+              <Icon name="more" size={20} />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Bottom bar: only inside a division, phones and tablets */}
-      {div && (
-        <nav
-          aria-label={`Zulhaco ${DIVISION_SHORT[div]}`}
-          className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur-md safe-b lg:hidden"
-        >
-          <div
-            className="mx-auto grid max-w-xl items-end px-2 pt-1.5"
-            style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
-          >
-            {tabs.map(([icon, label, h, main]) => {
-              const href = tabHref(div, h);
-              const active =
-                h === "" ? path === `/divisions/${div}` : !h.startsWith("#") && on(path, href.split("?")[0]);
-              return main ? (
-                <Link
-                  key={label}
-                  href={href}
-                  className="flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-semibold text-fg no-underline"
-                >
-                  <span className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-md ring-4 ring-page transition active:scale-95">
-                    <Icon name={icon} size={26} />
-                  </span>
-                  {label}
-                </Link>
-              ) : (
-                <Link
-                  key={label}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium no-underline transition ${active ? "text-link" : "text-muted"}`}
-                >
-                  <Icon name={icon} size={22} />
-                  {label}
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
-      )}
-      <Menu open={menu} onClose={() => setMenu(false)} world={div} hide={hide} />
+      {/* Phone and tablet bottom bar */}
+      <nav
+        aria-label={account ? "My account" : div ? `Zulhaco ${DIVISION_SHORT[div]}` : "Zulhaco Group"}
+        className="print:hidden fixed inset-x-0 bottom-0 z-40 bg-card/95 shadow-[0_-1px_0_rgb(var(--c-line)/0.7)] backdrop-blur-md safe-b lg:hidden"
+      >
+        <ul className="mx-auto grid max-w-xl grid-cols-5 items-end px-1 pt-1">
+          {tabs.map(([icon, label, href, isMain]) => {
+            const active = isActive(path, href);
+            return (
+              <li key={label}>
+                {isMain ? (
+                  <Link
+                    href={href}
+                    className="flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-semibold text-fg no-underline"
+                  >
+                    <span className="-mt-5 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-md ring-4 ring-card transition-transform active:scale-95">
+                      <Icon name={icon} size={26} />
+                    </span>
+                    {label}
+                  </Link>
+                ) : (
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline transition-colors ${active ? "text-fg" : "text-muted"}`}
+                  >
+                    <span
+                      className={`grid h-8 w-12 place-items-center rounded-full transition-colors ${active ? "bg-tint text-link" : ""}`}
+                    >
+                      <Icon name={icon} size={22} />
+                    </span>
+                    {label}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <Modal open={more} onClose={() => setMore(false)} title="Menu" size="sm">
+        <MoreList hide={hide} contact={contact} onPick={() => setMore(false)} />
+      </Modal>
     </>
   );
 }
