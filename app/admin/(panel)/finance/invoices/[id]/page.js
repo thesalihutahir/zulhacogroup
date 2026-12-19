@@ -5,16 +5,16 @@ import { requireStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
-import { fromLines, bankFooter, itemRows, docDate } from "@/lib/doc-parts";
+import { fromLines, bankFooter, itemRows, docDate, receiptDoc } from "@/lib/doc-parts";
 import { fmtDate, naira } from "@/lib/format";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
-import { Icon } from "@/components/ui/core";
+import { Button, Icon } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Invoice" };
 const LABEL = { issued: "Unpaid", part_paid: "Part paid", paid: "Paid", void: "Void" };
-export default async function InvoiceAdmin({ params }) {
+export default async function InvoiceAdmin({ params, searchParams }) {
   const staff = await requireStaff("invoices:view");
   const { id } = await params,
     d = await db().collection("invoices").doc(id).get();
@@ -25,6 +25,7 @@ export default async function InvoiceAdmin({ params }) {
     db().collection("payments").where("invoiceId", "==", id).get(),
     db().collection("creditNotes").where("invoiceId", "==", id).get(),
   ]);
+  const receipt = (await searchParams)?.view === "receipt" && inv.paid > 0;
   const out = outstandingMinor(inv) / 100,
     totals = [
       ["Subtotal", inv.net],
@@ -41,29 +42,40 @@ export default async function InvoiceAdmin({ params }) {
           <Icon name="left" size={14} />
           Back to order {inv.ref}
         </Link>
-        <PrintButton />
+        <div className="flex flex-wrap gap-2">
+          {inv.paid > 0 && (
+            <Button href={receipt ? `?` : `?view=receipt`} variant="outline" size="sm" icon="receipt">
+              {receipt ? "Show the invoice" : "Show the receipt"}
+            </Button>
+          )}
+          <PrintButton />
+        </div>
       </div>
-      <DocumentLayout
-        division={inv.division}
-        title="Invoice"
-        number={inv.number}
-        from={fromLines(settings)}
-        to={{
-          lines: [inv.customer?.name, inv.customer?.organisation, inv.customer?.phone, inv.customerEmail].filter(
-            Boolean
-          ),
-        }}
-        meta={[
-          ["Order", inv.ref],
-          ["Issued", fmtDate(inv.createdMs).split(",")[0]],
-          ["Due", docDate(inv.dueDate) || "On receipt"],
-          ["Status", LABEL[inv.status]],
-        ]}
-        rows={itemRows(inv.items)}
-        totals={totals}
-        notes={inv.notes}
-        footer={bankFooter(settings)}
-      />
+      {receipt ? (
+        <DocumentLayout {...receiptDoc(inv, ps.docs.map(snap), settings, out)} />
+      ) : (
+        <DocumentLayout
+          division={inv.division}
+          title="Invoice"
+          number={inv.number}
+          from={fromLines(settings)}
+          to={{
+            lines: [inv.customer?.name, inv.customer?.organisation, inv.customer?.phone, inv.customerEmail].filter(
+              Boolean
+            ),
+          }}
+          meta={[
+            ["Order", inv.ref],
+            ["Issued", fmtDate(inv.createdMs).split(",")[0]],
+            ["Due", docDate(inv.dueDate) || "On receipt"],
+            ["Status", LABEL[inv.status]],
+          ]}
+          rows={itemRows(inv.items)}
+          totals={totals}
+          notes={inv.notes}
+          footer={bankFooter(settings)}
+        />
+      )}
       <div className="mx-auto grid max-w-3xl gap-4 print:hidden sm:grid-cols-2">
         <div className="rounded-card bg-card p-5 shadow-sm">
           <h3 className="mb-2 !text-lg">Payments</h3>

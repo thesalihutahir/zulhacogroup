@@ -51,8 +51,10 @@ export default function NeedsYou({ todo }) {
   async function act(action, extra, ok) {
     setBusy(action);
     try {
-      await post("/api/public/action", { ref: t.job.ref, action, ...extra });
+      const r = await post("/api/public/action", { ref: t.job.ref, action, ...extra });
       toast.success(ok);
+      // Accepting a quote raises the first bill: go straight to paying it.
+      if (r?.payUrl) return router.push(r.payUrl);
       router.refresh();
     } catch (e) {
       toast.error(e.message);
@@ -83,9 +85,9 @@ export default function NeedsYou({ todo }) {
               onClick={async () =>
                 (await dialogs.confirm({
                   title: `Accept quote for ${money(t.job.quote.total)}?`,
-                  message: "Accepting places your order. We will confirm the details and next steps with you.",
+                  message: "Accepting places your order. You will then pay to start the work (the full amount for small jobs, otherwise a deposit).",
                   confirmLabel: "Accept and place order",
-                })) && act("accept_quote", { quoteId: t.job.quote.id }, "Quote accepted. Your order is being set up.")
+                })) && act("accept_quote", { quoteId: t.job.quote.id }, "Quote accepted. Taking you to payment…")
               }
             >
               <Icon name="check" size={18} />

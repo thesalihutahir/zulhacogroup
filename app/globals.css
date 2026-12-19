@@ -316,82 +316,177 @@
 /* Documents (invoices, quotes, payslips, statements, reports). Paper is always white and set in the division's ink.
    Structure comes from outlines, not fills, so a black-and-white printer loses nothing. */
 .doc {
-  --ink: 12 29 50;
-  --accent: 0 122 173;
-  --tint: 244 246 248;
+  --ink: 12 29 50; /* text */
+  --band: 11 59 76; /* the document type's colour (set per type below) */
+  --gold: 217 185 138;
+  --tint: 244 247 249;
+  position: relative;
+  overflow: hidden;
   color: rgb(var(--ink));
   background: #fff;
-  border-radius: 24px;
-  padding: 24px;
+  border-radius: 20px;
   box-shadow:
     0 1px 2px rgb(12 29 50 / 0.08),
     0 8px 24px rgb(12 29 50 / 0.08);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13.5px;
+  line-height: 1.5;
   color-scheme: light;
 }
-.doc[data-doc="prints"] {
-  --ink: 6 79 85;
-  --accent: 16 130 135;
-  --tint: 241 248 252;
+/* One colour per kind of document, so they are told apart at a glance. */
+.doc[data-type="quotation"] {
+  --band: 11 59 76;
 }
-.doc[data-doc="multimedia"] {
-  --ink: 24 54 48;
-  --accent: 160 128 72;
-  --tint: 247 243 236;
+.doc[data-type="invoice"] {
+  --band: 122 31 43;
 }
-.doc[data-doc="apparel"] {
-  --ink: 47 69 92;
-  --accent: 150 120 92;
-  --tint: 245 243 240;
+.doc[data-type="receipt"] {
+  --band: 22 101 52;
 }
-.doc[data-doc="aid"] {
-  --ink: 0 65 46;
-  --accent: 69 123 89;
-  --tint: 246 248 245;
+.doc[data-type="payslip"] {
+  --band: 76 42 110;
 }
-@media (min-width: 640px) {
-  .doc {
-    padding: 40px;
-  }
+.doc[data-type="statement"] {
+  --band: 30 64 120;
 }
+.doc[data-type="books"] {
+  --band: 92 64 40;
+}
+.doc[data-type="report"] {
+  --band: 38 84 74;
+}
+.doc[data-type="credit"] {
+  --band: 70 70 74;
+}
+
 .doc-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 18px;
-  margin-bottom: 22px;
-  border-bottom: 2px solid rgb(var(--ink));
+  gap: 12px;
+}
+.doc-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 0 18px 22px;
+  min-width: 0;
+}
+.doc-tagline {
+  display: none;
+  border-left: 2px solid rgb(var(--gold));
+  padding-left: 14px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(var(--ink) / 0.75);
+  max-width: 160px;
+  line-height: 1.6;
+}
+.doc-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgb(var(--band));
+  color: #fff;
+  padding: 18px 22px 18px 34px;
+  border-bottom-left-radius: 28px;
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%);
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 60%;
+}
+.doc-banner > div {
+  margin-left: auto;
+}
+.doc-banner-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: rgb(var(--gold));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .doc-title {
   font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.05;
 }
 .doc-number {
-  font-size: 14px;
+  margin-top: 4px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--ink) / 0.7);
+  color: #fff;
+  opacity: 0.9;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--gold));
+  text-underline-offset: 5px;
 }
 .doc-sub {
-  font-size: 13px;
-  color: rgb(var(--ink) / 0.7);
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.doc-banner .doc-number,
+.doc-banner .doc-sub {
+  color: #fff;
+}
+.doc-scroll {
+  overflow-x: auto;
+}
+.doc-stamp {
+  position: relative;
+  display: table;
+  margin: 10px 18px 0 auto;
+  font-size: 18px;
+  transform: rotate(-12deg);
+  border: 3px solid rgb(var(--band));
+  color: rgb(var(--band));
+  border-radius: 10px;
+  padding: 2px 14px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 2;
+  background: rgb(255 255 255 / 0.6);
+}
+.doc-body {
+  padding: 8px 18px 22px;
 }
 .doc-card {
-  border: 1px solid rgb(var(--ink) / 0.16);
+  position: relative;
+  border: 1px solid rgb(var(--ink) / 0.14);
+  border-bottom: 3px solid rgb(var(--gold));
   border-radius: 14px;
-  padding: 12px 16px;
+  padding: 0 16px 14px;
+  background: #fff;
   break-inside: avoid;
   page-break-inside: avoid;
 }
 .doc-label {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: rgb(var(--ink) / 0.6);
   margin-bottom: 4px;
+}
+.doc-tab {
+  display: inline-block;
+  margin: 0 0 10px -16px;
+  padding: 6px 22px 6px 16px;
+  background: rgb(var(--band));
+  color: #fff;
+  border-top-left-radius: 13px;
+  border-bottom-right-radius: 14px;
+  letter-spacing: 0.08em;
+}
+.doc-card > p:nth-child(2) {
+  font-size: 15px;
 }
 .doc-soft {
   color: rgb(var(--ink) / 0.78);
@@ -404,8 +499,9 @@
 .doc-meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid rgb(var(--ink) / 0.16);
+  border: 1px solid rgb(var(--ink) / 0.1);
   border-radius: 14px;
+  background: rgb(var(--tint));
   overflow: hidden;
 }
 .doc-meta > div {
@@ -419,13 +515,39 @@
   border-left: 1px solid rgb(var(--ink) / 0.12);
 }
 .doc-meta dt {
-  font-size: 12px;
-  color: rgb(var(--ink) / 0.6);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(var(--ink) / 0.7);
 }
 .doc-meta dd {
   font-weight: 500;
 }
 @media (min-width: 640px) {
+  .doc-tagline {
+    display: block;
+  }
+  .doc-brand {
+    padding: 30px 0 24px 36px;
+  }
+  .doc-banner {
+    padding: 26px 36px 26px 52px;
+    clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .doc-title {
+    font-size: 32px;
+  }
+  .doc-body {
+    padding: 12px 36px 30px;
+  }
+  .doc-stamp {
+    position: absolute;
+    margin: 0;
+    top: 150px;
+    right: 40px;
+    font-size: 34px;
+  }
   .doc-meta {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -438,27 +560,35 @@
 }
 .doc-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid rgb(var(--ink) / 0.14);
+  border-radius: 12px;
+  overflow: hidden;
 }
 .doc-table th {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgb(var(--ink) / 0.65);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgb(var(--band));
   text-align: left;
-  padding: 0 0 8px;
-  border-bottom: 1.5px solid rgb(var(--ink));
+  padding: 11px 14px;
 }
 .doc-table th:not(:first-child) {
   text-align: right;
 }
-.doc-table th + th,
-.doc-table td + td {
-  padding-left: 12px;
-}
 .doc-table td {
-  padding: 10px 0;
-  border-bottom: 1px solid rgb(var(--ink) / 0.14);
+  padding: 10px 12px;
+  border-top: 1px solid rgb(var(--ink) / 0.1);
   vertical-align: top;
+}
+.doc-table tbody tr:nth-child(even) td {
+  background: rgb(var(--tint));
+}
+.doc-table td:last-child {
+  font-weight: 600;
 }
 .doc-table tr {
   break-inside: avoid;
@@ -466,76 +596,124 @@
 }
 .doc-table tfoot td,
 .doc-table tr.total td {
-  font-weight: 600;
-  border-top: 1.5px solid rgb(var(--ink));
-  border-bottom: 0;
+  font-weight: 700;
+  border-top: 1.5px solid rgb(var(--band));
 }
 .doc-totals {
   margin-left: auto;
   width: 100%;
-  max-width: 320px;
+  max-width: 340px;
   break-inside: avoid;
 }
 .doc-totals > div {
   display: flex;
   justify-content: space-between;
   gap: 24px;
-  padding: 4px 0;
+  padding: 3px 4px;
 }
 .doc-totals > div.strong {
-  margin-top: 8px;
-  padding: 10px 14px;
-  border: 1.5px solid rgb(var(--ink));
+  margin-top: 10px;
+  padding: 0;
   border-radius: 12px;
-  background: rgb(var(--tint));
-  font-size: 17px;
-  font-weight: 600;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  gap: 0;
+}
+.doc-totals > div.strong > span:first-child {
+  background: rgb(var(--band));
+  color: #fff;
+  padding: 12px 22px 12px 16px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  margin-right: -14px;
+}
+.doc-totals > div.strong > span:last-child {
+  flex: 1;
+  background: rgb(var(--gold) / 0.55);
+  padding: 12px 16px 12px 28px;
+}
+.doc-note {
+  border: 1px solid rgb(var(--gold));
+  background: rgb(var(--gold) / 0.16);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 12.5px;
+  break-inside: avoid;
 }
 .doc h3 {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   margin-bottom: 6px;
+  color: rgb(var(--band));
+}
+.doc-foot {
+  margin-top: 4px;
+}
+.doc-foot-line {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 18px;
+  padding: 12px 0;
+  border-top: 1.5px solid rgb(var(--band) / 0.6);
+  font-size: 12px;
+  color: rgb(var(--ink) / 0.8);
+}
+.doc-foot-band {
+  background: rgb(var(--band));
+  color: #fff;
+  text-align: center;
+  padding: 12px 18px;
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
 }
 
 @media print {
   @page {
     size: A4;
-    margin: 14mm 14mm 16mm;
+    margin: 10mm;
   }
   html,
   body {
     background: #fff !important;
   }
+  .doc-scroll {
+    overflow: visible;
+  }
+  /* A page that shows a document prints only the document: menus, bars, buttons and everything else are hidden. */
+  body:has(.doc) :not(:has(.doc)):not(.doc):not(.doc *) {
+    display: none !important;
+  }
+  body:has(.doc) :has(.doc) {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: auto !important;
+    background: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
   .doc {
     max-width: none;
-    padding: 0;
     border-radius: 0;
     box-shadow: none;
-    font-size: 11pt;
+    font-size: 10.5pt;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  /* Faint lines disappear on many printers: make every rule a clear grey or full ink. */
-  .doc-card,
-  .doc-meta {
-    border-color: rgb(var(--ink) / 0.45);
+  .doc-tagline {
+    display: block;
   }
-  .doc-meta > div,
-  .doc-meta > div + div {
-    border-color: rgb(var(--ink) / 0.35);
-  }
-  .doc-table td {
-    border-bottom-color: rgb(var(--ink) / 0.35);
-  }
-  .doc-label,
-  .doc-meta dt,
-  .doc-table th,
-  .doc-number,
-  .doc-sub {
-    color: rgb(var(--ink) / 0.8);
-  }
-  .doc-soft {
-    color: rgb(var(--ink));
+  .doc + .doc {
+    break-before: page;
   }
 }

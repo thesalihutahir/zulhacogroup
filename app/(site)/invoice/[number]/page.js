@@ -3,7 +3,7 @@ import { customerAuth, loadRequest } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { fromMinor } from "@/lib/core/ledger.js";
-import { fromLines, bankFooter, itemRows, docDate } from "@/lib/doc-parts";
+import { fromLines, bankFooter, itemRows, docDate, receiptDoc } from "@/lib/doc-parts";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import PayInvoiceButton from "@/components/docs/PayInvoiceButton";
@@ -42,6 +42,12 @@ export default async function InvoicePage({ params, searchParams }) {
     ...(inv.credited ? [["Credit notes", inv.credited]] : []),
     ["Amount due", out, true],
   ];
+  const showReceipt = q?.view === "receipt" && inv.paid > 0;
+  const payments = showReceipt
+    ? (await db().collection("payments").where("invoiceId", "==", inv.id).get()).docs.map(snap)
+    : [];
+  const here = (v) =>
+    `/invoice/${encodeURIComponent(inv.number)}?${new URLSearchParams({ ...(k ? { k } : {}), ...(v ? { view: v } : {}) })}`;
   return (
     <div className="wrap pb-10 pt-4">
       <div className="mx-auto mb-4 max-w-3xl space-y-3 print:hidden">
@@ -66,31 +72,40 @@ export default async function InvoicePage({ params, searchParams }) {
             Thank you. We are confirming your payment. This page updates once it is received.
           </p>
         )}
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          {inv.paid > 0 && (
+            <Button href={here(showReceipt ? "" : "receipt")} variant="outline" size="sm" icon="receipt">
+              {showReceipt ? "Show the invoice" : "Show the receipt"}
+            </Button>
+          )}
           <PrintButton />
         </div>
       </div>
-      <DocumentLayout
-        division={inv.division || r.division}
-        title="Invoice"
-        number={inv.number}
-        from={fromLines(settings)}
-        to={{
-          lines: [inv.customer?.name, inv.customer?.organisation, inv.customer?.phone, inv.customerEmail].filter(
-            Boolean
-          ),
-        }}
-        meta={[
-          ["Order", inv.ref],
-          ["Issued", docDate(new Date(inv.createdMs + 3600000).toISOString().slice(0, 10))],
-          ["Due", docDate(inv.dueDate) || "On receipt"],
-          ["Status", LABEL[inv.status]],
-        ]}
-        rows={itemRows(inv.items)}
-        totals={totals}
-        notes={inv.notes}
-        footer={bankFooter(settings)}
-      />
+      {showReceipt ? (
+        <DocumentLayout {...receiptDoc(inv, payments, settings, out)} />
+      ) : (
+        <DocumentLayout
+          division={inv.division || r.division}
+          title="Invoice"
+          number={inv.number}
+          from={fromLines(settings)}
+          to={{
+            lines: [inv.customer?.name, inv.customer?.organisation, inv.customer?.phone, inv.customerEmail].filter(
+              Boolean
+            ),
+          }}
+          meta={[
+            ["Order", inv.ref],
+            ["Issued", docDate(new Date(inv.createdMs + 3600000).toISOString().slice(0, 10))],
+            ["Due", docDate(inv.dueDate) || "On receipt"],
+            ["Status", LABEL[inv.status]],
+          ]}
+          rows={itemRows(inv.items)}
+          totals={totals}
+          notes={inv.notes}
+          footer={bankFooter(settings)}
+        />
+      )}
     </div>
   );
 }
