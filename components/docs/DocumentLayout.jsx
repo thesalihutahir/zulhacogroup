@@ -102,7 +102,7 @@ export async function DocSheet({
             {to?.lines?.length > 0 && (
               <>
                 <span className="doc-rule" />
-                <div>
+                <div className="doc-to">
                   <p className="doc-k">{to.label || "To"}</p>
                   {to.lines.filter(Boolean).map((l, i) => (
                     <p key={i}>{l}</p>
@@ -212,7 +212,7 @@ export const DocCard = ({ label, className = "", children }) => (
 export function DocTable({ columns, rows, empty = "None" }) {
   return (
     <div className="doc-scroll">
-      <table className="doc-table">
+      <table className={`doc-table${columns.length > 2 ? " stack" : ""}`}>
         <thead>
           <tr>
             {columns.map((c, i) => (
@@ -227,7 +227,7 @@ export function DocTable({ columns, rows, empty = "None" }) {
             rows.map((r, n) => (
               <tr key={n}>
                 {r.map((c, i) => (
-                  <td key={i} className={i > 0 ? "num" : ""}>
+                  <td key={i} className={i > 0 ? "num" : ""} data-label={columns[i]}>
                     {c}
                   </td>
                 ))}

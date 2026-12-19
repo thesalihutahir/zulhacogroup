@@ -135,7 +135,7 @@ export default async function Statements({ staff, q, view: asked }) {
             {canGroup && !division && (
               <div>
                 <h3>By division</h3>
-                <table className="doc-table">
+                <table className="doc-table stack">
                   <thead>
                     <tr>
                       <th>Division</th>
@@ -150,13 +150,13 @@ export default async function Statements({ staff, q, view: asked }) {
                       return x.totalIncome || x.totalExpenses ? (
                         <tr key={d}>
                           <td>{divisions.find((y) => y.slug === d)?.name || "Head office (no division)"}</td>
-                          <td className="num">
+                          <td className="num" data-label="Income">
                             <Money n={x.totalIncome} />
                           </td>
-                          <td className="num">
+                          <td className="num" data-label="Expenses">
                             <Money n={x.totalExpenses} />
                           </td>
-                          <td className="num">
+                          <td className="num" data-label="Profit">
                             <Money n={x.profit} />
                           </td>
                         </tr>
@@ -170,7 +170,7 @@ export default async function Statements({ staff, q, view: asked }) {
         )}
         {tb && (
           <div>
-            <table className="doc-table">
+            <table className="doc-table stack">
               <thead>
                 <tr>
                   <th>Account</th>
@@ -184,16 +184,20 @@ export default async function Statements({ staff, q, view: asked }) {
                     <td>
                       {r.code} {r.name}
                     </td>
-                    <td className="num">{r.debit ? <Money n={r.debit} /> : ""}</td>
-                    <td className="num">{r.credit ? <Money n={r.credit} /> : ""}</td>
+                    <td className="num" data-label="Debit">
+                      {r.debit ? <Money n={r.debit} /> : ""}
+                    </td>
+                    <td className="num" data-label="Credit">
+                      {r.credit ? <Money n={r.credit} /> : ""}
+                    </td>
                   </tr>
                 ))}
                 <tr className="total">
                   <td>Total</td>
-                  <td className="num">
+                  <td className="num" data-label="Debit">
                     <Money n={tb.debit} />
                   </td>
-                  <td className="num">
+                  <td className="num" data-label="Credit">
                     <Money n={tb.credit} />
                   </td>
                 </tr>

@@ -749,7 +749,140 @@
   font-size: 11px;
   color: rgb(var(--muted));
 }
-@media (min-width: 640px) {
+/* Phone screens: the same document, re-flowed to fit. Title first, the details panel in two columns, tables as
+   stacked rows (no sideways scrolling). Screen only, so a PDF saved on a phone still comes out as A4. */
+@media screen and (max-width: 639px) {
+  .doc {
+    font-size: 13px;
+    border-radius: 16px;
+  }
+  .doc-top {
+    padding: 20px 16px 0;
+    gap: 18px;
+  }
+  .doc-headcol {
+    order: -1;
+    gap: 14px;
+  }
+  .doc-logo {
+    height: 38px;
+  }
+  .doc-title {
+    font-size: 38px;
+  }
+  .doc-title.mid {
+    font-size: 30px;
+  }
+  .doc-title.long {
+    font-size: 25px;
+  }
+  .doc-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    padding: 16px;
+  }
+  .doc-panel > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .doc-panel > .doc-rule,
+  .doc-panel > .doc-to,
+  .doc-panel > .doc-qrnote {
+    grid-column: 1 / -1;
+  }
+  .doc-boxes dd {
+    font-size: 13.5px;
+    letter-spacing: 0;
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+  .doc-boxes > div {
+    padding: 0 8px;
+  }
+  .doc .doc-stamp {
+    display: block;
+    width: fit-content;
+    margin: 18px 22px 0 auto;
+  }
+  .doc-side {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .doc-kv {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .doc-body {
+    padding: 18px 16px 16px;
+  }
+  .doc-foot {
+    margin: 0 16px;
+  }
+  .doc-scroll {
+    overflow: visible;
+  }
+  .doc-totals {
+    max-width: none;
+  }
+  /* A wide table becomes one small card per row: the first cell as its heading, the rest as label and value. */
+  .doc-table.stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .doc-table.stack,
+  .doc-table.stack tbody {
+    display: block;
+  }
+  .doc-table.stack tr {
+    display: block;
+    padding: 10px 14px;
+    border-top: 1px solid rgb(12 29 50 / 0.08);
+  }
+  .doc-table.stack tbody tr:first-child {
+    border-top: 0;
+  }
+  .doc-table.stack tbody tr:nth-child(even) {
+    background: rgb(var(--tint));
+  }
+  .doc-table.stack td,
+  .doc-table.stack tbody tr:nth-child(even) td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    text-align: right;
+    white-space: normal;
+  }
+  .doc-table.stack td::before {
+    content: attr(data-label);
+    color: rgb(var(--muted));
+    font-weight: 400;
+    text-align: left;
+  }
+  .doc-table.stack td:first-child {
+    display: block;
+    padding-bottom: 4px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .doc-table.stack td:first-child::before,
+  .doc-table.stack td[colspan]::before {
+    content: none;
+  }
+  .doc-table.stack td:empty {
+    display: none;
+  }
+  .doc-table.stack tr.total {
+    border-top: 1.5px solid rgb(var(--deep));
+  }
+}
+/* The full A4 layout: wide screens, and every print or PDF, even one made on a phone. */
+@media print, screen and (min-width: 640px) {
   .doc-top {
     grid-template-columns: 250px minmax(0, 1fr);
     gap: 34px;
