@@ -141,7 +141,7 @@ function NeedsAttention({ items }) {
   );
 }
 
-export function GroupDash({ data, menu }) {
+export function GroupDash({ data, menu, figures }) {
   const { settings: s, requests, orders, quotes, payments, orderDivision, donations } = data,
     may = data.may || {},
     now = Date.now();
@@ -162,7 +162,7 @@ export function GroupDash({ data, menu }) {
           ...(may.orders ? [{ label: "Overdue orders", n: overdueOrders(orders).length, href: "/admin/orders" }] : []),
         ]}
       />
-      <Grid cols="grid-cols-2 xl:grid-cols-4">
+      <Grid arrange={figures} cols="grid-cols-2 xl:grid-cols-4">
         <Stat
           label="New requests"
           value={requests.filter((r) => r.status === "new").length}
@@ -264,7 +264,7 @@ export function GroupDash({ data, menu }) {
   );
 }
 
-export function FinanceDash({ data, menu }) {
+export function FinanceDash({ data, menu, figures }) {
   const { orders, payments, orderDivision, donations, quotes, settings: s } = data,
     now = Date.now();
   const rev30 = sum(
@@ -292,7 +292,7 @@ export function FinanceDash({ data, menu }) {
   const donated = donations.filter((d) => d.status === "success");
   return (
     <div className="space-y-4">
-      <Grid>
+      <Grid arrange={figures}>
         <Stat
           label={data.unpaidInvoices != null ? "Unpaid invoices" : "Owed on active orders"}
           value={data.unpaidInvoices ?? receivables(orders)}
@@ -361,7 +361,7 @@ const STAGE_GROUPS = {
   ],
 };
 
-export function DivisionDash({ data, menu, slug }) {
+export function DivisionDash({ data, menu, figures, slug }) {
   const s = data.settings,
     may = data.may || {};
   const reqs = data.requests.filter((r) => r.division === slug),
@@ -397,7 +397,7 @@ export function DivisionDash({ data, menu, slug }) {
   );
   return (
     <div data-world={slug} className="space-y-4">
-      <Grid>
+      <Grid arrange={figures}>
         <Stat
           label="New requests"
           value={reqs.filter((r) => r.status === "new").length}
@@ -532,7 +532,7 @@ export function DivisionDash({ data, menu, slug }) {
   );
 }
 
-export function QueueDash({ data, menu, staff }) {
+export function QueueDash({ data, menu, figures, staff }) {
   const s = data.settings,
     mine = data.requests.filter((r) => r.assignedTo === staff.uid && open(r)),
     unassigned = data.requests.filter((r) => r.status === "new" && !r.assignedTo);
@@ -558,7 +558,7 @@ export function QueueDash({ data, menu, staff }) {
   );
   return (
     <div className="space-y-4">
-      <Grid cols="grid-cols-2 sm:grid-cols-3">
+      <Grid arrange={figures} cols="grid-cols-2 sm:grid-cols-3">
         <Stat
           label="Unassigned new requests"
           value={unassigned.length}
@@ -590,12 +590,12 @@ export function QueueDash({ data, menu, staff }) {
   );
 }
 
-export function MyWorkDash({ data, menu, staff }) {
+export function MyWorkDash({ data, menu, figures, staff }) {
   const reqs = data.requests.filter((r) => r.assignedTo === staff.uid && open(r)),
     orders = data.orders.filter((o) => o.assignedTo === staff.uid && isActiveOrder(o));
   return (
     <div className="space-y-4">
-      <Grid cols="grid-cols-2 sm:grid-cols-3">
+      <Grid arrange={figures} cols="grid-cols-2 sm:grid-cols-3">
         <Stat label="Requests assigned to me" value={reqs.length} icon="list" />
         <Stat label="Orders assigned to me" value={orders.length} icon="box" />
         <Stat
@@ -664,7 +664,7 @@ export function MyWorkDash({ data, menu, staff }) {
   );
 }
 
-export function SystemDash({ data, menu }) {
+export function SystemDash({ data, menu, figures }) {
   const sys = data.sys || { health: {}, pendingFiles: 0, notifications: [], activity: [] },
     now = Date.now();
   const age = (ms) => (ms ? `${Math.round((now - ms) / 60000)} min ago` : "never");
@@ -676,7 +676,7 @@ export function SystemDash({ data, menu }) {
   const stale = (ms) => !ms || now - ms > 20 * 60000;
   return (
     <div className="space-y-4">
-      <Grid>
+      <Grid arrange={figures}>
         {jobs.map(([l, at]) => (
           <Stat
             key={l}

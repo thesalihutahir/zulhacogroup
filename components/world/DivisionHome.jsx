@@ -131,7 +131,6 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
           <HomeActions
             division={slug}
             quoteHref={quote}
-            trackHref={`/track?division=${slug}`}
             whatsapp={waLink(settings.whatsapp, `Hello ${d.name}, I'd like to make an enquiry.`)}
           />
         </div>

@@ -92,7 +92,6 @@ const ACCOUNT_PAGES = [
   ["/account/payments", "Payments", "wallet"],
   ["/account/profile", "Profile", "user"],
   ["/request-quote", "New request", "plus"],
-  ["/track", "Track a job", "truck"],
 ];
 
 function PanelLink({ href, label, icon, active, world, onClick }) {
@@ -127,7 +126,6 @@ function SidePanel({ section, path, div, hide, contact }) {
             div === "aid"
               ? { href: "/donate", label: "Donate", icon: "heart" }
               : { href: `/request-quote?division=${div}`, label: "Request a quote", icon: "plus" },
-            { href: `/track?division=${div}`, label: "Track a job", icon: "truck" },
           ]
         : [{ href: "/divisions", label: "All divisions", icon: "grid" }]),
       ...site.divisions

@@ -19,9 +19,7 @@ export default async function QuoteDoc({ params, searchParams }) {
       <Block>
         <div className="mx-auto max-w-md text-center">
           <h1 className="mb-3 !text-3xl">We couldn’t open that quote</h1>
-          <Button href="/track" icon="arrow">
-            Get a tracking link
-          </Button>
+          <Button href="/account/jobs">My jobs</Button>
         </div>
       </Block>
     );
@@ -40,8 +38,8 @@ export default async function QuoteDoc({ params, searchParams }) {
   return (
     <Block>
       <div className="mx-auto mb-4 flex max-w-3xl justify-end gap-3 print:hidden">
-        <Button href={`/track/${r.ref}?k=${k}`} variant="ghost" size="sm" icon="left">
-          Back to your request
+        <Button href={`/account/jobs/${r.ref}`} variant="ghost" size="sm" icon="left">
+          Back to your job
         </Button>
         <PrintButton />
       </div>

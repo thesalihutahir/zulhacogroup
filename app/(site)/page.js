@@ -76,11 +76,11 @@ export default async function Home() {
             Request a quote
           </Link>
           <Link
-            href="/track"
+            href="/account/jobs"
             className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border-2 border-on-band/30 px-7 font-semibold text-on-band no-underline transition-colors hover:border-on-band/60"
           >
-            <Icon name="truck" size={20} />
-            Track an order
+            <Icon name="box" size={20} />
+            My jobs
           </Link>
         </div>
         <p className="relative mt-6 flex items-center gap-2 text-sm text-on-band/70">

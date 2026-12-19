@@ -1,4 +1,6 @@
+import { Children } from "react";
 import { Icon } from "@/components/ui/core";
+import { ArrangeFigures } from "./Arrange";
 import { IconCircle } from "@/components/ui/app";
 import CountUp from "./CountUp";
 
@@ -109,14 +111,23 @@ export function BarList({ rows, format = (n) => n, empty = "Nothing yet." }) {
     </ul>
   );
 }
-/** Figures: one card of rows on phones, a grid of tiles from small tablets up. */
-export const Grid = ({ children, cols = "grid-cols-2 lg:grid-cols-4" }) => (
-  <div
-    className={`flex flex-col divide-y divide-line overflow-hidden rounded-card bg-card shadow-sm sm:grid sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:bg-transparent sm:shadow-none sm:gap-4 ${cols}`}
-  >
-    {children}
-  </div>
-);
+/** Figures: one card of rows on phones, a grid of tiles from small tablets up.
+ *  With `arrange` ({ id, title, order }), Home shows two rows on phones with More, and the person can reorder them. */
+export const Grid = ({ children, cols = "grid-cols-2 lg:grid-cols-4", arrange }) => {
+  if (arrange) {
+    const items = Children.toArray(children)
+      .filter((c) => c && c.props)
+      .map((c) => ({ key: String(c.props.label), label: String(c.props.label), node: c }));
+    return <ArrangeFigures id={arrange.id} title={arrange.title} order={arrange.order} items={items} cols={cols} />;
+  }
+  return (
+    <div
+      className={`flex flex-col divide-y divide-line overflow-hidden rounded-card bg-card shadow-sm sm:grid sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:bg-transparent sm:shadow-none sm:gap-4 ${cols}`}
+    >
+      {children}
+    </div>
+  );
+};
 export const Row = ({ children }) => (
   <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 text-[15px] last:border-0">
     {children}

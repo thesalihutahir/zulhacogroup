@@ -27,10 +27,8 @@ export default async function InvoicePage({ params, searchParams }) {
       <div className="wrap pb-10 pt-8">
         <div className="mx-auto max-w-md rounded-card bg-card p-6 text-center shadow-sm">
           <h1 className="mb-2 !text-xl !font-semibold">We couldn’t open that invoice</h1>
-          <p className="mb-6 text-muted">The link may be incomplete or out of date.</p>
-          <Button href="/track" icon="arrow">
-            Get a tracking link
-          </Button>
+          <p className="mb-6 text-muted">Sign in with the email address on the invoice to see it.</p>
+          <Button href="/account/payments">My payments</Button>
         </div>
       </div>
     );

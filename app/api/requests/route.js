@@ -164,7 +164,7 @@ export async function POST(req) {
     subject: `We received your request ${ref}`,
     html: wrap(
       "We received your request",
-      `<p>Hello ${esc(b.contact.name)},</p><p>Your reference number is <strong>${ref}</strong>. ${esc(hoursNote)}</p>${button(trackUrl({ ref, customerEmail: email, salt }), "Track your request")}`
+      `<p>Hello ${esc(b.contact.name)},</p><p>Your reference number is <strong>${ref}</strong>. ${esc(hoursNote)}</p>${button(trackUrl({ ref, customerEmail: email, salt }), "See your request")}`
     ),
   });
   await notifyCapability("requests:edit", b.division, {

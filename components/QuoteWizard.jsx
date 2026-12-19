@@ -260,11 +260,8 @@ export default function QuoteWizard({
           </li>
         </ul>
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button href={done.trackUrl} size="lg" icon="truck">
-            Track this request
-          </Button>
-          <Button href="/account/jobs" size="lg" variant="outline">
-            My jobs
+          <Button href={done.trackUrl} size="lg">
+            See it in My jobs
           </Button>
         </div>
       </div>
