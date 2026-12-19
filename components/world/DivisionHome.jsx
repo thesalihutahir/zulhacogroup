@@ -90,7 +90,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
         {/* Taglines only where the founders approved one; otherwise the division's name leads. */}
         {(d.tagline || cfg.headline) && <p className="mt-5 text-sm font-medium text-on-band/70">{d.name}</p>}
         <h1
-          className={`max-w-2xl !text-[clamp(2rem,6.5vw,3.5rem)] !leading-[1.02] !tracking-[-0.03em] ${d.tagline || cfg.headline ? "mt-1" : "mt-5"}`}
+          className={`max-w-2xl !text-[clamp(1.75rem,6vw,3rem)] !leading-[1.02] !tracking-[-0.03em] ${d.tagline || cfg.headline ? "mt-1" : "mt-5"}`}
         >
           {d.tagline || cfg.headline || d.name}
         </h1>

@@ -20,8 +20,8 @@ export function PageHeader({ title, sub, back, backLabel = "Back", action, class
         </Link>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="!text-[1.5rem] !font-semibold !leading-tight !tracking-[-0.02em]">{title}</h1>
-        {sub && <p className="mt-0.5 text-[15px] text-muted">{sub}</p>}
+        <h1 className="!text-[1.375rem] !font-semibold !leading-tight !tracking-[-0.02em]">{title}</h1>
+        {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </header>
@@ -154,7 +154,7 @@ export function QuickActions({ items, className = "" }) {
               <span className="grid h-14 w-14 place-items-center rounded-full bg-tint text-fg transition-transform group-active:scale-95">
                 <Icon name={a.icon} size={24} />
               </span>
-              <span className="text-center text-[13px] leading-tight text-muted">{a.label}</span>
+              <span className="text-center text-xs leading-tight text-muted">{a.label}</span>
             </>
           );
           const cls = "group flex flex-col items-center gap-2 px-1 text-fg no-underline";

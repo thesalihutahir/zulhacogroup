@@ -52,7 +52,7 @@ export default async function Requests({ searchParams }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Requests</h1>
+        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">Requests</h1>
         {can(staff, "requests:create") && (
           <Button href="/admin/requests/new" icon="plus" size="sm">
             New request

@@ -27,7 +27,7 @@ export default async function Testimonials() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Customer feedback</h1>
+        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">Customer feedback</h1>
         <p className="text-muted">Only feedback you approve appears on the website.</p>
       </div>
       <MarketingNav tabs={tabs} />

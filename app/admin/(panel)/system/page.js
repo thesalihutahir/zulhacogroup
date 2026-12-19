@@ -17,7 +17,7 @@ export default async function System() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">System health</h1>
+        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">System health</h1>
         <p className="text-muted">
           Background jobs, email delivery, uploads and which services are configured. Values of keys are never shown.
         </p>

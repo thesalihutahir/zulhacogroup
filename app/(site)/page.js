@@ -61,7 +61,7 @@ export default async function Home() {
             mask: "url(/brand/logo-group.svg) center / contain no-repeat",
           }}
         />
-        <h1 className="relative max-w-3xl !text-[clamp(2.4rem,8vw,4.5rem)] !leading-[1] !tracking-[-0.035em]">
+        <h1 className="relative max-w-3xl !text-[clamp(1.9rem,7vw,3.75rem)] !leading-[1] !tracking-[-0.035em]">
           {c.tagline}
         </h1>
         <p className="relative mt-4 max-w-lg text-lg text-on-band/80">

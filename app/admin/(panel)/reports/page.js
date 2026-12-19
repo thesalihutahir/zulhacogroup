@@ -23,7 +23,7 @@ export default async function Reports() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Monthly reports</h1>
+        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">Monthly reports</h1>
         <p className="text-muted">Each division head submits a report with comments; the Group reviews it.</p>
       </div>
       <div className="space-y-6">

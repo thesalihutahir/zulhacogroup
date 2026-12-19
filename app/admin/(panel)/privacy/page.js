@@ -13,7 +13,7 @@ export default async function Privacy() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Privacy and data</h1>
+        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">Privacy and data</h1>
         <p className="text-muted">Handle customers’ requests to see or erase their personal data.</p>
       </div>
       <PrivacyView requests={rows} />

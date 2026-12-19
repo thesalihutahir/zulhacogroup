@@ -36,7 +36,7 @@ export default async function Marketing() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">Marketing</h1>
+        <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">Marketing</h1>
         <p className="text-muted">Where leads come from and what is working.</p>
       </div>
       <MarketingNav tabs={tabs} />

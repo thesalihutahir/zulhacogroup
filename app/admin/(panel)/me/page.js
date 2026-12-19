@@ -21,7 +21,7 @@ export default async function Me() {
     : [...new Set((me.assignments || []).map((a) => roleLabel(a.roleId, me.map)))];
   return (
     <div className="space-y-5">
-      <h1 className="!text-[1.5rem] !font-semibold !tracking-[-0.02em]">My profile</h1>
+      <h1 className="!text-[1.375rem] !font-semibold !tracking-[-0.02em]">My profile</h1>
       <MyProfile
         me={{
           name: me.name || me.email,

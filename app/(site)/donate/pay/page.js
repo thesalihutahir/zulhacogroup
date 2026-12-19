@@ -27,7 +27,7 @@ export default async function PayDonation({ searchParams }) {
   return (
     <Block>
       <div className="mx-auto max-w-xl">
-        <h1 className="mb-2 !text-[clamp(1.9rem,5vw,2.6rem)]">
+        <h1 className="mb-2 !text-[clamp(1.625rem,5vw,2.375rem)]">
           {x.recurring ? "Give monthly" : "Complete your donation"}
         </h1>
         <p className="mb-7 text-muted">
