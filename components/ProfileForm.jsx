@@ -33,8 +33,8 @@ export default function ProfileForm({ initial }) {
     setBusy(false);
   }
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="space-y-5 rounded-card bg-card p-6 shadow-sm sm:p-8">
+    <div className="space-y-4">
+      <div className="space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-6">
         <h2 className="!text-xl">Your details</h2>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Full name">
@@ -61,7 +61,7 @@ export default function ProfileForm({ initial }) {
           </Field>
         </div>
       </div>
-      <div className="space-y-4 rounded-card bg-card p-6 shadow-sm sm:p-8">
+      <div className="space-y-4 rounded-card bg-card p-5 shadow-sm sm:p-6">
         <h2 className="!text-xl">Saved addresses</h2>
         {p.addresses.map((a, i) => (
           <div key={i} className="grid gap-3 rounded-2xl bg-panel/50 p-3 sm:grid-cols-[140px_1fr_auto]">
@@ -102,7 +102,7 @@ export default function ProfileForm({ initial }) {
           </Button>
         )}
       </div>
-      <div className="space-y-5 rounded-card bg-card p-6 shadow-sm sm:p-8">
+      <div className="space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-6">
         <h2 className="!text-xl">Notifications</h2>
         <Switch
           checked={p.prefs.emailUpdates}

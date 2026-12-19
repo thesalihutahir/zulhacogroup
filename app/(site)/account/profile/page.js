@@ -2,9 +2,8 @@ import { db, snap } from "@/lib/firebase-admin";
 import { requireCustomer } from "@/lib/session";
 import ProfileForm from "@/components/ProfileForm";
 import DataRights from "@/components/DataRights";
-import { SignInMethod, SignOutEverywhere } from "@/components/AccountAuth";
-import { Block, SectionHeading } from "@/components/site/parts";
-import { Button } from "@/components/ui/core";
+import { SignInMethod, SignOutEverywhere, SignOutButton } from "@/components/AccountAuth";
+import { PageHeader } from "@/components/ui/app";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile", robots: { index: false } };
@@ -13,13 +12,8 @@ export default async function Profile() {
   const d = await db().collection("customers").doc(me.email.replace(/\//g, "_")).get();
   const c = d.exists ? snap(d) : {};
   return (
-    <Block>
-      <div className="mb-6">
-        <Button href="/account" variant="ghost" size="sm" icon="left">
-          My account
-        </Button>
-      </div>
-      <SectionHeading as="h1" title="Profile and preferences." lead={me.email} />
+    <div className="wrap max-w-3xl pb-10 pt-4">
+      <PageHeader title="Profile" sub={me.email} back="/account" backLabel="My account" />
       <ProfileForm
         initial={{
           name: c.name,
@@ -30,8 +24,8 @@ export default async function Profile() {
           prefs: c.prefs,
         }}
       />
-      <section className="mt-6 max-w-2xl rounded-card bg-card p-6 ring-1 ring-line">
-        <h2 className="mb-3 !text-xl">Sign-in</h2>
+      <section className="mt-4 rounded-card bg-card p-5 shadow-sm sm:p-6">
+        <h2 className="mb-3 !text-lg !font-semibold">Sign-in</h2>
         <SignInMethod email={me.email} provider={c.provider || "password"} />
         <div className="mt-4 border-t border-line pt-4">
           <p className="mb-3 text-sm text-muted">
@@ -40,9 +34,12 @@ export default async function Profile() {
           <SignOutEverywhere />
         </div>
       </section>
-      <div className="mt-6 max-w-2xl">
+      <div className="mt-4">
         <DataRights />
       </div>
-    </Block>
+      <div className="mt-6 flex justify-center">
+        <SignOutButton />
+      </div>
+    </div>
   );
 }
