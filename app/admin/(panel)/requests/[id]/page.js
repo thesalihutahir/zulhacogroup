@@ -22,13 +22,21 @@ export default async function RequestPage({ params }) {
   const r = await loadRequest(id);
   if (!r || !can(staff, "requests:view", r.division)) notFound();
   const settings = await getSettings();
-  const [qs, os, ms, fs, team] = await Promise.all([
+  const [qs, os, ms, fs, team, pl] = await Promise.all([
     db().collection("quotes").where("requestId", "==", id).get(),
     db().collection("orders").where("requestId", "==", id).limit(1).get(),
     db().collection("requests").doc(id).collection("messages").get(),
     db().collection("files").where("requestId", "==", id).get(),
     listStaff(),
+    can(staff, "quotes:create", r.division)
+      ? db().collection("priceItems").where("division", "==", r.division).limit(500).get()
+      : Promise.resolve({ docs: [] }),
   ]);
+  const priceList = pl.docs
+    .map(snap)
+    .filter((x) => x.active !== false)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ createdAt, updatedAt, ...x }) => x);
   const quotes = qs.docs.map(snap).sort((a, b) => b.version - a.version);
   const order = os.empty ? null : snap(os.docs[0]);
   const messages = ms.docs.map(snap).sort((a, b) => a.at - b.at);
@@ -169,6 +177,8 @@ export default async function RequestPage({ params }) {
               hasOrder={!!order}
               tierLimit={Number(settings.quoteTier1Limit)}
               canCreate={can(staff, "quotes:create", r.division)}
+              priceList={priceList}
+              pricingRules={settings.pricingRules || {}}
             />
           )}
           <div className="rounded-card bg-card p-5 shadow-sm">
