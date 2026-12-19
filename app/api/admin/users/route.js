@@ -21,6 +21,7 @@ const schema = z.object({
   title: z.string().max(120).optional().default(""),
   assignments: z.array(assignment).min(1).max(12),
   active: z.boolean().default(true),
+  director: z.boolean().optional(),
 });
 
 export async function POST(req) {
@@ -78,6 +79,10 @@ export async function POST(req) {
       }
   }
   if (user && user.uid === me.uid && !u.active) return bad("You cannot deactivate yourself.");
+  // Only the owner account or a director may mark someone as a company director (it opens the share registers).
+  const mayDirect = !!me.protected || me.director === true;
+  const directorChange = u.director !== undefined && u.director !== (target?.director === true);
+  if (directorChange && !mayDirect) return bad("Only a company director can change who is a director.", 403);
   if (!user)
     user = await adminAuth().createUser({
       email,
@@ -88,25 +93,29 @@ export async function POST(req) {
   await adminAuth().setCustomUserClaims(user.uid, { staff: true });
   await adminAuth().updateUser(user.uid, { disabled: !u.active, displayName: u.name });
   if (!u.active) await adminAuth().revokeRefreshTokens(user.uid);
-  await db().collection("staff").doc(user.uid).set(
-    {
-      email,
-      name: u.name,
-      title: u.title,
-      assignments: u.assignments,
-      roles: null,
-      divisions: null,
-      active: u.active,
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true }
-  );
+  await db()
+    .collection("staff")
+    .doc(user.uid)
+    .set(
+      {
+        email,
+        name: u.name,
+        title: u.title,
+        assignments: u.assignments,
+        roles: null,
+        divisions: null,
+        active: u.active,
+        ...(directorChange ? { director: u.director } : {}),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
   const resetLink = isNew ? await adminAuth().generatePasswordResetLink(email) : null;
   await audit(
     me,
     isNew ? "user.create" : "user.update",
     { id: user.uid, label: u.name || email },
-    { email, roles: u.assignments.map((a) => a.roleId) }
+    { email, roles: u.assignments.map((a) => a.roleId), ...(directorChange ? { director: u.director } : {}) }
   );
   return json({ ok: true, resetLink });
 }

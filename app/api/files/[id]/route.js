@@ -3,6 +3,8 @@ import { getStaff } from "@/lib/session";
 import { can } from "@/lib/rbac";
 import { customerAuth, loadRequest, bad } from "@/lib/api";
 import { safeName } from "@/lib/format";
+import { mayUseRegister, REGISTERS } from "@/lib/core/registers.js";
+import { RECORD_SCOPES } from "@/lib/core/capabilities.js";
 
 // Download a file, streamed through the server (no public links). Only files that passed scanning are served.
 export async function GET(req, { params }) {
@@ -13,6 +15,12 @@ export async function GET(req, { params }) {
   const staff = await getStaff();
   let ok = false;
   if (f.kind === "application") ok = !!staff && can(staff, "hr:recruitment");
+  else if (f.kind === "record")
+    ok =
+      !!staff &&
+      (REGISTERS[f.scope]
+        ? mayUseRegister(staff, f.scope, can)
+        : !!RECORD_SCOPES[f.scope] && RECORD_SCOPES[f.scope].some((c) => can(staff, c)));
   else if (f.kind === "document")
     ok = !!staff && (can(staff, "governance:filings") || can(staff, "governance:resolutions"));
   else {

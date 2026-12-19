@@ -9,6 +9,9 @@ import { Button, Badge, Icon } from "@/components/ui/core";
 import { Field, TextInput, Textarea, Select, DatePicker, Switch, Checkbox, FileDropzone } from "@/components/ui/forms";
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "./useAct";
+import { Modal } from "@/components/ui/overlay";
+import { price as priceJob, quoteLine } from "@/lib/core/pricing.js";
+import PriceCalculator from "./pricing/PriceCalculator";
 
 const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
 const card = "space-y-4 rounded-card bg-card p-5 shadow-sm";
@@ -149,13 +152,23 @@ export function StaffUpload({ requestId }) {
 
 const emptyLine = { description: "", qty: "1", unitPrice: "0" };
 const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
-export function QuoteEditor({ requestId, quotes, hasOrder, tierLimit = 50000000, canCreate = true }) {
+export function QuoteEditor({
+  requestId,
+  quotes,
+  hasOrder,
+  tierLimit = 50000000,
+  canCreate = true,
+  priceList = [],
+  pricingRules = {},
+}) {
   const { busy, run, router } = useAct(),
     dialogs = useDialogs();
   const [qid, setQid] = useState(null),
     [lines, setLines] = useState([{ ...emptyLine }]),
     [notes, setNotes] = useState(""),
-    [days, setDays] = useState("14");
+    [days, setDays] = useState("14"),
+    [pick, setPick] = useState(null);
+  const pickItem = pick ? priceList.find((x) => x.id === pick.id) : null;
   const total = lines.reduce((s, l) => s + num(l.qty) * num(l.unitPrice), 0);
   const load = (q) => {
     setQid(q.id);
@@ -295,9 +308,72 @@ export function QuoteEditor({ requestId, quotes, hasOrder, tierLimit = 50000000,
               </div>
             ))}
           </div>
-          <Button size="sm" variant="soft" icon="plus" onClick={() => setLines((p) => [...p, { ...emptyLine }])}>
-            Add a line
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {priceList.length > 0 && (
+              <Button size="sm" icon="coins" onClick={() => setPick({ id: "", qty: "", opts: [] })}>
+                Price from list
+              </Button>
+            )}
+            <Button size="sm" variant="soft" icon="plus" onClick={() => setLines((p) => [...p, { ...emptyLine }])}>
+              Add a line
+            </Button>
+          </div>
+          <Modal
+            open={!!pick}
+            onClose={() => setPick(null)}
+            title="Price from list"
+            footer={
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setPick(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  disabled={!pickItem || !(Number(pick?.qty) > 0)}
+                  onClick={() => {
+                    const l = quoteLine(
+                      pickItem,
+                      priceJob(pickItem, pick.qty, { options: pick.opts, rules: pricingRules })
+                    );
+                    const line = { description: l.description, qty: String(l.qty), unitPrice: String(l.unitPrice) };
+                    setLines((p) => (p.length === 1 && !p[0].description && !p[0].unitPrice ? [line] : [...p, line]));
+                    setPick(null);
+                  }}
+                >
+                  Add to quote
+                </Button>
+              </div>
+            }
+          >
+            {pick && (
+              <div className="space-y-4">
+                <Field label="Product">
+                  {(a) => (
+                    <Select
+                      {...a}
+                      value={pick.id}
+                      onChange={(v) => {
+                        const it = priceList.find((x) => x.id === v);
+                        setPick({ id: v, qty: String(Math.max(it?.minQty || 0, 1)), opts: [] });
+                      }}
+                      options={priceList.map((x) => ({ value: x.id, label: x.name }))}
+                      ariaLabel="Product"
+                      searchable
+                    />
+                  )}
+                </Field>
+                {pickItem && (
+                  <PriceCalculator
+                    item={pickItem}
+                    qty={pick.qty}
+                    setQty={(v) => setPick({ ...pick, qty: v })}
+                    chosen={pick.opts}
+                    setChosen={(v) => setPick({ ...pick, opts: v })}
+                    rules={pricingRules}
+                  />
+                )}
+              </div>
+            )}
+          </Modal>
           <Field label="Notes for the customer">
             {(p) => (
               <Textarea
