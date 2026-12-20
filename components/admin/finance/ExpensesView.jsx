@@ -154,7 +154,7 @@ export default function ExpensesView({ rows, divisions, me, canApprove, canPay, 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs tabs={tabs} value={tab} onChange={setTab} className="flex-1" />
+        <Tabs tabs={tabs} value={tab} onChange={setTab} />
         <Button
           icon="plus"
           size="sm"

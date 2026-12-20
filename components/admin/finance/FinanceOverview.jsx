@@ -243,7 +243,7 @@ export default function FinanceOverview({
           <p className="text-muted">Figures come from the ledger; balances include bank, cash and Paystack.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <nav aria-label="Period" className="inline-flex rounded-full bg-card p-1 shadow-sm">
+          <nav aria-label="Period" className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-full bg-card p-1 shadow-sm">
             {PRESETS.map(([id, l]) => (
               <Link
                 key={id}
