@@ -1,0 +1,46 @@
+import { json, staffGuard } from "@/lib/api";
+import { can } from "@/lib/rbac";
+import { getSettings } from "@/lib/settings";
+import { navItemsFor } from "@/lib/nav";
+import { lensesFor } from "@/lib/dash";
+import { isSystemAccount } from "@/lib/core/roles.js";
+import { photoOf } from "@/lib/core/avatar.js";
+import { REQUEST_STATUS, ORDER_STATUS } from "@/lib/constants";
+import { divisions } from "@/lib/content";
+
+export const dynamic = "force-dynamic";
+const APP_CAPS = [
+  "requests:view",
+  "requests:edit",
+  "requests:create",
+  "orders:view",
+  "orders:edit",
+  "tasks:view_own",
+  "tasks:view_all",
+  "tasks:assign",
+  "payments:record",
+];
+
+/** Who is signed in to the Android app, what they may do, and the web pages their menu holds. */
+export async function GET() {
+  const g = await staffGuard(null, null, { allowEnroll: true });
+  if (g.error) return g.error;
+  const s = g.staff,
+    settings = await getSettings();
+  return json({
+    uid: s.uid,
+    name: s.name || s.email,
+    email: s.email,
+    title: s.title || "",
+    photo: photoOf(s),
+    mustEnroll: !!s.mustEnroll,
+    can: Object.fromEntries(APP_CAPS.map((c) => [c, can(s, c)])),
+    tasksOn: settings.modules?.tasks !== false,
+    lenses: lensesFor(s),
+    menu: navItemsFor(s, settings.modules, { can, system: isSystemAccount(s) }).map(
+      ({ href, label, icon, section }) => ({ href, label, icon, section })
+    ),
+    divisions: [{ slug: "group", name: "Zulhaco Group" }, ...divisions.map((d) => ({ slug: d.slug, name: d.name }))],
+    labels: { request: REQUEST_STATUS, order: ORDER_STATUS },
+  });
+}

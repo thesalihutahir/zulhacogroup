@@ -3,28 +3,14 @@ import { listRequests } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 import { businessMinutesBetween } from "@/lib/hours";
 import { divisions } from "@/lib/content";
-import { can, visibleDivisions } from "@/lib/rbac";
-import { db, firebaseReady } from "@/lib/firebase-admin";
+import { can } from "@/lib/rbac";
+import { loadLeads } from "@/lib/leads";
 import CallbackLeads from "@/components/admin/CallbackLeads";
 import RequestsView from "@/components/admin/RequestsView";
 import { Button } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Requests" };
-/** Website call-back requests this person may turn into requests (newest first). */
-async function loadLeads(staff) {
-  if (!firebaseReady() || !can(staff, "requests:create")) return [];
-  const vis = visibleDivisions(staff, "requests:create");
-  const snap = await db()
-    .collection("leads")
-    .limit(200)
-    .get()
-    .catch(() => null);
-  return (snap?.docs || [])
-    .map((d) => ({ id: d.id, ...d.data(), createdAt: null }))
-    .filter((l) => !vis || vis.includes(l.division))
-    .sort((a, b) => b.createdMs - a.createdMs);
-}
 export default async function Requests({ searchParams }) {
   const staff = await requireStaff("requests:view");
   const q = await searchParams;

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { COOKIE, SESSION_DAYS } from "@/lib/session";
+import { COOKIE, SESSION_DAYS, APP_SESSION_DAYS, getSession } from "@/lib/session";
 import { signSession } from "@/lib/jwt";
 import { json, bad, readJson, staffGuard, limited } from "@/lib/api";
 import { getSecurity, startEnroll, confirmEnroll, verifyChallenge, disableMfa, newRecovery } from "@/lib/mfa";
@@ -25,8 +25,12 @@ export async function POST(req) {
   if (b?.action === "totp.confirm") {
     try {
       const codes = await confirmEnroll(me.uid, b.code);
-      const maxAge = SESSION_DAYS * 86400,
-        cookie = await signSession({ uid: me.uid, email: me.email || null, staff: true, mfa: "ok" }, maxAge);
+      const app = (await getSession())?.app === true; // enrolling from the admin app: hand it the upgraded token too
+      const maxAge = (app ? APP_SESSION_DAYS : SESSION_DAYS) * 86400,
+        cookie = await signSession(
+          { uid: me.uid, email: me.email || null, staff: true, mfa: "ok", ...(app ? { app: true } : {}) },
+          maxAge
+        );
       (await cookies()).set(COOKIE, cookie, {
         maxAge,
         httpOnly: true,
@@ -35,7 +39,7 @@ export async function POST(req) {
         path: "/",
       });
       await audit(me, "mfa.enabled", { id: me.uid });
-      return json({ ok: true, recoveryCodes: codes });
+      return json({ ok: true, recoveryCodes: codes, ...(app ? { token: cookie, expiresIn: maxAge } : {}) });
     } catch (e) {
       return bad(e.message);
     }
