@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { COOKIE, SESSION_DAYS, getSession } from "@/lib/session";
+import { COOKIE, SESSION_DAYS, APP_SESSION_DAYS, getSession } from "@/lib/session";
 import { signSession } from "@/lib/jwt";
 import { verifyChallenge } from "@/lib/mfa";
 import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
@@ -20,8 +20,16 @@ export async function POST(req) {
     await audit(who, r.locked ? "mfa.locked" : "mfa.failed", { id: s.uid });
     return r.locked ? bad("Too many wrong codes. Try again in 10 minutes.", 429) : bad("That code is not right.", 401);
   }
-  const maxAge = SESSION_DAYS * 86400,
-    cookie = await signSession({ uid: s.uid, email: s.email, staff: true, mfa: "ok" }, maxAge);
+  const app = s.app === true,
+    maxAge = (app ? APP_SESSION_DAYS : SESSION_DAYS) * 86400,
+    cookie = await signSession(
+      { uid: s.uid, email: s.email, staff: true, mfa: "ok", ...(app ? { app: true } : {}) },
+      maxAge
+    );
+  if (app) {
+    await audit(who, r.usedRecovery ? "mfa.recovery_used" : "mfa.passed", { id: s.uid });
+    return json({ ok: true, usedRecovery: !!r.usedRecovery, left: r.left ?? null, token: cookie, expiresIn: maxAge });
+  }
   (await cookies()).set(COOKIE, cookie, {
     maxAge,
     httpOnly: true,

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { adminAuth, db, FieldValue } from "@/lib/firebase-admin";
-import { COOKIE, SESSION_DAYS } from "@/lib/session";
+import { COOKIE, SESSION_DAYS, APP_SESSION_DAYS } from "@/lib/session";
 import { signSession } from "@/lib/jwt";
 import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { protectedUid } from "@/lib/roles-store";
@@ -66,16 +66,20 @@ export async function POST(req) {
         { merge: true }
       );
     }
-    const maxAge = SESSION_DAYS * 24 * 60 * 60;
+    // The admin app (staff only) gets the signed session back as a token instead of relying on a cookie.
+    const app = body.client === "app" && decoded.staff === true;
+    const maxAge = (app ? APP_SESSION_DAYS : SESSION_DAYS) * 24 * 60 * 60;
     const cookie = await signSession(
       {
         uid: decoded.uid,
         email: decoded.email || null,
         staff: decoded.staff === true,
         ...(decoded.staff === true ? { mfa } : {}),
+        ...(app ? { app: true } : {}),
       },
       maxAge
     );
+    if (app) return json({ ok: true, mfa, token: cookie, expiresIn: maxAge });
     (await cookies()).set(COOKIE, cookie, {
       maxAge,
       httpOnly: true,
