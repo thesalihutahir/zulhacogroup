@@ -5,6 +5,7 @@ import { can } from "@/lib/rbac";
 import { DIVISION_CODES } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 import { forget } from "@/lib/memo";
+import { asItem, rulesFromForm } from "@/lib/core/pricing-form.js";
 
 const money = z.number().min(0).max(1e10);
 const item = z.object({
@@ -52,7 +53,8 @@ async function handlePOST(req) {
   const me = g.staff;
 
   if (b?.action === "item.save") {
-    const p = item.safeParse(b.item);
+    // The app sends the form as typed (`form`); the website sends the stored shape (`item`).
+    const p = item.safeParse(b.form && typeof b.form === "object" ? asItem(b.form) : b.item);
     if (!p.success) return bad("Check the product details.");
     if (!can(me, "quotes:pricing", p.data.division)) return bad("You cannot set prices for this division.", 403);
     const data = { ...p.data, updatedAt: FieldValue.serverTimestamp(), updatedBy: me.name || me.email };
@@ -86,7 +88,7 @@ async function handlePOST(req) {
     // The pricing rules are the directors' to set: a director, or whoever holds business settings when no director exists yet.
     if (!(me.director === true || can(me, "settings:business")))
       return bad("Only a director can change the pricing rules.", 403);
-    const p = rules.safeParse(b.rules);
+    const p = rules.safeParse(b.rulesForm && typeof b.rulesForm === "object" ? rulesFromForm(b.rulesForm) : b.rules);
     if (!p.success) return bad("Check the pricing rules.");
     await db().collection("settings").doc("main").set({ pricingRules: p.data }, { merge: true });
     forget("settings");

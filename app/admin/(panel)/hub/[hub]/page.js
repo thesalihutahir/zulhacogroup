@@ -9,15 +9,6 @@ import { EmptyState } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 
-const INTRO = {
-  work: "Requests, orders, tasks, customers, stock and division performance.",
-  money: "Finance, invoices, online payments, expenses, budgets and the ledger.",
-  people: "Staff, leave, payroll and recruitment.",
-  website: "What the public site shows, and marketing.",
-  aid: "Donations and Aid funds.",
-  company: "Governance, privacy, accounts, roles, settings and system health.",
-};
-
 export async function generateMetadata({ params }) {
   const { hub } = await params;
   return { title: HUBS.find((h) => h.id === hub)?.label || "Admin" };
@@ -40,7 +31,7 @@ export default async function HubPage({ params }) {
   );
   return (
     <div>
-      <PageHeader title={h.label} sub={INTRO[hub]} />
+      <PageHeader title={h.label} sub={h.intro} />
       {items.length ? (
         <TileGrid items={items.map((i) => ({ href: i.href, label: i.label, icon: i.icon }))} />
       ) : (
