@@ -94,7 +94,9 @@ export default async function Records({ searchParams }) {
   if (tab === "cash") {
     const [s, ...bal] = await Promise.all([
       db().collection("cashMoves").limit(500).get(),
-      ...["1000", "1010", "1050"].map((a) => db().collection("ledgerBalances").where("account", "==", a).limit(2000).get()),
+      ...["1000", "1010", "1050"].map((a) =>
+        db().collection("ledgerBalances").where("account", "==", a).limit(2000).get()
+      ),
     ]);
     const sum = (q) =>
       q.docs
