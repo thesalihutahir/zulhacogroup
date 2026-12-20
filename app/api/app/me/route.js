@@ -49,7 +49,7 @@ export async function GET() {
       section: i.section,
       hub: hubOf(i),
     })),
-    hubs: HUBS.map(({ id, label, icon }) => ({ id, label, icon })),
+    hubs: HUBS.map(({ id, label, icon, intro }) => ({ id, label, icon, intro })),
     divisions: [{ slug: "group", name: "Zulhaco Group" }, ...divisions.map((d) => ({ slug: d.slug, name: d.name }))],
     labels: { request: REQUEST_STATUS, order: ORDER_STATUS },
   });

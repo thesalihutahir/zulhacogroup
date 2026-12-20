@@ -2,40 +2,9 @@ import site from "@/lib/site.json";
 import { naira } from "@/lib/format";
 import { qrSvg } from "@/lib/qr";
 
-const DIVS = ["prints", "multimedia", "apparel", "aid"];
-const worldOf = (d) => (DIVS.includes(d) ? d : "group");
-const NAMES = {
-  group: "Zulhaco Group",
-  prints: "Zulhaco Prints",
-  multimedia: "Zulhaco Multimedia",
-  apparel: "Zulhaco Apparel",
-  aid: "Zulhaco Aid",
-};
+import { sheetData } from "@/lib/core/doc-sheet.js";
 
-/** Each kind of document is told apart from far away by its big title and the fill of its side panel, built only
- *  from the brand colours: quotation outlined, invoice solid division colour, receipt green with a PAID stamp, credit
- *  note red with a CREDIT stamp, payslip in the division accent, and statements, books and reports a light fill. */
-export const DOC_TYPES = {
-  quotation: { stamp: null },
-  invoice: { stamp: null },
-  receipt: { stamp: "PAID" },
-  credit: { stamp: "CREDIT" },
-  payslip: { stamp: null },
-  statement: { stamp: null },
-  books: { stamp: null },
-  report: { stamp: null },
-};
-const typeOf = (t = "") => {
-  const x = t.toLowerCase();
-  if (x.includes("quot")) return "quotation";
-  if (x.includes("receipt")) return "receipt";
-  if (x.includes("credit")) return "credit";
-  if (x.includes("invoice")) return "invoice";
-  if (x.includes("payslip")) return "payslip";
-  if (x.includes("books")) return "books";
-  if (x.includes("report")) return "report";
-  return "statement";
-};
+export { DOC_TYPES } from "@/lib/core/doc-sheet.js";
 const ICONS = {
   mail: "M3 5h18v14H3z M3 7l9 6 9-6",
   phone: "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2",
@@ -51,27 +20,6 @@ const Glyph = ({ d }) => (
 /** The paper every document sits on. Top: the side panel (QR code, dates, who it is for) and, beside it, the logo,
  *  the big title, a white box with two key numbers and a short block such as payment details. Bottom: a thank-you
  *  line with terms, and the contact details. Menus and buttons never print. */
-/** The reference in a file name: the document's own number, else its "… no." box, else the period in the subtitle. */
-const refFor = (number, boxes, title, subtitle) => {
-  if (number) return number;
-  const first = String(title).toLowerCase().split(" ")[0];
-  const refs = boxes.filter(([k]) => /\bno\.|number/i.test(k));
-  const box = refs.find(([k]) => String(k).toLowerCase().startsWith(first)) || refs[0];
-  return box ? box[1] : String(subtitle || "").split("·")[0];
-};
-/** A clear file name for Download, such as "Zulhaco-Prints_Invoice_INV-2026-0001.pdf". */
-const fileName = (given, parts) =>
-  `${(given ? [given] : parts)
-    .filter(Boolean)
-    .map((p) =>
-      String(p)
-        .trim()
-        .replace(/[^A-Za-z0-9.-]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-    )
-    .filter(Boolean)
-    .join("_")}.pdf`;
-
 export async function DocSheet({
   file,
   division,
@@ -89,24 +37,17 @@ export async function DocSheet({
   contact,
   children,
 }) {
-  const w = worldOf(division),
-    k = type || typeOf(title),
-    T = DOC_TYPES[k],
+  const d = sheetData(
+      { file, division, title, type, number, subtitle, panel, to, boxes, side, qr, thanks, terms, contact },
+      site.company
+    ),
+    w = d.world,
+    k = d.type,
     svg = qr?.url ? await qrSvg(qr.url) : null,
-    len = String(title).length;
-  const c = contact || {
-    email: site.company.email,
-    phones: site.company.phones,
-    address: "A05 Clara Street, Rafin Guza, Kaduna",
-  };
+    c = d.contact;
   return (
     <div className="doc-wrap">
-      <article
-        data-doc={w}
-        data-type={k}
-        data-file={fileName(file, [NAMES[w], title, refFor(number, boxes, title, subtitle)])}
-        className="doc mx-auto w-full max-w-3xl"
-      >
+      <article data-doc={w} data-type={k} data-file={d.fileName} className="doc mx-auto w-full max-w-3xl">
         <div className="doc-top">
           <aside className="doc-panelcol">
             {svg && (
@@ -150,14 +91,12 @@ export async function DocSheet({
             <div className="doc-brand">
               <img src={`/brand/logo-${w}.svg`} alt="" className="doc-logo" />
               <div>
-                <p className="doc-brandname">{NAMES[w]}</p>
-                <p className="doc-soft">
-                  {site.company.legal} · {site.company.rc}
-                </p>
+                <p className="doc-brandname">{d.name}</p>
+                <p className="doc-soft">{d.company}</p>
               </div>
             </div>
             <div>
-              <h2 className={`doc-title ${len <= 7 ? "" : len <= 9 ? "mid" : "long"}`}>{title}</h2>
+              <h2 className={`doc-title ${d.titleSize}`}>{title}</h2>
               {subtitle && <p className="doc-sub">{subtitle}</p>}
             </div>
             {boxes.length > 0 && (
@@ -194,9 +133,9 @@ export async function DocSheet({
             )}
           </div>
         </div>
-        {T.stamp && (
+        {d.stamp && (
           <p className="doc-stamp" aria-hidden="true">
-            {T.stamp}
+            {d.stamp}
           </p>
         )}
         <div className="doc-body space-y-5">{children}</div>
@@ -219,10 +158,7 @@ export async function DocSheet({
               {c.address}
             </p>
           </div>
-          <p className="doc-foot-line">
-            {w === "group" ? site.company.legal : `${NAMES[w]} is a division of ${site.company.legal}`} ·{" "}
-            {site.company.rc}
-          </p>
+          <p className="doc-foot-line">{d.footLine}</p>
         </footer>
       </article>
     </div>
