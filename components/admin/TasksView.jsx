@@ -8,14 +8,20 @@ import { Field, TextInput, Textarea, Select, DatePicker, Checkbox, SearchInput }
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "./useAct";
 import Board from "./Board";
+import {
+  TASK_COLUMNS,
+  TASK_PRIORITY,
+  lagosToday,
+  taskOverdue,
+  taskProgress,
+  taskSubtitle,
+  taskBadge,
+  taskStatusTone,
+} from "@/lib/core/tasks-list.js";
 
-const COLS = [
-  { id: "todo", label: "To do" },
-  { id: "doing", label: "In progress" },
-  { id: "done", label: "Done" },
-];
-const PRI = { low: "Low", normal: "Normal", high: "High" };
-const today = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+const COLS = TASK_COLUMNS;
+const PRI = TASK_PRIORITY;
+const today = () => lagosToday();
 const uid = () => Math.random().toString(36).slice(2, 10);
 const blank = (division) => ({
   title: "",
@@ -39,19 +45,15 @@ export default function TasksView({ tasks, staff, divisions, me, canAssign, assi
     list = (tab === "mine" ? mine : tasks).filter(
       (t) => !q || `${t.title} ${t.assignedName || ""}`.toLowerCase().includes(q.toLowerCase())
     );
-  const overdue = (t) => t.status !== "done" && t.dueDate && t.dueDate < today();
-  const prog = (t) => (t.checklist?.length ? `${t.checklist.filter((c) => c.done).length}/${t.checklist.length}` : "");
+  const overdue = (t) => taskOverdue(t, today());
+  const prog = taskProgress;
   const items = list.map((t) => ({
     id: t.id,
     col: t.status,
     title: t.title,
-    subtitle: `${t.assignedName || "Unassigned"}${t.dueDate ? ` · due ${t.dueDate}` : ""}${prog(t) ? ` · ${prog(t)}` : ""}`,
+    subtitle: taskSubtitle(t),
     href: "#",
-    badge: overdue(t)
-      ? { tone: "danger", text: "Overdue" }
-      : t.priority === "high"
-        ? { tone: "warning", text: "High priority" }
-        : null,
+    badge: taskBadge(t, today()),
     task: t,
   }));
   const divOpts = divisions
@@ -167,9 +169,7 @@ export default function TasksView({ tasks, staff, divisions, me, canAssign, assi
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   {overdue(t) && <Badge tone="danger">Overdue</Badge>}
-                  <Badge tone={t.status === "done" ? "success" : t.status === "doing" ? "primary" : "neutral"}>
-                    {COLS.find((c) => c.id === t.status)?.label}
-                  </Badge>
+                  <Badge tone={taskStatusTone(t.status)}>{COLS.find((c) => c.id === t.status)?.label}</Badge>
                 </span>
               </button>
             </li>

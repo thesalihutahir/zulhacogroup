@@ -1,21 +1,42 @@
 import { json, bad, staffGuard } from "@/lib/api";
-import { db, snap } from "@/lib/firebase-admin";
-import { can } from "@/lib/rbac";
-import { getSettings } from "@/lib/settings";
-import { moduleOn } from "@/lib/modules";
-import { taskRow } from "@/lib/core/app-shape.js";
+import { loadTasksPage } from "@/lib/tasks-page";
+import {
+  TASK_COLUMNS,
+  TASK_PRIORITY,
+  lagosToday,
+  taskOverdue,
+  taskProgress,
+  taskSubtitle,
+  taskBadge,
+  taskStatusTone,
+} from "@/lib/core/tasks-list.js";
 
 export const dynamic = "force-dynamic";
 
-/** The person's own tasks, soonest due first (assigning and team views stay on the web page). */
+/** The Tasks page for the app: same tasks, people and rights as the website, with display text ready. */
 export async function GET() {
   const g = await staffGuard(null);
   if (g.error) return g.error;
-  if (!can(g.staff, "tasks:view_own") || !moduleOn(await getSettings(), "tasks"))
-    return bad("Tasks are not available to you", 403);
-  const rows = (await db().collection("tasks").where("assignedTo", "==", g.staff.uid).limit(300).get()).docs
-    .map(snap)
-    .sort((a, b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")))
-    .map(taskRow);
-  return json({ items: rows });
+  const d = await loadTasksPage(g.staff);
+  if (d.denied) return bad("Tasks are not available to you", 403);
+  const today = lagosToday();
+  const label = Object.fromEntries(TASK_COLUMNS.map((c) => [c.id, c.label]));
+  return json({
+    ...d,
+    items: d.tasks.map((t) => ({
+      ...t,
+      mine: t.assignedTo === d.me,
+      overdue: taskOverdue(t, today),
+      progress: taskProgress(t),
+      subtitle: taskSubtitle(t),
+      badge: taskBadge(t, today),
+      statusLabel: label[t.status] || t.status,
+      statusTone: taskStatusTone(t.status),
+      priorityLabel: TASK_PRIORITY[t.priority] || t.priority,
+      canEdit: d.canAssign && (d.assignDivisions === null || d.assignDivisions.includes(t.division)),
+    })),
+    tasks: undefined,
+    columns: TASK_COLUMNS,
+    priorities: Object.entries(TASK_PRIORITY).map(([value, label]) => ({ value, label })),
+  });
 }
