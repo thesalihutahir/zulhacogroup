@@ -42,9 +42,13 @@ export async function GET() {
     can: Object.fromEntries(APP_CAPS.map((c) => [c, can(s, c)])),
     tasksOn: settings.modules?.tasks !== false,
     lenses: lensesFor(s),
-    menu: navItemsFor(s, settings.modules, { can, system: isSystemAccount(s) }).map(
-      (i) => ({ href: i.href, label: i.label, icon: i.icon, section: i.section, hub: hubOf(i) })
-    ),
+    menu: navItemsFor(s, settings.modules, { can, system: isSystemAccount(s) }).map((i) => ({
+      href: i.href,
+      label: i.label,
+      icon: i.icon,
+      section: i.section,
+      hub: hubOf(i),
+    })),
     hubs: HUBS.map(({ id, label, icon }) => ({ id, label, icon })),
     divisions: [{ slug: "group", name: "Zulhaco Group" }, ...divisions.map((d) => ({ slug: d.slug, name: d.name }))],
     labels: { request: REQUEST_STATUS, order: ORDER_STATUS },
