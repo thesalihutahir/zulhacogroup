@@ -12,15 +12,8 @@ import { Field, TextInput, SearchInput, Select } from "@/components/ui/forms";
 import { Button } from "@/components/ui/core";
 import { useAct } from "./useAct";
 import Board from "./Board";
+import { REQUEST_SOURCE as SOURCE, SOURCE_OPTIONS, filterRequests, waitingTone } from "@/lib/core/requests-list.js";
 
-const SOURCE = {
-  "walk-in": "Walk-in",
-  phone: "Phone",
-  whatsapp: "WhatsApp",
-  website: "Website call-back",
-  referral: "Referral",
-  other: "Other",
-};
 
 export default function RequestsView({ rows, divisions, initial = {} }) {
   const { busy, run } = useAct();
@@ -32,22 +25,16 @@ export default function RequestsView({ rows, divisions, initial = {} }) {
   const [mv, setMv] = useState(null),
     [note, setNote] = useState("");
   const shown = useMemo(
-    () =>
-      rows.filter(
-        (r) =>
-          (!source || (source === "assisted" ? r.source !== "online" : r.source === source)) &&
-          (!status || r.status === status) &&
-          (!division || r.division === division) &&
-          (!q || `${r.ref} ${r.name} ${r.phone} ${r.serviceTitle}`.toLowerCase().includes(q.toLowerCase()))
-      ),
+    () => filterRequests(rows, { q, source, status, division }),
     [rows, q, status, division, source]
   );
+
   const cols = Object.entries(REQUEST_STATUS).map(([id, label]) => ({ id, label }));
   const wait = (r) =>
     r.waiting === null ? (
       "–"
     ) : (
-      <Badge tone={r.waiting >= r.target ? "danger" : r.waiting >= r.warn ? "warning" : "success"}>
+      <Badge tone={waitingTone(r)}>
         {r.waiting} min
       </Badge>
     );
@@ -119,12 +106,7 @@ export default function RequestsView({ rows, divisions, initial = {} }) {
           onChange={setSource}
           ariaLabel="Source"
           placeholder="All sources"
-          options={[
-            { value: "", label: "All sources" },
-            { value: "online", label: "Online (customer account)" },
-            { value: "assisted", label: "Recorded by staff" },
-            ...Object.entries(SOURCE).map(([value, label]) => ({ value, label })),
-          ]}
+          options={SOURCE_OPTIONS}
         />
         <Select
           value={status}
@@ -175,7 +157,7 @@ export default function RequestsView({ rows, divisions, initial = {} }) {
             badge:
               r.status === "new" && r.waiting !== null
                 ? {
-                    tone: r.waiting >= r.target ? "danger" : r.waiting >= r.warn ? "warning" : "success",
+                    tone: waitingTone(r),
                     text: `${r.waiting} min waiting`,
                   }
                 : null,

@@ -75,12 +75,12 @@ export function Stat({ label, value, format = "number", hint, tone = "", href, i
     </div>
   );
 }
-/** Daily counts as plain figures: the total, this week and the week before. data: [{day, n}] */
-export function Bars({ data }) {
-  const total = data.reduce((s, d) => s + d.n, 0);
-  const half = Math.floor(data.length / 2);
-  const recent = data.slice(half).reduce((s, d) => s + d.n, 0),
-    before = total - recent;
+/** Daily counts as plain figures: the total, this week and the week before. data: [{day, n}] or the three numbers. */
+export function Bars({ data, total: t, recent: r, before: b }) {
+  const total = t ?? data.reduce((s, d) => s + d.n, 0);
+  const half = data ? Math.floor(data.length / 2) : 0;
+  const recent = r ?? data.slice(half).reduce((s, d) => s + d.n, 0),
+    before = b ?? total - recent;
   return (
     <div>
       <p className="text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{total}</p>

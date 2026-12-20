@@ -1,7 +1,7 @@
 import { requireStaff } from "@/lib/session";
 import { listRequests } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
-import { businessMinutesBetween } from "@/lib/hours";
+import { requestListRow } from "@/lib/core/requests-list.js";
 import { divisions } from "@/lib/content";
 import { can } from "@/lib/rbac";
 import { loadLeads } from "@/lib/leads";
@@ -16,25 +16,7 @@ export default async function Requests({ searchParams }) {
   const q = await searchParams;
   const [all, s, leads] = await Promise.all([listRequests(staff), getSettings(), loadLeads(staff)]);
   const now = Date.now();
-  const rows = all.map((r) => ({
-    id: r.id,
-    ref: r.ref,
-    source: r.assisted || r.createdByStaff ? r.source || "walk-in" : "online",
-    name: r.contact?.name || "",
-    phone: r.contact?.phone || "",
-    division: r.division,
-    divisionLabel: r.divisionLabel,
-    serviceTitle: r.serviceTitle || "",
-    status: r.status,
-    assignedName: r.assignedName || "",
-    createdMs: r.createdMs,
-    waiting:
-      r.status === "new" && !r.firstResponseAt
-        ? Math.round(businessMinutesBetween(r.createdMs, now, s.schedule))
-        : null,
-    target: s.responseTargetMinutes,
-    warn: s.warnAfterMinutes,
-  }));
+  const rows = all.map((r) => requestListRow(r, s, now));
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">

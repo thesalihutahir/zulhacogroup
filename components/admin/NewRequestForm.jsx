@@ -4,15 +4,9 @@ import { post } from "@/lib/api-client";
 import { Button } from "@/components/ui/core";
 import { Field, TextInput, Textarea, Select, DatePicker } from "@/components/ui/forms";
 import { useAct } from "./useAct";
+import { NEW_REQUEST_SOURCES } from "@/lib/core/requests-list.js";
 
-const SOURCES = [
-  ["walk-in", "Walk-in"],
-  ["phone", "Phone call"],
-  ["whatsapp", "WhatsApp"],
-  ["website", "Website call-back"],
-  ["referral", "Referral"],
-  ["other", "Other"],
-].map(([value, label]) => ({ value, label }));
+const SOURCES = NEW_REQUEST_SOURCES;
 
 /** `lead` pre-fills the form from a website call-back request; creating the request closes it. */
 export default function NewRequestForm({ divisions, services, lead = null }) {

@@ -1,14 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
-import { can } from "@/lib/rbac";
-import { can as coreCan, normalizeStaff } from "@/lib/core/roles.js";
-import { protectedUid } from "@/lib/roles-store";
-import { listStaff } from "@/lib/queries";
-import { getSettings } from "@/lib/settings";
-import { loadRequest } from "@/lib/api";
-import { FORM_FIELDS } from "@/lib/forms";
+import { loadRequestPage } from "@/lib/request-page";
 import { REQUEST_STATUS, ARTWORK_STATUS } from "@/lib/constants";
 import { fmtDate } from "@/lib/format";
 import { RequestActions, QuoteEditor, StaffUpload } from "@/components/admin/forms";
@@ -19,31 +12,9 @@ export const metadata = { title: "Request" };
 export default async function RequestPage({ params }) {
   const staff = await requireStaff("requests:view");
   const { id } = await params;
-  const r = await loadRequest(id);
-  if (!r || !can(staff, "requests:view", r.division)) notFound();
-  const settings = await getSettings();
-  const [qs, os, ms, fs, team, pl] = await Promise.all([
-    db().collection("quotes").where("requestId", "==", id).get(),
-    db().collection("orders").where("requestId", "==", id).limit(1).get(),
-    db().collection("requests").doc(id).collection("messages").get(),
-    db().collection("files").where("requestId", "==", id).get(),
-    listStaff(),
-    can(staff, "quotes:create", r.division)
-      ? db().collection("priceItems").where("division", "==", r.division).limit(500).get()
-      : Promise.resolve({ docs: [] }),
-  ]);
-  const priceList = pl.docs
-    .map(snap)
-    .filter((x) => x.active !== false)
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map(({ createdAt, updatedAt, ...x }) => x);
-  const quotes = qs.docs.map(snap).sort((a, b) => b.version - a.version);
-  const order = os.empty ? null : snap(os.docs[0]);
-  const messages = ms.docs.map(snap).sort((a, b) => a.at - b.at);
-  const files = fs.docs.map(snap).sort((a, b) => a.createdAt - b.createdAt);
-  const fields = FORM_FIELDS[r.division] || [];
-  const label = (k) => fields.find((f) => f.key === k)?.label || k;
-  const canWrite = can(staff, "requests:edit", r.division);
+  const page = await loadRequestPage(staff, id);
+  if (!page) notFound();
+  const { r, quotes, order, messages, files, priceList, label, canWrite, staffList } = page;
   const fileTone = { clean: "success", pending: "warning", infected: "danger", rejected: "danger" };
   return (
     <div className="space-y-6">
@@ -158,27 +129,18 @@ export default async function RequestPage({ params }) {
               id={id}
               status={r.status}
               assignedTo={r.assignedTo}
-              staffList={team
-                .filter(
-                  (t) =>
-                    t.active !== false &&
-                    (t.uid === r.assignedTo ||
-                      coreCan(normalizeStaff(t.uid, t, protectedUid()), "requests:edit", r.division, staff.map))
-                )
-                .map((t) => ({ uid: t.uid, name: t.name || t.email }))}
+              staffList={staffList}
             />
           )}
-          {(can(staff, "quotes:create", r.division) ||
-            can(staff, "quotes:approve", r.division) ||
-            can(staff, "quotes:approve_executive")) && (
+          {page.showQuotes && (
             <QuoteEditor
               requestId={id}
               quotes={quotes}
               hasOrder={!!order}
-              tierLimit={Number(settings.quoteTier1Limit)}
-              canCreate={can(staff, "quotes:create", r.division)}
+              tierLimit={page.tierLimit}
+              canCreate={page.canCreateQuote}
               priceList={priceList}
-              pricingRules={settings.pricingRules || {}}
+              pricingRules={page.pricingRules}
             />
           )}
           <div className="rounded-card bg-card p-5 shadow-sm">

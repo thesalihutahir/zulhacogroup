@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { naira } from "@/lib/format";
 import { csvEscape } from "@/lib/core/payroll.js";
+import { payTotals, payslipStatus } from "@/lib/core/my-pay.js";
 import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 
 const k = (m) => m / 100;
@@ -25,15 +26,14 @@ export default function MyPay({ slips, name }) {
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  const paid = slips.filter((s) => s.status === "paid"),
-    ytd = paid.filter((s) => s.month.startsWith(String(new Date().getFullYear())));
+  const t = payTotals(slips);
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-3">
         {[
-          ["Paid this year (net)", ytd.reduce((a, s) => a + s.net, 0)],
-          ["Paid in total (net)", paid.reduce((a, s) => a + s.net, 0)],
-          ["Payslips", null, slips.length],
+          ["Paid this year (net)", t.ytd],
+          ["Paid in total (net)", t.total],
+          ["Payslips", null, t.count],
         ].map(([l, v, n]) => (
           <div key={l} className="rounded-card bg-card p-5 shadow-sm">
             <p className="text-sm text-muted">{l}</p>
@@ -72,8 +72,8 @@ export default function MyPay({ slips, name }) {
             key: "status",
             label: "Status",
             render: (s) => (
-              <Badge tone={s.status === "paid" ? "success" : "info"} dot>
-                {s.status === "paid" ? `Paid${s.paidOn ? ` ${s.paidOn}` : ""}` : "Approved, awaiting payment"}
+              <Badge tone={payslipStatus(s).tone} dot>
+                {payslipStatus(s).text}
               </Badge>
             ),
           },
