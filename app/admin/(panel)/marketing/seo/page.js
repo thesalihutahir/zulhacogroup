@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/session";
 import { marketingGate } from "@/lib/marketing-nav";
-import { seoIssues } from "@/lib/marketing";
+import { loadSeo } from "@/lib/marketing-page";
 import MarketingNav from "@/components/admin/marketing/MarketingNav";
 import { Badge, EmptyState } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "SEO health" };
-const LABEL = { services: "Service", posts: "Insight", portfolio: "Portfolio" };
 export default async function Seo() {
   const staff = await requireStaff("marketing:seo");
   const tabs = await marketingGate(staff),
-    issues = await seoIssues();
+    { issues } = await loadSeo();
   return (
     <div className="space-y-5">
       <div>
@@ -24,14 +23,14 @@ export default async function Seo() {
           {issues.map((i, n) => (
             <li key={n}>
               <Link
-                href={`/admin/content/${i.type}/${i.id}`}
+                href={i.href}
                 className="flex items-start justify-between gap-3 rounded-row bg-card p-4 no-underline shadow-sm transition hover:shadow-md"
               >
                 <span>
                   <span className="block">{i.title}</span>
                   <span className="text-sm text-muted">{i.issue}</span>
                 </span>
-                <Badge tone="warning">{LABEL[i.type]}</Badge>
+                <Badge tone="warning">{i.label}</Badge>
               </Link>
             </li>
           ))}
