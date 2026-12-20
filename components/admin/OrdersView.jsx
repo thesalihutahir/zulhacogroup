@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { post } from "@/lib/api-client";
-import { ORDER_STATUS, ORDER_FLOW } from "@/lib/constants";
+import { ORDER_STATUS } from "@/lib/constants";
+import { filterOrders, boardColumns, boardDivision } from "@/lib/core/orders-list.js";
 import { statusTone } from "@/lib/status";
 import { naira } from "@/lib/format";
 import { Badge, Button, DataTable, EmptyState, Icon, IconButton } from "@/components/ui/core";
@@ -118,17 +119,9 @@ export default function OrdersView({ rows, divisions, initial = {} }) {
     [note, setNote] = useState(""),
     [notify, setNotify] = useState(true);
   const present = [...new Set(rows.map((r) => r.division))];
-  const boardDiv = division || present[0] || "prints";
-  const shown = useMemo(
-    () =>
-      rows.filter(
-        (r) =>
-          (showDone || !["completed", "cancelled"].includes(r.status)) &&
-          (!division || r.division === division) &&
-          (!q || `${r.ref} ${r.name}`.toLowerCase().includes(q.toLowerCase()))
-      ),
-    [rows, q, division, showDone]
-  );
+  const boardDiv = boardDivision(rows, division);
+  const shown = useMemo(() => filterOrders(rows, { q, division, showDone }), [rows, q, division, showDone]);
+
   const columns = [
     {
       key: "ref",
@@ -154,8 +147,7 @@ export default function OrdersView({ rows, divisions, initial = {} }) {
     { key: "paid", label: "Balance", render: (r) => naira(r.total - r.paid) },
     { key: "dueDate", label: "Due", render: (r) => r.dueDate || "–" },
   ];
-  const flow = [...(ORDER_FLOW[boardDiv] || ORDER_FLOW.core), "on_hold"];
-  const cols = flow.map((id) => ({ id, label: ORDER_STATUS[id] }));
+  const cols = boardColumns(boardDiv);
   async function confirmMove() {
     if (
       await run(
