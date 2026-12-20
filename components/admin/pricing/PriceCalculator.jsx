@@ -3,15 +3,7 @@ import { useState } from "react";
 import { price } from "@/lib/core/pricing.js";
 import { naira } from "@/lib/format";
 import { Field, TextInput, Checkbox, Switch } from "@/components/ui/forms";
-
-const ROWS = [
-  ["materials", "Materials"],
-  ["labour", "Labour"],
-  ["options", "Extras"],
-  ["setup", "Setup"],
-  ["overheads", "Overheads"],
-  ["urgent", "Urgent (under 48 hours)"],
-];
+import { priceView } from "@/lib/core/pricing-form.js";
 
 /** Quantity, extras and the worked-out price for one product. Controlled: the parent keeps qty and chosen options. */
 export default function PriceCalculator({ item, qty, setQty, chosen, setChosen, rules, extra, setExtra }) {
@@ -19,6 +11,7 @@ export default function PriceCalculator({ item, qty, setQty, chosen, setChosen, 
   const x = extra || own,
     setX = setExtra || setOwn;
   const p = price(item, qty, { options: chosen, rules, urgent: x.urgent, design: Number(x.design) || 0 });
+  const v = priceView(p);
   return (
     <div className="space-y-3">
       <Field label={`Quantity (${item.unit || "units"})`}>
@@ -45,7 +38,11 @@ export default function PriceCalculator({ item, qty, setQty, chosen, setChosen, 
           ))}
         </div>
       )}
-      <Switch checked={!!x.urgent} onChange={(v) => setX({ ...x, urgent: v })} label="Urgent: needed in under 48 hours" />
+      <Switch
+        checked={!!x.urgent}
+        onChange={(v) => setX({ ...x, urgent: v })}
+        label="Urgent: needed in under 48 hours"
+      />
       <Field label="Design fee (₦)" hint="Leave empty when the customer brings a ready design. Added as its own line.">
         {(a) => (
           <TextInput
@@ -59,54 +56,40 @@ export default function PriceCalculator({ item, qty, setQty, chosen, setChosen, 
       {p.qty > 0 && (
         <div className="rounded-card bg-tint p-4 text-sm">
           <div className="space-y-1">
-            {ROWS.filter(([k]) => p.breakdown[k]).map(([k, l]) => (
-              <div key={k} className="flex justify-between gap-3">
-                <span className="text-muted">{l}</span>
-                <span className="tabular-nums">{naira(p.breakdown[k])}</span>
+            {v.rows.map((r) => (
+              <div key={r.label} className="flex justify-between gap-3">
+                <span className="text-muted">{r.label}</span>
+                <span className="tabular-nums">{r.value}</span>
               </div>
             ))}
             <div className="flex justify-between gap-3 border-t border-line pt-1">
               <span className="text-muted">Our cost</span>
-              <span className="tabular-nums">{naira(p.cost)}</span>
+              <span className="tabular-nums">{v.cost}</span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-muted">Profit ({p.marginPct}% of the price)</span>
-              <span className="tabular-nums">{naira(p.profit)}</span>
+              <span className="text-muted">{v.profitLabel}</span>
+              <span className="tabular-nums">{v.profit}</span>
             </div>
           </div>
           <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
             <span>
               Price to customer
-              <span className="block text-xs text-muted">
-                {naira(p.unitPrice)} each × {p.qty}
-              </span>
+              <span className="block text-xs text-muted">{v.each}</span>
             </span>
-            <span className="text-xl font-semibold tabular-nums">{naira(p.total)}</span>
+            <span className="text-xl font-semibold tabular-nums">{v.total}</span>
           </div>
-          {p.designFee > 0 && (
+          {v.design && (
             <div className="mt-1 flex justify-between gap-3">
               <span className="text-muted">Design (its own line)</span>
-              <span className="tabular-nums">{naira(p.designFee)}</span>
+              <span className="tabular-nums">{v.design}</span>
             </div>
           )}
           <div className="mt-2 space-y-1 border-t border-line pt-2 text-xs text-muted">
-            <p>
-              Lowest price: {naira(p.floor)} ({naira(p.floorUnit)} each). Only a director may go lower than the list
-              price, and only both directors, with a reason, below this.
-            </p>
-            <p>
-              {p.deposit >= p.jobTotal
-                ? `Paid in full before work starts: ${naira(p.jobTotal)}.`
-                : `Deposit before any supplier is paid: ${naira(p.deposit)} of ${naira(p.jobTotal)}.`}
-            </p>
+            <p>{v.floor}</p>
+            <p>{v.deposit}</p>
           </div>
-          {p.market !== null && (
-            <p className="mt-2 text-xs text-muted">
-              Market price for this quantity: {naira(p.market)} ({p.vsMarketPct > 0 ? "+" : ""}
-              {p.vsMarketPct}%)
-            </p>
-          )}
-          {p.warnings.map((w) => (
+          {v.market && <p className="mt-2 text-xs text-muted">{v.market}</p>}
+          {v.warnings.map((w) => (
             <p key={w} className="mt-2 rounded-row bg-warning-bg px-3 py-2 text-warning-fg">
               {w}
             </p>

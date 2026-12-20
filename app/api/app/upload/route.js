@@ -6,20 +6,45 @@ import { ALLOWED_EXT, MAX_FILE_BYTES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-/** The app's file upload, step 1: a one-off upload URL in this person's staff folder (the same folder the website
- *  uses). The app sends the bytes straight to Cloud Storage, then attaches the file with POST /api/admin/files.
- *  Body: { name, size, contentType }. */
+const IMAGE_TYPES = /^image\/(png|jpeg|webp|avif)$/;
+const CONTENT_TYPES = ["services", "portfolio", "posts", "faqs"];
+
+/** The app's file upload, step 1: a one-off upload URL, then the app sends the bytes straight to Cloud Storage.
+ *  Default: this person's staff folder (the same folder the website uses); attach with POST /api/admin/files.
+ *  { purpose: "content", type }: a public website picture under public/{type} (as the website's content editor),
+ *  PNG, JPG, WebP or AVIF up to 10 MB; `url` in the answer is where the picture will be served.
+ *  Body: { name, size, contentType, purpose?, type? }. */
 export async function POST(req) {
+  const b = await readJson(req);
+  if (b?.purpose === "content") return contentImage(b);
   const g = await staffGuard("requests:edit");
   if (g.error) return g.error;
-  const b = await readJson(req);
   const name = String(b?.name || "").slice(0, 200),
     size = Number(b?.size),
     ext = name.split(".").pop().toLowerCase();
   if (!name || !ALLOWED_EXT.includes(ext)) return bad(`That file type is not accepted. Use ${ALLOWED_EXT.join(", ")}.`);
-  if (!(size > 0) || size > MAX_FILE_BYTES) return bad(`Files can be up to ${Math.round(MAX_FILE_BYTES / 1048576)} MB.`);
+  if (!(size > 0) || size > MAX_FILE_BYTES)
+    return bad(`Files can be up to ${Math.round(MAX_FILE_BYTES / 1048576)} MB.`);
   const path = `staff/${g.staff.uid}/${Date.now()}-${crypto.randomBytes(3).toString("hex").slice(0, 5)}-${safeName(name)}`;
-  const contentType = /^[\w.+-]+\/[\w.+-]+$/.test(String(b.contentType || "")) ? b.contentType : "application/octet-stream";
+  const contentType = /^[\w.+-]+\/[\w.+-]+$/.test(String(b.contentType || ""))
+    ? b.contentType
+    : "application/octet-stream";
   const url = await bucket().file(path).uploadSession({ contentType, size });
   return json({ path, url, contentType });
+}
+
+async function contentImage(b) {
+  const g = await staffGuard("content:edit");
+  if (g.error) return g.error;
+  const type = String(b.type || "");
+  if (!CONTENT_TYPES.includes(type)) return bad("Unknown content type");
+  const name = String(b?.name || "").slice(0, 200),
+    size = Number(b?.size),
+    contentType = String(b.contentType || "");
+  if (!IMAGE_TYPES.test(contentType) || !(size > 0) || size >= 10 * 1024 * 1024)
+    return bad(`${name || "That file"}: use PNG, JPG or WebP under 10 MB.`);
+  const path = `public/${type}/${Date.now()}-${crypto.randomBytes(3).toString("hex").slice(0, 5)}-${safeName(name)}`;
+  const upload = await bucket().file(path).uploadSession({ contentType, size });
+  const served = `https://firebasestorage.googleapis.com/v0/b/${process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/o/${encodeURIComponent(path)}?alt=media`;
+  return json({ path, url: upload, contentType, publicUrl: served });
 }

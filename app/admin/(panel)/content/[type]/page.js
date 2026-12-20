@@ -1,37 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
-import { SCHEMAS } from "@/lib/schema";
-import { divisions } from "@/lib/content";
+import { loadContentList } from "@/lib/content-page";
 import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Content" };
 export default async function ContentList({ params }) {
   const { type } = await params;
-  const schema = SCHEMAS[type];
-  if (!schema) notFound();
   await requireStaff("content:edit");
-  const s = await db().collection(type).limit(300).get();
-  const rows = s.docs
-    .map(snap)
-    .sort(
-      (a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a[schema.titleKey]).localeCompare(String(b[schema.titleKey]))
-    );
-  const hasDiv = schema.fields.some((f) => f.key === "division");
-  const dn = (slug) => divisions.find((d) => d.slug === slug)?.name || (slug === "group" ? "Group" : "");
+  const list = await loadContentList(type);
+  if (!list) notFound();
+  const { rows } = list;
   const columns = [
     {
       key: "title",
       label: "Title",
       render: (r) => (
         <Link href={`/admin/content/${type}/${r.id}`} className="underline">
-          {r[schema.titleKey] || "(untitled)"}
+          {r.title}
         </Link>
       ),
     },
-    ...(hasDiv ? [{ key: "division", label: "Division", render: (r) => dn(r.division) }] : []),
+    ...(list.hasDivision ? [{ key: "division", label: "Division", render: (r) => r.division }] : []),
     {
       key: "published",
       label: "Status",
@@ -45,7 +36,7 @@ export default async function ContentList({ params }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">{schema.label}</h1>
+        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">{list.label}</h1>
         <Button href={`/admin/content/${type}/new`} icon="plus" size="sm">
           New
         </Button>
