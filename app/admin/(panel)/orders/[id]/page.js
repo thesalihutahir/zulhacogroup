@@ -1,52 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
-import { can } from "@/lib/rbac";
+import { loadOrderPage } from "@/lib/order-page";
 import { ORDER_STATUS } from "@/lib/constants";
 import { fmtDate, naira } from "@/lib/format";
 import { OrderActions } from "@/components/admin/forms";
 import InvoicePanel from "@/components/admin/finance/InvoicePanel";
-import { getSettings } from "@/lib/settings";
-import { moduleOn } from "@/lib/modules";
 import OrderProgress from "@/components/site/OrderProgress";
 import { statusTone } from "@/lib/status";
-import { pricingRules } from "@/lib/core/pricing.js";
 import { Badge, Button } from "@/components/ui/core";
 
-/** The deposit to suggest: Settings first, then the pricing rules (70%, or the full amount for small jobs). */
-const depositPctFor = (total, settings) => {
-  if (settings.depositPercent) return settings.depositPercent;
-  const r = pricingRules(settings.pricingRules);
-  return Number(total) < r.fullUpfrontUnder ? null : r.depositPct;
-};
 export const metadata = { title: "Order" };
 export default async function OrderPage({ params }) {
   const staff = await requireStaff("orders:view");
   const { id } = await params;
-  const d = await db().collection("orders").doc(id).get();
-  const o = snap(d);
-  if (!o || !can(staff, "orders:view", o.division)) notFound();
-  const [ps, is, settings] = await Promise.all([
-    db().collection("payments").where("orderId", "==", id).get(),
-    db().collection("invoices").where("orderId", "==", id).get(),
-    getSettings(),
-  ]);
-  const invoices = is.docs
-    .map(snap)
-    .sort((a, b) => a.createdMs - b.createdMs)
-    .map((i) => ({
-      id: i.id,
-      number: i.number,
-      kind: i.kind,
-      total: i.total,
-      paid: i.paid || 0,
-      credited: i.credited || 0,
-      status: i.status,
-      dueDate: i.dueDate || "",
-    }));
-  const pays = ps.docs.map(snap).sort((a, b) => b.at - a.at);
-  const canWrite = can(staff, "orders:edit", o.division);
+  const page = await loadOrderPage(staff, id);
+  if (!page) notFound();
+  const { o, invoices, pays, canWrite } = page;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -93,14 +63,14 @@ export default async function OrderPage({ params }) {
               </ul>
             )}
           </div>
-          {moduleOn(settings, "finance") && can(staff, "invoices:view", o.division) && (
+          {page.showInvoices && (
             <InvoicePanel
               order={{ id, ref: o.ref, total: o.total }}
               invoices={invoices}
-              canCreate={can(staff, "invoices:create", o.division)}
-              canVoid={can(staff, "invoices:void", o.division)}
-              canPay={can(staff, "payments:record")}
-              defaults={{ depositPercent: depositPctFor(o.total, settings), vatRate: settings.vatRate }}
+              canCreate={page.canCreateInvoice}
+              canVoid={page.canVoid}
+              canPay={page.canPay}
+              defaults={page.defaults}
             />
           )}
           <div className="rounded-card bg-card p-5 shadow-sm">
@@ -120,7 +90,7 @@ export default async function OrderPage({ params }) {
         {canWrite && (
           <OrderActions
             order={{ id, division: o.division, status: o.status, dueDate: o.dueDate, delivery: o.delivery }}
-            canPay={can(staff, "payments:record")}
+            canPay={page.canPay}
           />
         )}
       </div>
