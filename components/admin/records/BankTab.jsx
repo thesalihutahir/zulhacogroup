@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ACCOUNTS, BANK_ACCOUNTS } from "@/lib/core/ledger.js";
+import { BANK_ACCOUNTS, bankPostAccounts } from "@/lib/core/ledger.js";
 import { parseCsv, detectColumns, statementLines } from "@/lib/core/records.js";
 import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
@@ -9,11 +9,7 @@ import { Field, TextInput, Select, FileDropzone } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 import { useRecords, kn, nn, Day } from "./parts";
 
-const POSTABLE = ["4000", "4010", "4020", "4030", "4040", "4050", "4060", "4900", "1100", "1150", "2000", "2400", "2500", "2600", "1000", "1010", "1050", "1020", "3000"];
-const ACCOUNT_OPTS = ACCOUNTS.filter((a) => !a.retired && (POSTABLE.includes(a.code) || a.type === "expense")).map((a) => ({
-  value: a.code,
-  label: `${a.code} ${a.name}`,
-}));
+const ACCOUNT_OPTS = bankPostAccounts();
 const COLS = [
   ["date", "Date"],
   ["description", "Description"],
@@ -213,7 +209,14 @@ export default function BankTab({ bank, divisions }) {
                 loading={busy}
                 disabled={!lines.length || !imp.bank}
                 onClick={async () => {
-                  if (await call("bank.import", { statement: { bank: imp.bank, account: bank.account, lines } }, "Imported.")) setImp(null);
+                  if (
+                    await call(
+                      "bank.import",
+                      { statement: { bank: imp.bank, account: bank.account, lines } },
+                      "Imported."
+                    )
+                  )
+                    setImp(null);
                 }}
               >
                 Import {lines.length} line(s)

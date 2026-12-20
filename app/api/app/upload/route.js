@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { bucket } from "@/lib/firebase-admin";
 import { safeName } from "@/lib/format";
+import { can } from "@/lib/rbac";
+import { RECORD_SCOPES } from "@/lib/core/capabilities.js";
 import { ALLOWED_EXT, MAX_FILE_BYTES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -10,15 +12,24 @@ const IMAGE_TYPES = /^image\/(png|jpeg|webp|avif)$/;
 const CONTENT_TYPES = ["services", "portfolio", "posts", "faqs"];
 
 /** The app's file upload, step 1: a one-off upload URL, then the app sends the bytes straight to Cloud Storage.
- *  Default: this person's staff folder (the same folder the website uses); attach with POST /api/admin/files.
+ *  Default: this person's staff folder (the same folder the website uses); attach with POST /api/admin/files, or to a
+ *  company record with POST /api/admin/records {action: "attach"}.
  *  { purpose: "content", type }: a public website picture under public/{type} (as the website's content editor),
  *  PNG, JPG, WebP or AVIF up to 10 MB; `url` in the answer is where the picture will be served.
  *  Body: { name, size, contentType, purpose?, type? }. */
 export async function POST(req) {
   const b = await readJson(req);
   if (b?.purpose === "content") return contentImage(b);
-  const g = await staffGuard("requests:edit");
+  const g = await staffGuard();
   if (g.error) return g.error;
+  // Job files (requests:edit) or documents kept with company records (receipts, agreements, statements).
+  if (
+    !can(g.staff, "requests:edit") &&
+    !Object.values(RECORD_SCOPES)
+      .flat()
+      .some((c) => can(g.staff, c))
+  )
+    return bad("You do not have permission for this action", 403);
   const name = String(b?.name || "").slice(0, 200),
     size = Number(b?.size),
     ext = name.split(".").pop().toLowerCase();
