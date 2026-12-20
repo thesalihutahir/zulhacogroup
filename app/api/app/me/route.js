@@ -1,9 +1,9 @@
 import { json, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
-import { navItemsFor } from "@/lib/nav";
+import { navItemsFor, hubOf, HUBS } from "@/lib/nav";
 import { lensesFor } from "@/lib/dash";
-import { isSystemAccount } from "@/lib/core/roles.js";
+import { isSystemAccount, roleLabel } from "@/lib/core/roles.js";
 import { photoOf } from "@/lib/core/avatar.js";
 import { REQUEST_STATUS, ORDER_STATUS } from "@/lib/constants";
 import { divisions } from "@/lib/content";
@@ -34,12 +34,18 @@ export async function GET() {
     title: s.title || "",
     photo: photoOf(s),
     mustEnroll: !!s.mustEnroll,
+    roles: s.protected
+      ? "Super Admin (protected)"
+      : [...new Set((s.assignments || []).map((a) => roleLabel(a.roleId, s.map)))].join(", ") || "Staff",
+    isProtected: !!s.protected,
+    employee: !isSystemAccount(s),
     can: Object.fromEntries(APP_CAPS.map((c) => [c, can(s, c)])),
     tasksOn: settings.modules?.tasks !== false,
     lenses: lensesFor(s),
     menu: navItemsFor(s, settings.modules, { can, system: isSystemAccount(s) }).map(
-      ({ href, label, icon, section }) => ({ href, label, icon, section })
+      (i) => ({ href: i.href, label: i.label, icon: i.icon, section: i.section, hub: hubOf(i) })
     ),
+    hubs: HUBS.map(({ id, label, icon }) => ({ id, label, icon })),
     divisions: [{ slug: "group", name: "Zulhaco Group" }, ...divisions.map((d) => ({ slug: d.slug, name: d.name }))],
     labels: { request: REQUEST_STATUS, order: ORDER_STATUS },
   });
