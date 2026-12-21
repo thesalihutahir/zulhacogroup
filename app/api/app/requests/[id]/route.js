@@ -1,5 +1,6 @@
 import { json, bad, staffGuard } from "@/lib/api";
-import { loadRequestPage } from "@/lib/request-page";
+import { loadJobPage } from "@/lib/job-page";
+import { orderForApp } from "@/lib/app-order";
 import { REQUEST_STATUS, ARTWORK_STATUS, QUOTE_STATUS } from "@/lib/constants";
 import { statusTone } from "@/lib/status";
 import { requestRow } from "@/lib/core/app-shape.js";
@@ -7,24 +8,32 @@ import { pricingRules } from "@/lib/core/pricing.js";
 
 export const dynamic = "force-dynamic";
 
-const msgKind = (m) => (m.visibility === "internal" ? "internal note" : m.from === "customer" ? "customer" : "sent to customer");
+const msgKind = (m) =>
+  m.visibility === "internal" ? "internal note" : m.from === "customer" ? "customer" : "sent to customer";
 
-/** One request for the app: everything the website's request page shows (lib/request-page.js), ready to draw. */
+/** One job for the app: everything the website's job page shows (lib/job-page.js), ready to draw. The request
+ *  fields stay where older app builds read them; `job` holds the steps, the Now card and the order. */
 export async function GET(_req, { params }) {
-  const g = await staffGuard("requests:view");
+  const g = await staffGuard(null); // the loader checks requests:view, or orders:view once the job has an order
   if (g.error) return g.error;
   const { id } = await params;
-  const p = await loadRequestPage(g.staff, id);
+  const p = await loadJobPage(g.staff, id);
   if (!p) return bad("Not found", 404);
-  const { r } = p;
+  const { r, order, orderPage: op, step, steps, can: may } = p;
+  const openInvoice = op?.invoices.find((i) => ["issued", "part_paid"].includes(i.status));
   const answers = Object.entries(r.answers || {})
     .filter(([, v]) => v !== null && v !== "" && v !== undefined && typeof v !== "object")
     .map(([k, v]) => ({ label: p.label(k), value: String(v) }));
   const details = [
     ...answers,
     ...(r.artworkStatus ? [{ label: "Artwork", value: ARTWORK_STATUS[r.artworkStatus] || r.artworkStatus }] : []),
-    ...(r.deadline ? [{ label: "Needed by", value: r.deadline }] : []),
-    ...(r.delivery ? [{ label: "Delivery", value: r.delivery }] : []),
+    ...(order?.dueDate || r.deadline ? [{ label: "Needed by", value: order?.dueDate || r.deadline }] : []),
+    {
+      label: "Delivery",
+      value: `${(order?.delivery?.method || r.delivery) === "collection" ? "Collection" : "Delivery"}${
+        order?.delivery?.address ? ` · ${order.delivery.address}` : ""
+      }`,
+    },
   ];
   return json({
     ...requestRow(r),
@@ -44,6 +53,11 @@ export async function GET(_req, { params }) {
       tone: statusTone("file", f.status),
       source: f.source,
       shared: f.visibility === "customer",
+      kind: f.kind || "file",
+      // How the job page describes it: a proof, from the client, or from staff (and shared with the client)
+      who: `${f.kind === "proof" ? "proof" : f.source === "customer" ? "from the client" : "from staff"}${
+        f.visibility === "customer" && f.source !== "customer" ? " · shared" : ""
+      }`,
     })),
     messages: p.messages.map((m) => ({
       at: m.at,
@@ -52,6 +66,7 @@ export async function GET(_req, { params }) {
       text: m.body || "",
       internal: m.visibility === "internal",
       kind: msgKind(m),
+      who: m.visibility === "internal" ? "team note" : m.from === "customer" ? "client" : "sent to client",
     })),
     history: [...(r.history || [])].reverse().map((h) => ({
       at: h.at,
@@ -61,6 +76,32 @@ export async function GET(_req, { params }) {
       note: h.note || "",
     })),
     canEdit: p.canWrite,
+    job: {
+      step: step.step,
+      index: step.index,
+      stopped: step.stopped,
+      held: step.held,
+      steps: steps.map((s) => s.label),
+      badge: step.stopped
+        ? { label: order ? "Cancelled" : REQUEST_STATUS[r.status] || r.status, tone: "danger" }
+        : step.held
+          ? { label: "On hold", tone: "warning" }
+          : { label: steps[step.index]?.label || "", tone: "info" },
+      team: `Sales: ${r.assignedName || "not assigned yet"}${
+        order ? ` · Production: ${order.productionAssigned ? order.assignedName : "after payment"}` : ""
+      }`,
+      owed: p.owed,
+      proofs: p.proofs.length,
+      can: may,
+      order: order
+        ? { id: order.id, status: order.status, debt: !!order.debt, closedHow: order.closedHow || null }
+        : null,
+      invoice: openInvoice ? { number: openInvoice.number, total: openInvoice.total } : null,
+      showQuotes: !!p.showQuotes && (step.step === "quote" || !order),
+      orderPage: op ? orderForApp(op) : null,
+      history: p.history.map((h) => ({ at: h.at, by: h.by || "", label: h.label || "", note: h.note || "" })),
+      startTab: step.step === "design" && p.messages.length ? "chat" : "details",
+    },
     staffList: p.staffList,
     statusOptions: Object.entries(REQUEST_STATUS).map(([value, label]) => ({ value, label })),
     quotesShown: p.showQuotes,
