@@ -20,8 +20,13 @@ const MONTHS = [
 ];
 const pad = (n) => String(n).padStart(2, "0");
 
-/** Generic month grid. items: [{id, date:"YYYY-MM-DD", label, href, tone, kind}] */
-export default function MonthCalendar({ items }) {
+const MARKETING_LEGEND = [
+  { label: "Posts", kind: "post" },
+  { label: "Campaigns", kind: "campaign" },
+];
+
+/** Generic month grid. items: [{id, date:"YYYY-MM-DD", label, href, tone, kind}]; legend: [{label, kind}] */
+export default function MonthCalendar({ items, legend = MARKETING_LEGEND }) {
   const now = new Date(),
     [y, setY] = useState(now.getFullYear()),
     [m, setM] = useState(now.getMonth()),
@@ -84,14 +89,12 @@ export default function MonthCalendar({ items }) {
         })}
       </div>
       <p className="mt-4 flex gap-4 text-xs text-muted">
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-primary" />
-          Posts
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-warning-solid" />
-          Campaigns
-        </span>
+        {legend.map((l) => (
+          <span key={l.label} className="flex items-center gap-1.5">
+            <span className={`h-2 w-2 rounded-full ${l.kind === "campaign" ? "bg-warning-solid" : "bg-primary"}`} />
+            {l.label}
+          </span>
+        ))}
       </p>
       <Drawer open={!!day} onClose={() => setDay(null)} title={day ? `${day} ${MONTHS[m]}` : ""}>
         <ul className="space-y-3">
