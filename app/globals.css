@@ -883,7 +883,8 @@
     font-weight: 400;
     text-align: left;
   }
-  .doc-table.stack td:first-child {
+  .doc-table.stack td:first-child,
+  .doc-table.stack tbody tr:nth-child(even) td:first-child {
     display: block;
     padding-bottom: 4px;
     font-weight: 600;
@@ -893,7 +894,8 @@
   .doc-table.stack td[colspan]::before {
     content: none;
   }
-  .doc-table.stack td:empty {
+  .doc-table.stack td:empty,
+  .doc-table.stack tbody tr:nth-child(even) td:empty {
     display: none;
   }
   .doc-table.stack tr.total {

@@ -147,3 +147,17 @@ test("deposit and balance invoices never over-bill an order", () => {
   assert.equal(balanceNet(250000, inv), 175000);
   assert.equal(balanceNet(100, [{ status: "issued", net: 500 }]), 0);
 });
+
+test("bankPostAccounts: income, owners, bank and expense accounts for unmatched bank lines, never retired ones", async () => {
+  const { bankPostAccounts, ACCOUNTS } = await import("../lib/core/ledger.js");
+  const opts = bankPostAccounts();
+  const codes = opts.map((o) => o.value);
+  assert.ok(codes.includes("4000"));
+  assert.ok(codes.includes("6160") || ACCOUNTS.some((a) => a.code === "6160" && a.retired));
+  for (const o of opts) {
+    const a = ACCOUNTS.find((x) => x.code === o.value);
+    assert.ok(a && !a.retired, `${o.value} should not be retired`);
+    assert.equal(o.label, `${a.code} ${a.name}`);
+  }
+  assert.ok(codes.includes("1010"), "money moved between the two banks");
+});

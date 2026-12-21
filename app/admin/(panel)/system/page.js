@@ -1,19 +1,14 @@
 import { requireStaff } from "@/lib/session";
-import { loadDashData } from "@/lib/dash";
-import { configStatus } from "@/lib/config-check";
+import { loadSystem } from "@/lib/system-page";
 import { SystemDash } from "@/components/dashboards/dashboards";
 import { Badge, Icon } from "@/components/ui/core";
-import { protectedUid } from "@/lib/roles-store";
-import { getStatus, preview } from "@/lib/testdata";
 import TestDataPanel from "@/components/admin/TestDataPanel";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "System health" };
 export default async function System() {
   const me = await requireStaff("system:view");
-  const [data, cfg] = [await loadDashData(me, "system"), configStatus()];
-  const owner = me.uid === protectedUid();
-  const [tdStatus, tdPreview] = owner ? await Promise.all([getStatus(), preview()]) : [null, null];
+  const { data, cfg, owner, tdStatus, tdPreview } = await loadSystem(me);
   return (
     <div className="space-y-6">
       <div>

@@ -1,14 +1,12 @@
-import { db, snap } from "@/lib/firebase-admin";
 import { requireStaff } from "@/lib/session";
-import { activityRow } from "@/lib/core/activity-text.js";
+import { loadActivity } from "@/lib/activity-page";
 import ActivityList from "@/components/admin/ActivityList";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Activity log" };
 export default async function Activity() {
-  await requireStaff("activity:view");
-  const s = await db().collection("activity").orderBy("at", "desc").limit(200).get();
-  const rows = s.docs.map(snap);
+  const staff = await requireStaff("activity:view");
+  const { rows } = await loadActivity(staff);
   return (
     <div className="space-y-5">
       <div>
@@ -17,7 +15,7 @@ export default async function Activity() {
           The latest 200 actions. Tap one for the details. Entries cannot be edited or deleted from the website.
         </p>
       </div>
-      <ActivityList rows={rows.map(activityRow)} />
+      <ActivityList rows={rows} />
     </div>
   );
 }

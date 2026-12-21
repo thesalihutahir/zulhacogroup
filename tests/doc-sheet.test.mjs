@@ -22,3 +22,29 @@ test("sheet data: type, stamp, title size, file name, footer", () => {
   assert.equal(g.to, null);
   assert.equal(typeOf("Credit note"), "credit");
 });
+
+test("documentData: rows as text, totals formatted, negatives with a minus", async () => {
+  const { documentData } = await import("../lib/core/doc-sheet.js");
+  const d = documentData(
+    {
+      division: "prints",
+      title: "Invoice",
+      rows: [["Flyers", 100, "₦50", "₦5,000"]],
+      totals: [
+        ["Subtotal", 5000],
+        ["Paid", -2000],
+        ["Amount due", 3000, true],
+      ],
+    },
+    { legal: "Co Ltd", rc: "RC 1", email: "a@b.c", phones: [] },
+    (n) => `₦${n}`
+  );
+  assert.deepEqual(d.rows, [["Flyers", "100", "₦50", "₦5,000"]]);
+  assert.deepEqual(d.totals, [
+    ["Subtotal", "₦5000", false],
+    ["Paid", "−₦2000", false],
+    ["Amount due", "₦3000", true],
+  ]);
+  assert.equal(d.sheet.world, "prints");
+  assert.deepEqual(d.columns, ["Description", "Qty", "Unit price", "Amount"]);
+});

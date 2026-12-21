@@ -61,7 +61,7 @@ export default function BudgetsView({ cards, month, months, canManage }) {
                   </p>
                 </div>
                 {canManage && (
-                  <Button size="sm" variant="soft" onClick={() => open(c)}>
+                  <Button size="sm" variant="soft" className="shrink-0" onClick={() => open(c)}>
                     Set budget
                   </Button>
                 )}

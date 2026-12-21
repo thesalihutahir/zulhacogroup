@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { post } from "@/lib/api-client";
 import { fmtDate } from "@/lib/format";
+import { broadcastTone } from "@/lib/core/marketing-view.js";
 import { Button, Badge, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea } from "@/components/ui/forms";
@@ -61,7 +62,7 @@ export default function BroadcastManager({ items, audience }) {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <Badge tone={b.status === "sent" ? "success" : b.status === "sending" ? "warning" : "neutral"} dot>
+                <Badge tone={broadcastTone(b.status)} dot>
                   {b.status}
                 </Badge>
                 {b.status === "draft" && (

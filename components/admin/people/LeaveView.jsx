@@ -120,7 +120,7 @@ export default function LeaveView({ mine, team, types, balances, canApprove, cal
           empty={<EmptyState icon="calendar" title="No requests from your team" />}
         />
       )}
-      {tab === "calendar" && <MonthCalendar items={calendar} />}
+      {tab === "calendar" && <MonthCalendar items={calendar} legend={[{ label: "Approved leave" }]} />}
       <Drawer
         open={!!f}
         onClose={() => setF(null)}

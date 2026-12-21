@@ -1,15 +1,12 @@
-import { db, snap } from "@/lib/firebase-admin";
+import { loadPrivacy } from "@/lib/aid-page";
 import { requireStaff } from "@/lib/session";
 import PrivacyView from "@/components/admin/PrivacyView";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Privacy and data" };
 export default async function Privacy() {
-  await requireStaff("customers:privacy");
-  const rows = (await db().collection("privacyRequests").limit(100).get()).docs
-    .map(snap)
-    .sort((a, b) => b.createdMs - a.createdMs)
-    .map((r) => ({ id: r.id, email: r.email, status: r.status, createdMs: r.createdMs }));
+  const staff = await requireStaff("customers:privacy");
+  const { requests: rows } = await loadPrivacy(staff);
   return (
     <div className="space-y-5">
       <div>

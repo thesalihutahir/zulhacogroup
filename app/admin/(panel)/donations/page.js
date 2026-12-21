@@ -1,4 +1,4 @@
-import { db, snap } from "@/lib/firebase-admin";
+import { loadDonations } from "@/lib/aid-page";
 import { requireStaff } from "@/lib/session";
 import { fmtDate, naira } from "@/lib/format";
 import { Badge, DataTable } from "@/components/ui/core";
@@ -7,10 +7,8 @@ import AidTabs from "@/components/admin/AidTabs";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Donations" };
 export default async function Donations() {
-  await requireStaff("donations:view");
-  const s = await db().collection("donations").orderBy("createdAt", "desc").limit(200).get();
-  const rows = s.docs.map(snap);
-  const total = rows.filter((r) => r.status === "success").reduce((a, r) => a + r.amount, 0);
+  const staff = await requireStaff("donations:view");
+  const { rows, total } = await loadDonations(staff);
   const columns = [
     { key: "createdAt", label: "Date", render: (r) => fmtDate(r.createdAt) },
     { key: "reference", label: "Reference" },

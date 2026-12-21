@@ -1,21 +1,10 @@
-import { visibleDivisions } from "@/lib/rbac";
-import { loadBalances } from "@/lib/ledger";
-import { divisions } from "@/lib/content";
-import { profitAndLoss, trialBalance, balanceSheet } from "@/lib/core/ledger.js";
-import { currentMonth } from "@/lib/core/metrics.js";
-import { lastMonths, monthLabel } from "@/lib/kpis";
-import { naira } from "@/lib/format";
+import { moneyText } from "@/lib/core/finance-view.js";
 import ReportFilters from "@/components/admin/finance/ReportFilters";
 import { Badge } from "@/components/ui/core";
 import { DocSheet, DocTotals } from "@/components/docs/DocumentLayout";
-import { siteUrl } from "@/lib/api";
 
 // Negative figures in brackets as well as red, so they still read as negative on a black-and-white print.
-const Money = ({ n }) => (
-  <span className={n < 0 ? "text-danger-fg print:text-inherit" : ""}>
-    {n < 0 ? `(${naira(-n / 100)})` : naira(n / 100)}
-  </span>
-);
+const Money = ({ n }) => <span className={n < 0 ? "text-danger-fg print:text-inherit" : ""}>{moneyText(n)}</span>;
 const Table = ({ head, rows, total, label }) => (
   <table className="doc-table">
     <thead>
@@ -47,27 +36,9 @@ const Table = ({ head, rows, total, label }) => (
   </table>
 );
 
-/** Profit and loss, trial balance and balance sheet (server component). `view` is "pl", "tb" or "bs". */
-export default async function Statements({ staff, q, view: asked }) {
-  const vis = visibleDivisions(staff, "finance:reports_view"),
-    canGroup = vis === null;
-  const months = lastMonths(18).map((m) => ({ value: m, label: monthLabel(m) })),
-    cur = currentMonth();
-  const valid = (m) => (/^\d{4}-\d{2}$/.test(m || "") ? m : null);
-  let from = valid(q?.from) || cur.slice(0, 4) + "-01",
-    to = valid(q?.to) || cur;
-  if (from > to) [from, to] = [to, from];
-  let division = q?.division || "";
-  if (!canGroup && !vis.includes(division)) division = vis[0] || "";
-  const view = asked === "bs" && !canGroup ? "pl" : asked;
-  const rows = await loadBalances(),
-    divs = divisions.filter((d) => canGroup || vis.includes(d.slug));
-  const opts = { from, to, division: division || null };
-  const pl = view === "pl" ? profitAndLoss(rows, opts) : null,
-    tb = view === "tb" ? trialBalance(rows, { upToMonth: to, division: division || null }) : null,
-    bs = view === "bs" && canGroup ? balanceSheet(rows, { upToMonth: to }) : null;
-  const title = view === "pl" ? "Profit and loss" : view === "tb" ? "Trial balance" : "Balance sheet",
-    scope = division ? divisions.find((d) => d.slug === division)?.name : "Group, all divisions";
+/** Profit and loss, trial balance and balance sheet, from loadStatement (lib/finance-page.js). */
+export default function Statements({ s }) {
+  const { view, from, to, division, months, divisions, canGroup, sheet, pl, tb, bs, byDivision } = s;
   return (
     <div className="space-y-5">
       <p className="text-muted print:hidden">
@@ -79,50 +50,10 @@ export default async function Statements({ staff, q, view: asked }) {
         to={to}
         division={division}
         months={months}
-        divisions={divs.map((d) => ({ slug: d.slug, name: d.name }))}
+        divisions={divisions}
         canGroup={canGroup}
       />
-      <DocSheet
-        division={division || "group"}
-        title={title}
-        type="statement"
-        subtitle={
-          view === "bs" || view === "tb"
-            ? `As at the end of ${monthLabel(to)}`
-            : `${monthLabel(from)} to ${monthLabel(to)}`
-        }
-        panel={[
-          ["Scope", scope],
-          ["Period", view === "pl" ? `${monthLabel(from)} to ${monthLabel(to)}` : `To ${monthLabel(to)}`],
-          ["Prepared", `${new Date(Date.now() + 3600000).toISOString().slice(0, 10)}, live from the ledger`],
-        ]}
-        to={{ label: "For", lines: ["Directors", "Accountant"] }}
-        boxes={
-          pl
-            ? [
-                ["Income", naira(pl.totalIncome / 100)],
-                [pl.profit >= 0 ? "Profit" : "Loss", naira(Math.abs(pl.profit) / 100)],
-              ]
-            : tb
-              ? [
-                  ["Total debits", naira(tb.debit / 100)],
-                  ["Total credits", naira(tb.credit / 100)],
-                ]
-              : bs
-                ? [
-                    ["Total assets", naira(bs.totalAssets / 100)],
-                    ["Total equity", naira(bs.totalEquity / 100)],
-                  ]
-                : []
-        }
-        side={{ label: "Prepared by", lines: ["Finance, from the system", "Reviewed by: ____________"] }}
-        qr={{
-          url: `${siteUrl()}/admin/finance?${new URLSearchParams({ view, from, to, ...(division ? { division } : {}) })}`,
-          caption: "Scan to open the live report (staff sign-in)",
-        }}
-        thanks={title}
-        terms="Prepared from postings in the system. Revenue is recognised when an invoice is issued, and expenses when they are marked paid. Your accountant should review it before it is used for statutory reporting."
-      >
+      <DocSheet {...sheet}>
         {pl && (
           <div className="space-y-5">
             <div>
@@ -132,7 +63,7 @@ export default async function Statements({ staff, q, view: asked }) {
               <Table head="Expenses" rows={pl.expenses} total={pl.totalExpenses} label="Total expenses" />
             </div>
             <DocTotals totals={[[pl.profit >= 0 ? "Profit" : "Loss", <Money key="p" n={pl.profit} />, true]]} />
-            {canGroup && !division && (
+            {byDivision?.length > 0 && (
               <div>
                 <h3>By division</h3>
                 <table className="doc-table stack">
@@ -145,23 +76,20 @@ export default async function Statements({ staff, q, view: asked }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {[...divisions.map((d) => d.slug), "group"].map((d) => {
-                      const x = profitAndLoss(rows, { from, to, division: d });
-                      return x.totalIncome || x.totalExpenses ? (
-                        <tr key={d}>
-                          <td>{divisions.find((y) => y.slug === d)?.name || "Head office (no division)"}</td>
-                          <td className="num" data-label="Income">
-                            <Money n={x.totalIncome} />
-                          </td>
-                          <td className="num" data-label="Expenses">
-                            <Money n={x.totalExpenses} />
-                          </td>
-                          <td className="num" data-label="Profit">
-                            <Money n={x.profit} />
-                          </td>
-                        </tr>
-                      ) : null;
-                    })}
+                    {byDivision.map((x) => (
+                      <tr key={x.slug}>
+                        <td>{x.name}</td>
+                        <td className="num" data-label="Income">
+                          <Money n={x.income} />
+                        </td>
+                        <td className="num" data-label="Expenses">
+                          <Money n={x.expenses} />
+                        </td>
+                        <td className="num" data-label="Profit">
+                          <Money n={x.profit} />
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

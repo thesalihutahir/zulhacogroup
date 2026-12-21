@@ -23,18 +23,17 @@ const blank = (division) => ({
   active: true,
 });
 
-export default function CampaignManager({ campaigns, divisions, siteUrl, canEdit }) {
+export default function CampaignManager({ campaigns, divisions, canEdit }) {
   const { busy, run } = useAct(),
     toast = useToast(),
     dialogs = useDialogs();
   const [f, setF] = useState(null);
   const set = (patch) => setF({ ...f, ...patch });
-  const link = (c) => `${siteUrl}/?c=${c.code}&utm_source=${slugify(c.channel)}&utm_campaign=${c.code}`;
+  const link = (c) => c.link;
   // A QR for printed flyers. Scans are counted under this campaign as "flyer" visits.
   const flyerQr = async (c) => {
     const { default: QRCode } = await import("qrcode");
-    const url = `${siteUrl}/?c=${c.code}&utm_source=flyer&utm_medium=print&utm_campaign=${c.code}`;
-    const svg = await QRCode.toString(url, {
+    const svg = await QRCode.toString(c.flyer, {
       type: "svg",
       margin: 2,
       errorCorrectionLevel: "M",
