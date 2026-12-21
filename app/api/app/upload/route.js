@@ -22,9 +22,13 @@ export async function POST(req) {
   if (b?.purpose === "content") return contentImage(b);
   const g = await staffGuard();
   if (g.error) return g.error;
-  // Job files (requests:edit) or documents kept with company records (receipts, agreements, statements).
+  // Job files (requests:edit), documents kept with company records (receipts, agreements, statements), or
+  // governance papers (certificates, signed minutes, register evidence; the directors keep the share registers).
   if (
     !can(g.staff, "requests:edit") &&
+    !can(g.staff, "governance:filings") &&
+    !can(g.staff, "governance:resolutions") &&
+    g.staff.director !== true &&
     !Object.values(RECORD_SCOPES)
       .flat()
       .some((c) => can(g.staff, c))

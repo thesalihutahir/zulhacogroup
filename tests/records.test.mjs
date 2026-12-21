@@ -132,7 +132,7 @@ test("reconciliation pairs equal amounts within three days, each entry once", ()
   assert.deepEqual(r.onlyBooks, ["j2", "j3"]);
 });
 
-import { REGISTERS, mayUseRegister, cleanEntry } from "../lib/core/registers.js";
+import { REGISTERS, RESERVED_KEYS, mayUseRegister, cleanEntry, contractRepair } from "../lib/core/registers.js";
 import { BUILTIN_ROLES, can as canRole, normalizeStaff } from "../lib/core/roles.js";
 
 test("share registers are for directors only; other registers follow their capability", () => {
@@ -159,6 +159,20 @@ test("register entries are checked against their definition", () => {
   assert.equal(cleanEntry("directors", { name: "X", position: "Chairman", appointedOn: "2024-09-26" }).ok, false);
   assert.equal(cleanEntry("nope", {}).ok, false);
   for (const r of Object.values(REGISTERS)) for (const c of r.columns) assert.ok(r.fields.some((f) => f.key === c));
+});
+
+test("no register field can overwrite an entry's register (kind) or bookkeeping", () => {
+  for (const [k, r] of Object.entries(REGISTERS))
+    for (const f of r.fields) assert.ok(!RESERVED_KEYS.includes(f.key), `${k}.${f.key}`);
+  const c = cleanEntry("contracts", { title: "Shop lease", type: "Shop or office lease", party: "Landlord" });
+  assert.equal(c.ok, true);
+  assert.equal({ kind: "contracts", ...c.data }.kind, "contracts");
+  assert.deepEqual(contractRepair({ kind: "Insurance policy", title: "Fire cover" }), {
+    kind: "contracts",
+    type: "Insurance policy",
+  });
+  assert.equal(contractRepair({ kind: "contracts", type: "Insurance policy" }), null);
+  assert.equal(contractRepair({ kind: "members" }), null);
 });
 
 test("the CEO records no company money alone; the accountant keeps every record", () => {
