@@ -14,11 +14,16 @@ async function handlePOST(req, { params }) {
   const { id } = await params;
   const r = await loadRequest(id);
   if (!r) return bad("Not found", 404);
-  const g = await staffGuard("requests:edit", r.division);
-  if (g.error) return g.error;
-  const staff = g.staff,
-    b = await readJson(req),
+  const b = await readJson(req),
     now = Date.now();
+  let g = await staffGuard("requests:edit", r.division);
+  // Production (Creative, Operations) may chat with the client and leave notes on jobs they work on.
+  if (g.error && (b?.action === "note" || b?.action === "message")) {
+    const g2 = await staffGuard("orders:edit", r.division);
+    if (!g2.error) g = g2;
+  }
+  if (g.error) return g.error;
+  const staff = g.staff;
   const ref = db().collection("requests").doc(id);
   const firstResponse = r.firstResponseAt
     ? {}

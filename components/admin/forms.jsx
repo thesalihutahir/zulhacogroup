@@ -16,7 +16,7 @@ import PriceCalculator from "./pricing/PriceCalculator";
 const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
 const card = "space-y-4 rounded-card bg-card p-5 shadow-sm";
 
-export function RequestActions({ id, status, assignedTo, staffList }) {
+export function RequestActions({ id, status, assignedTo, staffList, chat = true, title = "Handle this request" }) {
   const { busy, run } = useAct();
   const [a, setA] = useState(assignedTo || ""),
     [s, setS] = useState(status),
@@ -25,7 +25,7 @@ export function RequestActions({ id, status, assignedTo, staffList }) {
   const call = (b, m) => run(() => post(`/api/admin/requests/${id}`, b), m);
   return (
     <div className={card}>
-      <h3 className="!text-lg">Handle this request</h3>
+      <h3 className="!text-lg">{title}</h3>
       <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <Field label="Assigned to">
           {(p) => (
@@ -64,47 +64,52 @@ export function RequestActions({ id, status, assignedTo, staffList }) {
           Update
         </Button>
       </div>
-      <Field label="Message or note">
-        {(p) => (
-          <Textarea
-            {...p}
-            rows={3}
-            value={body}
-            placeholder="Write to the customer, or leave an internal note…"
-            onChange={(e) => setBody(e.target.value)}
-          />
-        )}
-      </Field>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button
-          size="sm"
-          icon="mail"
-          disabled={busy || !body.trim()}
-          onClick={async () => {
-            if (await call({ action: "message", body }, "Sent to the customer.")) setBody("");
-          }}
-        >
-          Send to customer
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy || !body.trim()}
-          onClick={async () => {
-            if (await call({ action: "note", body }, "Internal note saved.")) setBody("");
-          }}
-        >
-          Save as internal note
-        </Button>
-      </div>
+      {chat && (
+        <>
+          <Field label="Message or note">
+            {(p) => (
+              <Textarea
+                {...p}
+                rows={3}
+                value={body}
+                placeholder="Write to the customer, or leave an internal note…"
+                onChange={(e) => setBody(e.target.value)}
+              />
+            )}
+          </Field>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              size="sm"
+              icon="mail"
+              disabled={busy || !body.trim()}
+              onClick={async () => {
+                if (await call({ action: "message", body }, "Sent to the customer.")) setBody("");
+              }}
+            >
+              Send to customer
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || !body.trim()}
+              onClick={async () => {
+                if (await call({ action: "note", body }, "Internal note saved.")) setBody("");
+              }}
+            >
+              Save as internal note
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-export function StaffUpload({ requestId }) {
+/** Attach files to a job. mode "proof": shared with the client as a proof (then press Send proof). */
+export function StaffUpload({ requestId, mode = "file", onDone }) {
   const { busy, run } = useAct();
   const [vis, setVis] = useState("customer"),
-    [proof, setProof] = useState(false),
+    [proof, setProof] = useState(mode === "proof"),
     [pct, setPct] = useState(0);
   async function take(files) {
     for (const file of files)
@@ -114,12 +119,25 @@ export function StaffUpload({ requestId }) {
           requestId,
           path: r.path,
           name: file.name,
-          visibility: vis,
+          visibility: proof ? "customer" : vis,
           kind: proof ? "proof" : "file",
         });
       }, "File attached.");
     setPct(0);
+    onDone?.();
   }
+  if (mode === "proof")
+    return (
+      <div className="space-y-2">
+        <FileDropzone
+          onFiles={take}
+          disabled={busy}
+          label="Drop the proof or tap to choose"
+          hint="It is shared with the client as a proof"
+        />
+        {pct > 0 && <p className="text-sm text-muted">Uploading {pct}%</p>}
+      </div>
+    );
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
@@ -158,8 +176,8 @@ export function QuoteEditor({
   requestId,
   quotes,
   hasOrder,
-  tierLimit = 50000000,
   canCreate = true,
+  isDirector = false,
   priceList = [],
   pricingRules = {},
 }) {
@@ -206,8 +224,7 @@ export function QuoteEditor({
   return (
     <div className="space-y-4">
       {quotes.map((q) => {
-        const needs = q.total > tierLimit ? 2 : 1,
-          got = (q.approvals || []).length,
+        const got = (q.approvals || []).length,
           pending = ["draft", "pending_approval"].includes(q.status);
         return (
           <div key={q.id} className={card}>
@@ -215,15 +232,14 @@ export function QuoteEditor({
               <p className="text-lg">
                 Quote v{q.version} · {naira(q.total)}
               </p>
-              <Badge tone={statusTone("quote", q.status)}>{QUOTE_STATUS[q.status]}</Badge>
+              <Badge tone={statusTone("quote", q.status)}>
+                {q.status === "pending_approval" ? "Waiting for a director" : QUOTE_STATUS[q.status]}
+              </Badge>
             </div>
             <p className="text-sm text-muted">
               By {q.createdByName}
-              {pending
-                ? ` · approvals ${got} of ${needs}${got ? ` (${q.approvals.map((a) => a.name).join(", ")})` : ""}`
-                : q.approvedByName
-                  ? ` · approved by ${q.approvedByName}`
-                  : ""}
+              {got ? ` · approved by ${q.approvals.map((a) => a.name).join(", ")}` : ""}
+              {q.status === "sent" ? " · waiting for the client to accept" : ""}
             </p>
             {q.overrideNeed && q.overrideNeed !== "none" && (
               <p className="text-sm text-warning-fg">
@@ -233,35 +249,56 @@ export function QuoteEditor({
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              {pending && (
-                <>
-                  <Button size="sm" variant="soft" onClick={() => load(q)}>
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    icon="check"
-                    disabled={busy}
-                    onClick={() =>
-                      run(
-                        () => post("/api/admin/quotes", { action: "approve_send", quoteId: q.id }),
-                        needs === 1 ? "Quote approved and sent." : "Approval recorded."
-                      )
-                    }
-                  >
-                    {needs === 1 ? "Approve and send" : "Approve"}
-                  </Button>
-                </>
+              {pending && canCreate && (
+                <Button size="sm" variant="soft" onClick={() => load(q)}>
+                  Edit
+                </Button>
               )}
-              {q.status === "sent" && (
+              {q.status === "draft" && canCreate && (
+                <Button
+                  size="sm"
+                  icon="mail"
+                  disabled={busy}
+                  onClick={() =>
+                    run(
+                      () =>
+                        post("/api/admin/quotes", {
+                          action: "send",
+                          requestId,
+                          quoteId: q.id,
+                          items: q.items,
+                          notes: q.notes || "",
+                          overrideReason: q.overrideReason || "",
+                          validDays: q.validDays,
+                        }),
+                      "Quote sent to the client."
+                    )
+                  }
+                >
+                  Send to client
+                </Button>
+              )}
+              {q.status === "pending_approval" && isDirector && (
+                <Button
+                  size="sm"
+                  icon="check"
+                  disabled={busy}
+                  onClick={() =>
+                    run(() => post("/api/admin/quotes", { action: "approve_send", quoteId: q.id }), "Approved.")
+                  }
+                >
+                  Approve price and send
+                </Button>
+              )}
+              {q.status === "sent" && canCreate && (
                 <Button
                   size="sm"
                   variant="soft"
                   disabled={busy}
                   onClick={async () => {
                     const n = await dialogs.prompt({
-                      title: "Mark as accepted",
-                      label: "How did the customer accept?",
+                      title: "The client said yes",
+                      label: "How did the client accept? (The bill is sent to them at once.)",
                       placeholder: "Phone call, WhatsApp, in person…",
                       confirmLabel: "Mark accepted",
                     });
@@ -374,11 +411,11 @@ export function QuoteEditor({
                       ...l,
                       qty: String(l.qty),
                       unitPrice: String(l.unitPrice),
-                      ...(k === 0 ? { priceItemId: pickItem.id, options: pick.opts, urgent: pick.extra.urgent } : { kind: "design" }),
+                      ...(k === 0
+                        ? { priceItemId: pickItem.id, options: pick.opts, urgent: pick.extra.urgent }
+                        : { kind: "design" }),
                     }));
-                    setLines((p) =>
-                      p.length === 1 && !p[0].description && !num(p[0].unitPrice) ? ls : [...p, ...ls]
-                    );
+                    setLines((p) => (p.length === 1 && !p[0].description && !num(p[0].unitPrice) ? ls : [...p, ...ls]));
                     setPick(null);
                   }}
                 >
@@ -442,10 +479,7 @@ export function QuoteEditor({
             <Field label="Valid for (days)" className="w-32">
               {(p) => <TextInput {...p} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />}
             </Field>
-            <p className="text-xl">
-              Total {naira(total)}
-              {total > tierLimit && <span className="block text-sm text-muted">Needs two executive approvals</span>}
-            </p>
+            <p className="text-xl">Total {naira(total)}</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button
@@ -463,12 +497,12 @@ export function QuoteEditor({
               disabled={busy}
               onClick={async () => {
                 if (
-                  await run(() => post("/api/admin/quotes", { action: "submit", ...body() }), "Submitted for approval.")
+                  await run(() => post("/api/admin/quotes", { action: "send", ...body() }), "Quote sent to the client.")
                 )
                   reset();
               }}
             >
-              Submit for approval
+              Send to client
             </Button>
           </div>
         </div>

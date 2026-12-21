@@ -7,8 +7,13 @@ export async function POST(req) {
   const b = await readJson(req);
   const r = await loadRequest(String(b?.requestId || ""));
   if (!r) return bad("Request not found", 404);
-  const g = await staffGuard("requests:edit", r.division);
-  if (g.error) return g.error;
+  // Sales attach files to a request; production (Creative, Operations) attach proofs and finished work.
+  let g = await staffGuard("requests:edit", r.division);
+  if (g.error) {
+    const g2 = await staffGuard("orders:edit", r.division);
+    if (g2.error) return g.error;
+    g = g2;
+  }
   if (!String(b.path || "").startsWith(`staff/${g.staff.uid}/`)) return bad("Invalid file reference");
   const [exists] = await bucket().file(b.path).exists();
   if (!exists) return bad("File not found");
