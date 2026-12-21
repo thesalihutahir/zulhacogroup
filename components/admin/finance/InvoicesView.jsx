@@ -8,8 +8,8 @@ import { Tabs } from "@/components/ui/nav";
 import { SearchInput } from "@/components/ui/forms";
 
 const LABEL = { issued: "Unpaid", part_paid: "Part paid", paid: "Paid", void: "Void" };
-export default function InvoicesView({ rows }) {
-  const [tab, setTab] = useState("open"),
+export default function InvoicesView({ rows, start = "open" }) {
+  const [tab, setTab] = useState(start),
     [q, setQ] = useState("");
   const today = new Date().toISOString().slice(0, 10);
   const od = (r) => ["issued", "part_paid"].includes(r.status) && r.dueDate && r.dueDate < today;
@@ -22,7 +22,9 @@ export default function InvoicesView({ rows }) {
               ? ["issued", "part_paid"].includes(r.status)
               : tab === "overdue"
                 ? od(r)
-                : r.status === tab)) &&
+                : tab === "debtors"
+                  ? r.debt
+                  : r.status === tab)) &&
           (!q || `${r.number} ${r.ref} ${r.customer}`.toLowerCase().includes(q.toLowerCase()))
       ),
     [rows, tab, q]
@@ -30,6 +32,7 @@ export default function InvoicesView({ rows }) {
   const tabs = [
     { id: "open", label: "Open", badge: rows.filter((r) => ["issued", "part_paid"].includes(r.status)).length || null },
     { id: "overdue", label: "Overdue", badge: rows.filter(od).length || null },
+    { id: "debtors", label: "Owed after handover", badge: rows.filter((r) => r.debt).length || null },
     { id: "paid", label: "Paid" },
     { id: "all", label: "All" },
   ];

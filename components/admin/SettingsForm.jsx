@@ -185,16 +185,9 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
         </div>
       </Section>
       <Section title="Approvals and switches" locked={!allow.biz} note={BIZ}>
-        <Field label="One-approval limit for quotes (₦)" hint="Quotes above this need two executive approvals.">
-          {(p) => (
-            <TextInput
-              {...p}
-              inputMode="numeric"
-              value={s.quoteTier1Limit}
-              onChange={(e) => set("quoteTier1Limit", e.target.value)}
-            />
-          )}
-        </Field>
+        <p className="text-sm text-muted">
+          Quotes: anyone in Sales sends a quote of any amount. Only a price below the list waits for a director.
+        </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Spending either director may approve, up to (₦)" hint="Once directors are marked on Users.">
             {(p) => (

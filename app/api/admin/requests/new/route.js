@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assignSales } from "@/lib/jobs";
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, newSalt, trackUrl } from "@/lib/api";
 import { nextRef } from "@/lib/refs";
@@ -101,6 +102,8 @@ async function handlePOST(req) {
       .doc(b.leadId)
       .delete()
       .catch(() => {});
+  // Kept by whoever recorded it if they are in Sales; otherwise it goes to the least busy Sales person.
+  await assignSales({ id: doc.id, ref, division: b.division, contact: b.contact }, { prefer: staff.uid });
   await audit(
     staff,
     "request.created_by_staff",

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/core";
 import { Field, Textarea } from "@/components/ui/forms";
 import { useToast, useDialogs } from "@/components/ui/feedback";
 
-export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn = null }) {
+export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn = null, canConfirm = false }) {
   const router = useRouter(),
     toast = useToast(),
     dialogs = useDialogs();
@@ -79,17 +79,36 @@ export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn
           </Button>
         </div>
       )}
-      <Field label={proofWaiting ? "Message (describe changes here to request them)" : "Send us a message"}>
-        {(p) => <Textarea {...p} rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} />}
-      </Field>
-      <Button
-        size="sm"
-        variant="soft"
-        disabled={busy || !msg.trim()}
-        onClick={() => act("message", { message: msg }, "Message sent.")}
-      >
-        Send message
-      </Button>
+      {canConfirm && (
+        <Button
+          loading={busy}
+          icon="check"
+          onClick={async () =>
+            (await dialogs.confirm({
+              title: "Have you received your job?",
+              message: "Confirm only once it is in your hands. This closes the job.",
+              confirmLabel: "Yes, I have received it",
+            })) && act("confirm_received", {}, "Thank you. Your job is closed.")
+          }
+        >
+          I have received it
+        </Button>
+      )}
+      {!canConfirm && (
+        <>
+          <Field label={proofWaiting ? "Message (describe changes here to request them)" : "Send us a message"}>
+            {(p) => <Textarea {...p} rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} />}
+          </Field>
+          <Button
+            size="sm"
+            variant="soft"
+            disabled={busy || !msg.trim()}
+            onClick={() => act("message", { message: msg }, "Message sent.")}
+          >
+            Send message
+          </Button>
+        </>
+      )}
     </div>
   );
 }

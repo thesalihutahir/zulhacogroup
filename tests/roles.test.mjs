@@ -13,7 +13,7 @@ import {
   isSystemAccount,
   isMoneyRole,
 } from "../lib/core/roles.js";
-import { approvalRequirement, evaluateApproval } from "../lib/core/approvals.js";
+import { needsDirector, evaluateApproval } from "../lib/core/approvals.js";
 
 const P = PROTECTED_UID_DEFAULT;
 const staff = (uid, assignments, extra = {}) => ({ uid, active: true, assignments, ...extra });
@@ -144,27 +144,23 @@ test("custom roles: restricted caps only by super admin; others limited to own c
   assert.ok(canDefineRole(ceo, ["requests:view", "payroll:view_all"], "group").ok);
   assert.ok(!canDefineRole(cfo, ["requests:view"], "group").ok); // cfo lacks roles:manage
 });
-test("approval tiers: up to ₦50m one approver, above that two executives", () => {
-  assert.equal(approvalRequirement(50_000_000).levels, 1);
-  assert.equal(approvalRequirement(50_000_001).levels, 2);
-  const q = { total: 4_000_000, createdBy: "s1", approvals: [] };
-  assert.ok(evaluateApproval({ quote: q, division: "prints", actor: headPrints }).ok);
-  assert.ok(!evaluateApproval({ quote: q, division: "apparel", actor: headPrints }).ok);
-  assert.ok(!evaluateApproval({ quote: q, division: "prints", actor: salesApparel }).ok);
-  const big = { total: 80_000_000, createdBy: "s1", approvals: [] };
-  assert.ok(!evaluateApproval({ quote: big, division: "prints", actor: headPrints }).ok);
-  const first = evaluateApproval({ quote: big, division: "prints", actor: ceo });
-  assert.ok(first.ok && first.completes === false);
-  const afterFirst = { ...big, approvals: [{ uid: "ceo1" }] };
-  assert.ok(!evaluateApproval({ quote: afterFirst, division: "prints", actor: ceo }).ok); // same person twice
-  assert.ok(!evaluateApproval({ quote: afterFirst, division: "prints", actor: sup }).ok); // the technical Super Admin does not approve
-  const second = evaluateApproval({ quote: afterFirst, division: "prints", actor: cfo }); // the CFO completes it
-  assert.ok(second.ok && second.completes);
-});
-test("creator cannot be an approver above the limit unless allowed", () => {
-  const big = { total: 90_000_000, createdBy: "cfo1", approvals: [] };
-  assert.ok(!evaluateApproval({ quote: big, division: "aid", actor: cfo }).ok);
-  assert.ok(evaluateApproval({ quote: big, division: "aid", actor: cfo, settings: { allowSelfApproval: true } }).ok);
+test("quotes: no amount limit; only a director approves a price cut", () => {
+  const dirA = { uid: "d1", director: true }, dirB = { uid: "d2", director: true };
+  const plain = { overrideNeed: "none", approvals: [] };
+  assert.ok(!needsDirector(plain, 2)); // Sales send it straight away, any amount
+  const cut = { overrideNeed: "director", approvals: [] };
+  assert.ok(needsDirector(cut, 2));
+  assert.ok(!needsDirector(cut, 0)); // no director set up yet: nothing waits
+  assert.ok(!evaluateApproval({ quote: cut, actor: headPrints, activeDirectors: 2 }).ok);
+  const one = evaluateApproval({ quote: cut, actor: dirA, activeDirectors: 2 });
+  assert.ok(one.ok && one.completes);
+  const floor = { overrideNeed: "both", overrideReason: "Loyal client", approvals: [] };
+  const first = evaluateApproval({ quote: floor, actor: dirA, activeDirectors: 2 });
+  assert.ok(first.ok && !first.completes);
+  const after = { ...floor, approvals: [{ uid: "d1", director: true }] };
+  assert.ok(!evaluateApproval({ quote: after, actor: dirA, activeDirectors: 2 }).ok); // same person twice
+  assert.ok(evaluateApproval({ quote: after, actor: dirB, activeDirectors: 2 }).completes);
+  assert.ok(!evaluateApproval({ quote: { ...floor, overrideReason: "" }, actor: dirA, activeDirectors: 2 }).ok); // reason first
 });
 test("built-in roles only reference real capabilities", () => {
   for (const r of Object.values(BUILTIN_ROLES)) assert.ok(r.capabilities.length > 0, r.id);

@@ -12,6 +12,7 @@ import { MAX_FILES, MAX_FILE_BYTES, ALLOWED_EXT, DIVISION_CODES } from "@/lib/co
 import { esc } from "@/lib/format";
 import { audit } from "@/lib/audit";
 import { notifyCapability } from "@/lib/notify";
+import { assignSales } from "@/lib/jobs";
 
 export const maxDuration = 60;
 
@@ -167,12 +168,16 @@ export async function POST(req) {
       `<p>Hello ${esc(b.contact.name)},</p><p>Your reference number is <strong>${ref}</strong>. ${esc(hoursNote)}</p>${button(trackUrl({ ref, customerEmail: email, salt }), "See your request")}`
     ),
   });
-  await notifyCapability("requests:edit", b.division, {
-    title: `New request ${ref}`,
-    body: `${b.contact.name} · ${label}`,
-    href: `/admin/requests/${rq.id}`,
-    type: "request",
-  });
+  // The request goes straight to the Sales person with the fewest open requests; if the division has no Sales
+  // person yet, everyone who works its requests is told instead.
+  const owner = await assignSales({ id: rq.id, ref, division: b.division, contact: b.contact });
+  if (!owner)
+    await notifyCapability("requests:edit", b.division, {
+      title: `New request ${ref}`,
+      body: `${b.contact.name} · ${label}`,
+      href: `/admin/requests/${rq.id}`,
+      type: "request",
+    });
   await sendEmail({
     to: inbox,
     event: "request.staff",

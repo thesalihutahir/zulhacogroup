@@ -54,10 +54,10 @@ export default async function Verify({ params }) {
           <>
             {c.owed && (
               <p className="rounded-card bg-warning-bg p-4 text-sm text-warning-fg">
-                There is still {c.owed} to pay. Collect it before handing over.
+                There is still {c.owed} to pay. Collect it before handing over. If it is not paid, the job closes and the amount is recorded as owed.
               </p>
             )}
-            <CollectButton id={c.id} />
+            <CollectButton id={c.id} code={sig} />
           </>
         ))}
     </Shell>

@@ -15,7 +15,7 @@ export default async function Approvals() {
     <div className="space-y-5">
       <div>
         <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Approvals</h1>
-        <p className="text-muted">Quotes waiting for your approval, oldest first.</p>
+        <p className="text-muted">Quotes priced below the list, waiting for a director. Every other quote goes straight to the client.</p>
       </div>
       {rows.length ? (
         <ul className="space-y-2">

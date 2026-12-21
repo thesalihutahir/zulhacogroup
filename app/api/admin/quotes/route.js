@@ -2,12 +2,13 @@ import { z } from "zod";
 import { pushToCustomer } from "@/lib/push";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/api";
-import { evaluateApproval, roleOfApprover, overrideStatus, strictest } from "@/lib/core/approvals.js";
+import { evaluateApproval, roleOfApprover, overrideStatus, strictest, needsDirector } from "@/lib/core/approvals.js";
+import { billAccepted } from "@/lib/orders";
+import { notifyUser } from "@/lib/notify";
 import { price, pricingRules, overrideNeeded } from "@/lib/core/pricing.js";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
-import { notifyCapability } from "@/lib/notify";
 import { esc, naira } from "@/lib/format";
 
 const item = z.object({
@@ -59,6 +60,55 @@ async function checkLines(items, rules) {
 const activeDirectors = async () =>
   (await db().collection("staff").where("director", "==", true).get()).docs.filter((d) => d.data().active !== false)
     .length;
+const needsDirectorCheck = (q) => !!q.overrideNeed && q.overrideNeed !== "none";
+async function notifyDirectors(payload, excludeUid) {
+  const s = await db().collection("staff").where("director", "==", true).get();
+  await Promise.all(
+    s.docs.filter((d) => d.data().active !== false && d.id !== excludeUid).map((d) => notifyUser(d.id, payload))
+  );
+}
+
+/** Send a quote to the client: older sent versions are replaced, the request is marked Quoted, the client is told. */
+async function deliver(q, r, staff) {
+  const now = Date.now();
+  const old = await db().collection("quotes").where("requestId", "==", r.id).get();
+  const batch = db().batch();
+  old.docs.forEach((d) => {
+    if (d.id !== q.id && d.data().status === "sent") batch.update(d.ref, { status: "superseded" });
+  });
+  batch.update(db().collection("quotes").doc(q.id), {
+    status: "sent",
+    sentBy: staff.uid,
+    sentByName: staff.name || staff.email,
+    sentAt: FieldValue.serverTimestamp(),
+    validUntil: now + q.validDays * 86400000,
+  });
+  batch.update(db().collection("requests").doc(r.id), {
+    status: "quoted",
+    ...(r.firstResponseAt ? {} : { firstResponseAt: FieldValue.serverTimestamp(), firstResponseMs: now }),
+    history: FieldValue.arrayUnion({
+      at: now,
+      by: staff.name || staff.email,
+      to: "quoted",
+      note: `Quote v${q.version} sent (${naira(q.total)})`,
+    }),
+  });
+  await batch.commit();
+  await sendEmail({
+    to: r.customerEmail,
+    event: "quote.sent",
+    subject: `Your quote for ${r.ref}`,
+    html: wrap(
+      "Your quote is ready",
+      `<p>Total: <strong>${naira(q.total)}</strong>${q.notes ? `<br>${esc(q.notes)}` : ""}</p>${button(trackUrl(r), "Review and accept your quote")}`
+    ),
+  });
+  await pushToCustomer(r.customerEmail, {
+    title: "Your quote is ready",
+    body: `${r.ref}: ${naira(q.total)}. Tap to review it.`,
+    href: `/account/jobs/${encodeURIComponent(r.ref)}`,
+  });
+}
 const total = (items) => Math.round(items.reduce((s, i) => s + i.qty * i.unitPrice, 0) * 100) / 100;
 
 export async function POST(req) {
@@ -66,13 +116,17 @@ export async function POST(req) {
   if (!b) return bad("Invalid request");
   const now = Date.now();
 
-  if (b.action === "save" || b.action === "submit") {
+  // "send" (old app builds say "submit"): Sales send any quote straight to the client. Only a price below the list
+  // waits for a director (the money rules). "save" keeps a draft.
+  if (b.action === "save" || b.action === "submit" || b.action === "send") {
     const p = save.safeParse(b);
     if (!p.success) return bad("Check the quote lines");
     const r = await loadRequest(p.data.requestId);
     if (!r) return bad("Request not found", 404);
     const g = await staffGuard("quotes:create", r.division);
     if (g.error) return g.error;
+    if (b.action !== "save" && ["accepted", "converted"].includes(r.status))
+      return bad("The client has already accepted a quote for this job.");
     const settings = await getSettings();
     const rules = pricingRules(settings.pricingRules);
     const items = await checkLines(p.data.items, rules);
@@ -80,23 +134,22 @@ export async function POST(req) {
     const validDays = p.data.validDays || rules.quoteValidDays;
     const t = total(items);
     if (t < 0) return bad("Total cannot be negative");
-    const status = b.action === "submit" ? "pending_approval" : "draft";
+    const fields = {
+      items,
+      total: t,
+      overrideNeed,
+      overrideReason: (p.data.overrideReason || "").trim(),
+      notes: p.data.notes || "",
+      validDays,
+      status: "draft",
+    };
     let qref;
     if (p.data.quoteId) {
       qref = db().collection("quotes").doc(p.data.quoteId);
       const cur = await qref.get();
       if (!cur.exists || !["draft", "pending_approval"].includes(cur.data().status))
         return bad("Only drafts can be edited. Create a new version instead.");
-      await qref.update({
-        items,
-        total: t,
-        overrideNeed,
-        overrideReason: (p.data.overrideReason || "").trim(),
-        notes: p.data.notes || "",
-        validDays,
-        status,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      await qref.update({ ...fields, approvals: [], updatedAt: FieldValue.serverTimestamp() });
     } else {
       const prev = await db().collection("quotes").where("requestId", "==", r.id).get();
       qref = db().collection("quotes").doc();
@@ -106,34 +159,51 @@ export async function POST(req) {
         division: r.division,
         customerEmail: r.customerEmail,
         version: prev.size + 1,
-        items,
-        total: t,
-        overrideNeed,
-        overrideReason: (p.data.overrideReason || "").trim(),
-        notes: p.data.notes || "",
-        validDays,
-        status,
+        ...fields,
         createdBy: g.staff.uid,
         createdByName: g.staff.name || g.staff.email,
         createdAt: FieldValue.serverTimestamp(),
       });
     }
-    if (status === "pending_approval")
-      await notifyCapability(
-        "quotes:approve",
-        r.division,
+    if (b.action === "save") {
+      await audit(g.staff, "quote.save", { id: qref.id, ref: r.ref }, { total: t });
+      return json({ ok: true, id: qref.id });
+    }
+    const q = { id: qref.id, ...(await qref.get()).data() };
+    const dirs = needsDirectorCheck(q) ? await activeDirectors() : 0;
+    if (needsDirector(q, dirs)) {
+      const ov = overrideStatus({
+        need: q.overrideNeed,
+        approvals: [],
+        actor: null,
+        activeDirectors: dirs,
+        reason: q.overrideReason,
+      });
+      if (ov.blocked) return bad(ov.message);
+      await qref.update({ status: "pending_approval" });
+      await notifyDirectors(
         {
-          title: `Quote needs approval: ${r.ref}`,
-          body: `₦${Number(t).toLocaleString("en-NG")}`,
+          title: `Price cut needs a director: ${r.ref}`,
+          body: `₦${Number(t).toLocaleString("en-NG")} by ${g.staff.name || g.staff.email}`,
           href: "/admin/approvals",
           type: "approval",
         },
-        { excludeUid: g.staff.uid }
+        g.staff.uid
       );
-    await audit(g.staff, `quote.${b.action}`, { id: qref.id, ref: r.ref }, { total: t });
-    return json({ ok: true, id: qref.id });
+      await audit(g.staff, "quote.submit", { id: q.id, ref: r.ref }, { total: t });
+      return json({
+        ok: true,
+        id: q.id,
+        waiting: true,
+        message: `${ov.message || "A director must approve this price."} The quote goes to the client once approved.`,
+      });
+    }
+    await deliver(q, r, g.staff);
+    await audit(g.staff, "quote.send", { id: q.id, ref: r.ref }, { total: t });
+    return json({ ok: true, id: q.id, sent: true });
   }
 
+  // A director approves a price cut; once the rule is met the quote goes to the client.
   if (b.action === "approve_send") {
     const qd = await db()
       .collection("quotes")
@@ -145,74 +215,28 @@ export async function POST(req) {
     const r = await loadRequest(q.requestId);
     const g = await staffGuard(null);
     if (g.error) return g.error;
-    const settings = await getSettings();
-    const chk = evaluateApproval({ quote: q, division: r.division, actor: g.staff, settings, map: g.staff.map });
+    const dirs = await activeDirectors();
+    const chk = evaluateApproval({ quote: q, actor: g.staff, activeDirectors: dirs });
     if (!chk.ok) return bad(chk.reason, 403);
-    const ov = overrideStatus({
-      need: q.overrideNeed || "none",
-      approvals: q.approvals || [],
-      actor: g.staff,
-      activeDirectors: q.overrideNeed && q.overrideNeed !== "none" ? await activeDirectors() : 0,
-      reason: q.overrideReason,
-    });
-    if (ov.blocked) return bad(ov.message);
     const approval = {
       uid: g.staff.uid,
       name: g.staff.name || g.staff.email,
       roleId: roleOfApprover(g.staff),
-      director: g.staff.director === true,
+      director: true,
       at: now,
     };
-    if (!chk.completes || !ov.met) {
+    if (!chk.completes) {
       await qd.ref.update({ status: "pending_approval", approvals: FieldValue.arrayUnion(approval) });
       await audit(g.staff, "quote.approve_partial", { id: q.id, ref: r.ref }, { total: q.total });
-      return json({
-        ok: true,
-        waiting: true,
-        message: `Your approval is recorded. ${
-          ov.met ? "One more executive approval is needed before this quote is sent." : ov.message
-        }`,
-      });
+      return json({ ok: true, waiting: true, message: `Your approval is recorded. ${chk.reason}` });
     }
-    const old = await db().collection("quotes").where("requestId", "==", r.id).get();
-    const batch = db().batch();
-    old.docs.forEach((d) => {
-      if (d.id !== q.id && d.data().status === "sent") batch.update(d.ref, { status: "superseded" });
-    });
-    batch.update(qd.ref, {
-      status: "sent",
+    await qd.ref.update({
       approvals: FieldValue.arrayUnion(approval),
       approvedBy: g.staff.uid,
-      approvedByName: g.staff.name || g.staff.email,
+      approvedByName: approval.name,
       approvedAt: FieldValue.serverTimestamp(),
-      sentAt: FieldValue.serverTimestamp(),
-      validUntil: now + q.validDays * 86400000,
     });
-    batch.update(db().collection("requests").doc(r.id), {
-      status: "quoted",
-      ...(r.firstResponseAt ? {} : { firstResponseAt: FieldValue.serverTimestamp(), firstResponseMs: now }),
-      history: FieldValue.arrayUnion({
-        at: now,
-        by: g.staff.name || g.staff.email,
-        to: "quoted",
-        note: `Quote v${q.version} sent (${naira(q.total)})`,
-      }),
-    });
-    await batch.commit();
-    await sendEmail({
-      to: r.customerEmail,
-      event: "quote.sent",
-      subject: `Your quote for ${r.ref}`,
-      html: wrap(
-        "Your quote is ready",
-        `<p>Total: <strong>${naira(q.total)}</strong>${q.notes ? `<br>${esc(q.notes)}` : ""}</p>${button(trackUrl(r), "Review and respond to your quote")}`
-      ),
-    });
-    await pushToCustomer(r.customerEmail, {
-      title: "Your quote is ready",
-      body: `${r.ref}: ${naira(q.total)}. Tap to review it.`,
-      href: `/account/jobs/${encodeURIComponent(r.ref)}`,
-    });
+    await deliver(q, r, g.staff);
     await audit(g.staff, "quote.approve_send", { id: q.id, ref: r.ref }, { total: q.total });
     return json({ ok: true });
   }
@@ -225,7 +249,7 @@ export async function POST(req) {
     if (!qd.exists) return bad("Quote not found", 404);
     const q = snap(qd);
     const r = await loadRequest(q.requestId);
-    const g = await staffGuard("requests:edit", r.division);
+    const g = await staffGuard("quotes:create", r.division);
     if (g.error) return g.error;
     if (q.status !== "sent") return bad("Only a sent quote can be accepted.");
     await qd.ref.update({
@@ -246,8 +270,13 @@ export async function POST(req) {
           note: `Quote v${q.version} accepted on customer's behalf. ${String(b.note || "").slice(0, 200)}`,
         }),
       });
+    const { invoice } = await billAccepted({
+      quote: q,
+      request: { ...r, status: "accepted" },
+      by: g.staff.name || g.staff.email,
+    });
     await audit(g.staff, "quote.mark_accepted", { id: q.id, ref: r.ref });
-    return json({ ok: true });
+    return json({ ok: true, invoice: invoice?.number || null });
   }
   return bad("Unknown action");
 }

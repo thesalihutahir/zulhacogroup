@@ -1,14 +1,12 @@
 import { z } from "zod";
-import { pushToCustomer } from "@/lib/push";
-import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/api";
+import { db, snap } from "@/lib/firebase-admin";
+import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { ORDER_STATUS } from "@/lib/constants";
-import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
-import { wantsUpdates } from "@/lib/customers";
 import { recordPayment } from "@/lib/finance";
-import { esc, naira } from "@/lib/format";
 import { idempotent } from "@/lib/idempotency";
+import { sigOk } from "@/lib/verify";
+import { afterPayment, moveOrder, sendProof, markReady, closeJob } from "@/lib/jobs";
 
 const pay = z.object({
   amount: z.number().positive().max(1e10),
@@ -18,14 +16,16 @@ const pay = z.object({
   invoiceId: z.string().max(80).optional().nullable(),
 });
 
+/**
+ * One job's order. The usual path needs only these buttons: send_proof, ready, close (scan or typed code).
+ * Payments move the job by themselves. "status" stays for the rare cases (on hold, cancelled, going back a step).
+ */
 async function handlePOST(req, { params }) {
   const { id } = await params;
   const od = await db().collection("orders").doc(id).get();
   if (!od.exists) return bad("Not found", 404);
   const o = snap(od),
-    b = await readJson(req),
-    now = Date.now();
-  const r = await loadRequest(o.requestId);
+    b = await readJson(req);
 
   if (b?.action === "payment") {
     const g = await staffGuard("payments:record", o.division);
@@ -45,6 +45,7 @@ async function handlePOST(req, { params }) {
     } catch (e) {
       return bad(e.message);
     }
+    await afterPayment(id, g.staff.name || g.staff.email);
     await audit(g.staff, "payment.record", { id, ref: o.ref }, { amount: p.data.amount });
     return json({ ok: true });
   }
@@ -53,37 +54,53 @@ async function handlePOST(req, { params }) {
   if (g.error) return g.error;
   const who = g.staff.name || g.staff.email;
 
+  if (b?.action === "send_proof") {
+    try {
+      await sendProof(o, { by: who, note: String(b.note || "").slice(0, 500) });
+    } catch (e) {
+      return bad(e.message);
+    }
+    await audit(g.staff, "order.proof", { id, ref: o.ref });
+    return json({ ok: true });
+  }
+  if (b?.action === "start_production") {
+    if (!["confirmed", "awaiting_specs", "proof_sent", "proof_approved"].includes(o.status))
+      return bad("This job is not in Design.");
+    await moveOrder(o, "in_production", { by: who, note: String(b.note || "").slice(0, 500) });
+    await audit(g.staff, "order.status", { id, ref: o.ref }, { from: o.status, to: "in_production" });
+    return json({ ok: true });
+  }
+  if (b?.action === "ready") {
+    let inv;
+    try {
+      inv = await markReady(o, g.staff);
+    } catch (e) {
+      return bad(e.message);
+    }
+    await audit(g.staff, "order.ready", { id, ref: o.ref }, { balanceInvoice: inv?.number || null });
+    return json({ ok: true, invoice: inv?.number || null });
+  }
+  if (b?.action === "close") {
+    // Handed over: staff scan the client's code or type it (deliveries far away: the client confirms instead).
+    const code = String(b.code || "")
+      .replace(/.*·/, "")
+      .trim()
+      .toUpperCase();
+    if (!code) return bad("Enter the client's collection code.");
+    const how = b.how === "scan" ? "scan" : "code";
+    if (!sigOk("o", o.ref, code)) return bad("That code does not match this job. Check it and try again.");
+    let r;
+    try {
+      r = await closeJob(o, { by: who, how });
+    } catch (e) {
+      return bad(e.message);
+    }
+    await audit(g.staff, "order.close", { id, ref: o.ref }, { how, owed: r.owed });
+    return json({ ok: true, owed: r.owed });
+  }
   if (b?.action === "status") {
     if (!(b.status in ORDER_STATUS)) return bad("Invalid status");
-    await od.ref.update({
-      status: b.status,
-      history: FieldValue.arrayUnion({
-        at: now,
-        by: who,
-        from: o.status,
-        to: b.status,
-        note: String(b.note || "").slice(0, 500),
-        visible: b.notify !== false,
-      }),
-    });
-    if (b.notify !== false && r && (await wantsUpdates(o.customerEmail))) {
-      await sendEmail({
-        to: o.customerEmail,
-        event: "order.status",
-        subject: `Update on ${o.ref}: ${ORDER_STATUS[b.status]}`,
-        html: wrap(
-          ORDER_STATUS[b.status],
-          `${b.note ? `<p>${esc(b.note)}</p>` : ""}${button(trackUrl(r), "See your order")}`
-        ),
-      });
-    }
-    if (b.notify !== false)
-      await pushToCustomer(o.customerEmail, {
-        title: `${o.ref}: ${ORDER_STATUS[b.status]}`,
-        body: b.status === "ready" ? "Your job is ready. Open your account to see your collection code." : b.note || "",
-        href: `/account/jobs/${encodeURIComponent(o.ref)}`,
-        sound: b.status === "ready" ? "success" : "notify",
-      });
+    await moveOrder(o, b.status, { by: who, note: b.note, notify: b.notify !== false });
     await audit(g.staff, "order.status", { id, ref: o.ref }, { from: o.status, to: b.status });
     return json({ ok: true });
   }
@@ -94,7 +111,6 @@ async function handlePOST(req, { params }) {
         method: b.method === "collection" ? "collection" : "delivery",
         address: String(b.address || "").slice(0, 300),
       },
-      assignedTo: o.assignedTo,
     });
     await audit(g.staff, "order.details", { id, ref: o.ref });
     return json({ ok: true });

@@ -5,7 +5,8 @@ import { mayAct } from "@/lib/core/customer-access.js";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { esc, naira } from "@/lib/format";
-import { startOrder, firstInvoice, switchToFull } from "@/lib/orders";
+import { billAccepted, switchToFull } from "@/lib/orders";
+import { moveOrder, closeJob } from "@/lib/jobs";
 
 // Customer actions from the tracking page or account: message, accept/reject quote, approve proof / ask for changes.
 export async function POST(req) {
@@ -27,6 +28,10 @@ export async function POST(req) {
     if (!body) return bad("Write a message first.");
     await reqRef.collection("messages").add({ at: FieldValue.serverTimestamp(), from: "customer", authorName: r.contact.name, body, visibility: "customer" });
     await ping(`Customer message on ${r.ref}`, body);
+    // The production person on the job hears it too (proof changes are often sent as messages).
+    const os = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();
+    const prod = os.empty ? null : os.docs[0].data().assignedTo;
+    if (prod && prod !== r.assignedTo) await notifyUser(prod, { title: `Customer message on ${r.ref}`, body, href: `/admin/requests/${r.id}`, type: "request" });
     return json({ ok: true });
   }
   if (b.action === "accept_quote" || b.action === "reject_quote") {
@@ -42,28 +47,11 @@ export async function POST(req) {
       return json({ ok: true });
     }
     // Accepting places the order and raises the first bill at once, so the customer can pay straight away.
-    let inv = null;
-    try {
-      const order = await startOrder({ quote: { id: qd.id, ...q, status: "accepted" }, request: r, by: "customer" });
-      inv = await firstInvoice(order);
-    } catch (e) {
-      console.error("accept_quote: order or invoice not created", e?.message);
-    }
-    const payUrl = inv ? `/invoice/${encodeURIComponent(inv.number)}/pay?k=${trackKeyFor(r)}` : null;
+    const { invoice: inv, payUrl } = await billAccepted({ quote: { id: qd.id, ...q }, request: r, by: "customer" });
     await ping(
       `Quote accepted on ${r.ref}`,
       `${r.contact.name} accepted quote v${q.version}.${inv ? ` Order created and invoice ${inv.number} (${naira(inv.total)}) sent for payment.` : " Create the order and invoice."}`
     );
-    if (inv && !inv.existed && r.customerEmail)
-      await sendEmail({
-        to: r.customerEmail,
-        event: "invoice.issued",
-        subject: `Invoice ${inv.number} for ${r.ref}`,
-        html: wrap(
-          `Thank you. Your order is placed.`,
-          `<p>${inv.kind === "deposit" ? "Deposit due" : "Amount due"}: <strong>${naira(inv.total)}</strong>. We start work once it is paid.</p>${button(`${siteUrl()}${payUrl}`, "Pay now")}`
-        ),
-      });
     return json({ ok: true, payUrl, amount: inv?.total ?? null, kind: inv?.kind ?? null });
   }
   if (b.action === "pay_in_full") {
@@ -82,12 +70,33 @@ export async function POST(req) {
   if (b.action === "approve_proof" || b.action === "request_changes") {
     const os = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();
     if (os.empty) return bad("No order found.");
-    const o = os.docs[0];
-    if (o.data().status !== "proof_sent") return bad("There is no proof waiting for approval.");
+    const o = { id: os.docs[0].id, ...os.docs[0].data() };
+    if (o.status !== "proof_sent") return bad("There is no proof waiting for approval.");
     const ok = b.action === "approve_proof";
-    const note = ok ? "Proof approved by customer" : `Changes requested: ${String(b.message || "").slice(0, 1000)}`;
-    await o.ref.update({ status: ok ? "proof_approved" : "awaiting_specs", history: FieldValue.arrayUnion({ at: now, by: "customer", to: ok ? "proof_approved" : "awaiting_specs", note }) });
+    const changes = String(b.message || "").trim().slice(0, 1000);
+    if (!ok && !changes) return bad("Tell us what to change.");
+    // Changes go into the chat, so every round of changes stays in one conversation.
+    if (!ok)
+      await reqRef.collection("messages").add({ at: FieldValue.serverTimestamp(), from: "customer", authorName: r.contact.name, body: `Changes to the proof: ${changes}`, visibility: "customer" });
+    await moveOrder(o, ok ? "in_production" : "awaiting_specs", {
+      by: "customer",
+      note: ok ? "Proof approved. Production has started." : "Changes requested on the proof.",
+      notify: false,
+    });
+    const note = ok ? "Proof approved by the client. The job is now in production." : `Changes requested: ${changes}`;
+    if (o.assignedTo) await notifyUser(o.assignedTo, { title: `${ok ? "Proof approved" : "Changes requested"} on ${r.ref}`, body: note, href: `/admin/requests/${r.id}`, type: "request" });
     await ping(`${ok ? "Proof approved" : "Changes requested"} on ${r.ref}`, note);
+    return json({ ok: true });
+  }
+  if (b.action === "confirm_received") {
+    const os = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();
+    if (os.empty) return bad("No order found.");
+    const o = { id: os.docs[0].id, ...os.docs[0].data() };
+    try {
+      await closeJob(o, { by: "customer", how: "client" });
+    } catch (e) {
+      return bad(e.message);
+    }
     return json({ ok: true });
   }
   return bad("Unknown action");

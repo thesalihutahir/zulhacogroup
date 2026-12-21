@@ -2,14 +2,15 @@ import { db, snap } from "@/lib/firebase-admin";
 import { redirect } from "next/navigation";
 import { customerAuth, loadRequestByRef } from "@/lib/api";
 import { getSession } from "@/lib/session";
-import { REQUEST_STATUS, ORDER_STATUS, ORDER_FLOW } from "@/lib/constants";
+import { REQUEST_STATUS, ORDER_STATUS } from "@/lib/constants";
+import { jobStep, owedOn, JOB_STEPS, CLIENT_HINT } from "@/lib/core/job-flow.js";
+import { trackKeyFor } from "@/lib/api";
 import { statusTone } from "@/lib/status";
 import { fmtDate, naira, waLink } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 import TrackActions from "@/components/TrackActions";
-import OrderProgress from "@/components/site/OrderProgress";
 import FeedbackForm from "@/components/site/FeedbackForm";
-import { PageHeader, HeroCard, QuickActions, StatusPill, Figure, RowList, Row } from "@/components/ui/app";
+import { PageHeader, HeroCard, QuickActions, StatusPill, Figure, RowList, Row, StepTracker } from "@/components/ui/app";
 import { Button, Icon } from "@/components/ui/core";
 import { WorldMark } from "@/components/theme/WorldSync";
 import { qrSvg } from "@/lib/qr";
@@ -64,13 +65,22 @@ export default async function JobPage({ params }) {
     ...(order?.history || []).filter((h) => h.to && h.visible !== false),
   ].sort((a, b) => b.at - a.at);
   const label = (s) => ORDER_STATUS[s] || REQUEST_STATUS[s] || s;
-  const status = order ? ORDER_STATUS[order.status] : REQUEST_STATUS[r.status];
+  const at = jobStep(r, order);
+  const status = at.stopped
+    ? order
+      ? ORDER_STATUS.cancelled
+      : REQUEST_STATUS[r.status]
+    : at.held
+      ? ORDER_STATUS.on_hold
+      : JOB_STEPS[at.index].label;
+  const owed = order ? owedOn(order) : 0;
+  const openInv = (await db().collection("invoices").where("requestId", "==", r.id).get()).docs
+    .map(snap)
+    .find((i) => ["issued", "part_paid"].includes(i.status));
   const open = q && q.status === "sent" && (!q.validUntil || q.validUntil > Date.now());
   const proofWaiting = order?.status === "proof_sent";
   const signIn = null;
   const askFeedback = order?.status === "completed" && !fb.exists;
-  const flow = order ? ORDER_FLOW[r.division] || ORDER_FLOW.core : null;
-  const step = order ? flow.indexOf(order.status) : -1;
   const settings = await getSettings();
   const wa = waLink(settings.whatsapp, `Hello Zulhaco, I'm asking about ${r.ref}.`);
   const card = "rounded-card bg-card p-5 shadow-sm sm:p-6";
@@ -91,20 +101,13 @@ export default async function JobPage({ params }) {
             <p className="mt-2 text-sm text-on-band/80">
               {r.serviceTitle || "Your request"} · sent {fmtDate(r.createdMs)}
             </p>
-            {order && step >= 0 && (
+            {!at.stopped && (
               <div className="mt-5">
-                <div className="mb-1.5 flex justify-between text-sm text-on-band/80">
-                  <span>
-                    Step {step + 1} of {flow.length}
-                  </span>
-                  {order.dueDate && <span>Due {order.dueDate}</span>}
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-on-band/20">
-                  <div
-                    className="h-full rounded-full bg-on-band"
-                    style={{ width: `${((step + 1) / flow.length) * 100}%` }}
-                  />
-                </div>
+                <StepTracker steps={JOB_STEPS.map((x) => x.label)} current={at.index} onBand />
+                <p className="mt-3 text-sm text-on-band/80">
+                  {CLIENT_HINT[at.step]}
+                  {order?.dueDate && at.index < 5 ? ` Due ${order.dueDate}.` : ""}
+                </p>
               </div>
             )}
           </HeroCard>
@@ -125,7 +128,18 @@ export default async function JobPage({ params }) {
             ].filter(Boolean)}
           />
 
-          {order?.status === "ready" && (
+          {openInv && owed > 0 && at.step !== "quote" && (
+            <section className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+              <div>
+                <h2 className="!text-lg !font-semibold">To pay: {naira(owed)}</h2>
+                <p className="text-sm text-muted">Invoice {openInv.number}</p>
+              </div>
+              <Button href={`/invoice/${encodeURIComponent(openInv.number)}/pay?k=${trackKeyFor(r)}`} icon="card">
+                Pay now
+              </Button>
+            </section>
+          )}
+          {["ready", "delivered"].includes(order?.status) && (
             <section className={`${card} text-center`}>
               <h2 className="!text-lg !font-semibold">Your collection code</h2>
               <p className="mt-1 text-sm text-muted">
@@ -138,17 +152,22 @@ export default async function JobPage({ params }) {
               <p className="mt-3 font-mono text-sm tracking-wider">
                 {order.ref} · {sigFor("o", order.ref)}
               </p>
+              <p className="mt-4 text-sm text-muted">
+                Delivered to you instead? Confirm here once it is in your hands.
+              </p>
+              <div className="mt-3 flex justify-center">
+                <TrackActions refCode={r.ref} k={k} quoteId={null} proofWaiting={false} signIn={signIn} canConfirm />
+              </div>
             </section>
           )}
           {order && (
             <section className={card}>
-              <h2 className="mb-4 !text-lg !font-semibold">Order progress</h2>
-              <OrderProgress division={r.division} status={order.status} />
-              <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4">
+              <h2 className="mb-4 !text-lg !font-semibold">Money</h2>
+              <dl className="grid grid-cols-3 gap-3">
                 {[
                   ["Total", order.total],
                   ["Paid", order.paid],
-                  ["Balance", order.total - order.paid],
+                  ["Still to pay", owed],
                 ].map(([l, v]) => (
                   <div key={l}>
                     <dt className="text-sm text-muted">{l}</dt>
