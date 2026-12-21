@@ -5,15 +5,10 @@ import { getSettings } from "@/lib/settings";
 import { navItemsFor } from "@/lib/nav";
 import { isSystemAccount } from "@/lib/core/roles.js";
 import { homeBlocks, arranged } from "@/lib/core/home-blocks.js";
-import { naira } from "@/lib/format";
 import { db } from "@/lib/firebase-admin";
-import site from "@/lib/site.json";
+import { DIV, figureForApp, panelsForApp } from "@/lib/app-blocks";
 
 export const dynamic = "force-dynamic";
-const DIV = Object.fromEntries([
-  ...site.divisions.map((d) => [d.slug, d.name.replace("Zulhaco ", "")]),
-  ["group", "General"],
-]);
 const FIGURES_TITLE = {
   group: "Jobs and orders",
   division: "Jobs and orders",
@@ -42,11 +37,7 @@ export async function GET(req) {
   ]);
   const layout = (mine?.exists && mine.data().homeLayout) || {};
   const b = homeBlocks(current, data, DIV, staff.uid);
-  const figures = arranged(b.figures, layout[`figures_${current.replace(/:/g, "_")}`]).map((f) => ({
-    ...f,
-    text:
-      typeof f.value === "number" ? (f.format === "naira" ? naira(f.value) : f.value.toLocaleString("en-NG")) : f.value,
-  }));
+  const figures = arranged(b.figures, layout[`figures_${current.replace(/:/g, "_")}`]).map(figureForApp);
   const menu = arranged(
     navItemsFor(staff, settings.modules, { can, system: isSystemAccount(staff) })
       .filter((i) => i.href !== "/admin")
@@ -70,11 +61,7 @@ export async function GET(req) {
     attention: b.attention || null,
     figures,
     menu,
-    panels: b.panels.map((p) =>
-      p.body.kind === "list" && p.body.format === "naira"
-        ? { ...p, body: { ...p.body, rows: p.body.rows.map((r) => ({ ...r, text: naira(r.value) })) } }
-        : p
-    ),
+    panels: panelsForApp(b.panels),
     notes: data.notes,
   });
 }
