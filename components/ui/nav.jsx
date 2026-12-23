@@ -5,11 +5,14 @@ import { useIsoLayoutEffect } from "@/lib/hooks";
 
 /** Segmented tabs with a sliding pill. tabs: [{id,label,badge?}] */
 export function Tabs({ tabs, value, onChange, className = "" }) {
-  const wrap = useRef(null),
-    [ind, setInd] = useState({ left: 0, width: 0 });
+  const wrap = useRef(null);
+  // Keep the selected chip in view when the row scrolls sideways.
   useIsoLayoutEffect(() => {
-    const el = wrap.current?.querySelector(`[data-tab="${value}"]`);
-    if (el) setInd({ left: el.offsetLeft, width: el.offsetWidth });
+    const box = wrap.current,
+      el = box?.querySelector(`[data-tab="${value}"]`);
+    if (!el || box.scrollWidth <= box.clientWidth) return;
+    if (el.offsetLeft < box.scrollLeft || el.offsetLeft + el.offsetWidth > box.scrollLeft + box.clientWidth)
+      box.scrollLeft = el.offsetLeft - 16;
   }, [value, tabs]);
   const key = (e) => {
     const i = tabs.findIndex((t) => t.id === value);
@@ -21,7 +24,7 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
       ref={wrap}
       role="tablist"
       onKeyDown={key}
-      className={`no-scrollbar relative flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 shadow-sm ${className}`}
+      className={`no-scrollbar relative flex w-fit max-w-full gap-2 overflow-x-auto ${className}`}
     >
       {tabs.map((t) => (
         <button
@@ -32,23 +35,18 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
           aria-selected={value === t.id}
           tabIndex={value === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
-          className={`relative z-[1] min-h-[40px] whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-200 ${value === t.id ? "text-on-band" : "text-muted hover:text-fg"}`}
+          className={`relative min-h-[40px] shrink-0 whitespace-nowrap rounded-full px-4 text-base font-medium transition-colors duration-200 ${value === t.id ? "chip-on" : "bg-card text-fg hover:bg-tint"}`}
         >
           {t.label}
           {t.badge ? (
             <span
-              className={`ml-1.5 rounded-full px-1.5 text-xs tabular-nums ${value === t.id ? "bg-on-band/20" : "bg-tint"}`}
+              className={`ml-1.5 inline-grid h-5 min-w-[20px] place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums ${value === t.id ? "chip-count" : "bg-panel"}`}
             >
               {t.badge}
             </span>
           ) : null}
         </button>
       ))}
-      <span
-        aria-hidden="true"
-        className="absolute bottom-1 top-1 rounded-full bg-band transition-[left,width] duration-200 ease-out"
-        style={{ left: ind.left, width: ind.width }}
-      />
     </div>
   );
 }

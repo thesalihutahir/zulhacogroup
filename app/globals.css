@@ -1053,3 +1053,45 @@
     break-before: page;
   }
 }
+
+/* 23 Dec 2026 design: the selected chip (tabs, segmented links, filter chips) is navy in light mode and
+   near-white in dark mode; its count bubble is a tint of the chip's own text colour. */
+.chip-on {
+  background: rgb(var(--c-band));
+  color: rgb(var(--c-on-band));
+}
+:root[data-theme="dark"] .chip-on {
+  background: rgb(var(--c-fg));
+  color: rgb(var(--c-page));
+}
+.chip-count {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* 23 Dec 2026 design: navigation lives on a navy (or the division's deep colour) pill. The current place is a
+   light pill holding its icon and name; the rest are icons in a soft on-colour. Dark mode uses the card colour. */
+.nav-surface {
+  background: rgb(var(--c-band));
+  color: rgb(var(--c-on-band));
+  box-shadow: 0 10px 30px rgb(var(--c-deep) / 0.35);
+}
+:root[data-theme="dark"] .nav-surface {
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / 0.5),
+    inset 0 0 0 1px rgb(var(--c-line));
+}
+.nav-idle {
+  color: rgb(var(--c-on-band) / 0.68);
+}
+.nav-idle:hover {
+  color: rgb(var(--c-on-band));
+  background: rgb(var(--c-on-band) / 0.08);
+}
+.nav-on {
+  background: rgb(var(--c-on-band));
+  color: rgb(var(--c-band));
+}
+:root[data-theme="dark"] .nav-on {
+  background: rgb(var(--c-fg));
+  color: rgb(var(--c-page));
+}

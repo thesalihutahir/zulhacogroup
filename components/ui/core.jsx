@@ -21,14 +21,14 @@ export const Icon = ({ name, size = 24, className = "", label }) => (
 
 const VARIANTS = {
   primary: "bg-primary text-on-primary border-primary hover:bg-primary-hover hover:border-primary-hover",
-  outline: "bg-card text-fg border-line hover:border-fg/40",
+  outline: "bg-transparent text-fg border-line hover:border-fg/40",
   soft: "bg-tint text-fg border-transparent hover:bg-line",
   ghost: "bg-transparent text-fg border-transparent hover:bg-panel",
   danger: "bg-danger-solid text-danger-on border-danger-solid hover:opacity-90",
 };
-const SIZES = { sm: "min-h-[38px] px-4 text-sm", md: "min-h-[48px] px-6", lg: "min-h-[56px] px-8 text-lg" };
+const SIZES = { sm: "min-h-[38px] px-4 text-sm", md: "min-h-[50px] px-6", lg: "min-h-[56px] px-8 text-lg" };
 export function buttonClass({ variant = "primary", size = "md", block = false, className = "" } = {}) {
-  return `inline-flex select-none items-center justify-center gap-2 rounded-full border-2 font-medium no-underline transition-[background-color,border-color,color,transform] duration-200 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${block ? "w-full" : ""} ${className}`;
+  return `inline-flex select-none items-center justify-center gap-2 rounded-full border-2 font-semibold no-underline transition-[background-color,border-color,color,transform] duration-200 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${block ? "w-full" : ""} ${className}`;
 }
 /** Button or link (when href is given). */
 export function Button({ href, variant, size, block, className, children, icon, loading, ...rest }) {
@@ -76,14 +76,29 @@ const TONES = {
   info: "bg-info-bg text-info-fg",
   primary: "bg-primary text-on-primary",
 };
-export const Badge = ({ tone = "neutral", children, dot = false, className = "" }) => (
-  <span
-    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs ${TONES[tone]} ${className}`}
-  >
-    {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
-    {children}
-  </span>
-);
+/** Text colour of a status shown as a dot and a coloured word (23 Dec 2026 design: no fill). */
+const DOT_TONES = {
+  success: "text-success-fg",
+  warning: "text-warning-fg",
+  danger: "text-danger-fg",
+  info: "text-primary dark:text-info-fg",
+};
+export const Badge = ({ tone = "neutral", children, dot = false, className = "" }) =>
+  dot && DOT_TONES[tone] ? (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${DOT_TONES[tone]} ${className}`}
+    >
+      <span className="h-[7px] w-[7px] rounded-full bg-current" />
+      {children}
+    </span>
+  ) : (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${TONES[tone]} ${className}`}
+    >
+      {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+      {children}
+    </span>
+  );
 /** Count bubble for notifications (solid error colour, white count). */
 export const CountBadge = ({ n }) =>
   n > 0 ? (

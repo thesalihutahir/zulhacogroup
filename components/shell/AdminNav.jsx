@@ -10,6 +10,7 @@ import ThemeToggle from "@/components/theme/ThemeToggle";
 import NotificationBell, { useInbox } from "@/components/shell/NotificationBell";
 import CommandPalette from "@/components/shell/CommandPalette";
 import { HUBS } from "@/lib/nav";
+import PillNav from "@/components/shell/PillNav";
 
 const on = (p, h, exact) => (h === "/admin" || exact ? p === h : p === h || p.startsWith(h + "/"));
 async function leave() {
@@ -36,22 +37,15 @@ async function leave() {
   window.location.assign("/admin/login");
 }
 
-function UserMenu({ me, align = "end", onAppearance, tab = false, active = false }) {
+function UserMenu({ me, align = "end", onAppearance, tab = false, active = false, tabClass = "" }) {
   return (
     <DropdownMenu
       align={align}
       trigger={({ toggle }) =>
         tab ? (
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label="Account menu"
-            className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${active ? "text-fg" : "text-muted"}`}
-          >
-            <span className="grid h-8 w-12 place-items-center">
-              <Avatar name={me.name} src={me.photo} size={28} />
-            </span>
-            Profile
+          <button type="button" onClick={toggle} aria-label="Account menu" className={tabClass}>
+            <Avatar name={me.name} src={me.photo} size={active ? 24 : 26} />
+            {active ? <span className="truncate">Profile</span> : <span className="sr-only">Profile</span>}
           </button>
         ) : (
           <button
@@ -79,14 +73,11 @@ function UserMenu({ me, align = "end", onAppearance, tab = false, active = false
   );
 }
 
-const RoundButton = ({ icon, label, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-label={label}
-    title={label}
-    className="grid h-11 w-11 place-items-center rounded-full text-fg transition-colors hover:bg-tint"
-  >
+const FILLED =
+  "grid h-11 w-11 place-items-center rounded-full bg-card text-fg shadow-sm transition-transform active:scale-95";
+const ON_RAIL = "nav-idle grid h-11 w-11 place-items-center rounded-full transition-colors";
+const RoundButton = ({ icon, label, onClick, className = FILLED }) => (
+  <button type="button" onClick={onClick} aria-label={label} title={label} className={className}>
     <Icon name={icon} size={21} />
   </button>
 );
@@ -102,7 +93,7 @@ function HubChips({ items, path }) {
             <Link
               href={i.href}
               aria-current={on(path, i.href, i.exact) ? "page" : undefined}
-              className={`flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium no-underline shadow-sm transition-colors ${on(path, i.href, i.exact) ? "bg-band text-on-band" : "bg-card text-fg"}`}
+              className={`flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-base font-medium no-underline transition-colors ${on(path, i.href, i.exact) ? "chip-on" : "bg-card text-fg"}`}
             >
               {i.label}
             </Link>
@@ -114,7 +105,7 @@ function HubChips({ items, path }) {
 }
 
 /** Admin navigation (approved redesign): hubs instead of one long list.
- *  Phone: top bar, bottom tabs (Home, Requests, + New, Orders, Profile). Every page is on the Home menu and in search.
+ *  Phone: logo with round search and bell buttons on top, the floating pill nav bar below (Home, Requests, New, Orders, Profile). Every page is on the Home menu and in search.
  *  Tablet: floating icon rail of hubs + page chips. Desktop: floating rail + a side panel listing the hub's pages. */
 export default function AdminNav({ items, me, canCreate = false, children }) {
   const path = usePathname() || "/admin";
@@ -141,10 +132,10 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
 
   return (
     <div
-      className={`min-h-screen bg-canvas [--tabbar:76px] sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pl-0 ${panel ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
+      className={`min-h-screen bg-canvas [--tabbar:96px] sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pl-0 ${panel ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
     >
       {/* Phone top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-1 bg-canvas/90 px-3 backdrop-blur safe-t print:hidden sm:hidden">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-2.5 bg-canvas/90 px-4 backdrop-blur safe-t print:hidden sm:hidden">
         <Link href="/admin" aria-label="Zulhaco admin home" className="grid h-11 w-11 place-items-center text-fg">
           <span
             aria-hidden="true"
@@ -155,20 +146,22 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
             }}
           />
         </Link>
-        <p className="min-w-0 flex-1 truncate text-base font-medium text-muted">{hub?.label || "Admin"}</p>
+        <p className="min-w-0 flex-1 truncate text-base font-medium text-muted">
+          {hub && hub.id !== "today" ? hub.label : ""}
+        </p>
         <RoundButton icon="search" label="Search" onClick={openSearch} />
-        <NotificationBell inbox={inbox} />
+        <NotificationBell inbox={inbox} className={FILLED} />
       </header>
 
       {/* Floating rail: hubs (tablet and desktop) */}
       <nav
         aria-label="Admin hubs"
-        className="no-scrollbar fixed bottom-3 left-3 top-3 z-30 hidden w-[76px] flex-col items-center gap-1 overflow-y-auto rounded-[28px] bg-card py-4 shadow-md print:hidden sm:flex lg:w-[84px]"
+        className="nav-surface no-scrollbar fixed bottom-3 left-3 top-3 z-30 hidden w-[76px] flex-col items-center gap-1 overflow-y-auto rounded-[38px] py-4 print:hidden sm:flex lg:w-[84px]"
       >
         <Link
           href="/admin"
           aria-label="Zulhaco admin home"
-          className="mb-3 grid place-items-center text-fg no-underline"
+          className="mb-3 grid place-items-center text-current no-underline"
         >
           <span
             aria-hidden="true"
@@ -184,15 +177,15 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
             key={h.id}
             href={h.href}
             aria-current={hubActive(h) ? "page" : undefined}
-            className={`flex w-[64px] flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium no-underline transition-colors ${hubActive(h) ? "bg-band text-on-band" : "text-muted hover:bg-tint hover:text-fg"}`}
+            className={`flex w-[64px] flex-col items-center gap-1 rounded-[22px] py-2.5 text-[11px] font-medium no-underline transition-colors ${hubActive(h) ? "nav-on font-semibold" : "nav-idle"}`}
           >
             <Icon name={h.icon} size={22} />
             {h.label}
           </Link>
         ))}
         <div className="mt-auto flex flex-col items-center gap-1 pt-3">
-          <RoundButton icon="search" label="Search (Ctrl K)" onClick={openSearch} />
-          <NotificationBell inbox={inbox} />
+          <RoundButton icon="search" label="Search (Ctrl K)" onClick={openSearch} className={ON_RAIL} />
+          <NotificationBell inbox={inbox} className={ON_RAIL} />
           <UserMenu me={me} align="start" />
         </div>
       </nav>
@@ -201,16 +194,16 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
       {panel && (
         <aside
           aria-label={`${hub?.label || "Section"} pages`}
-          className="fixed bottom-3 left-[108px] top-3 z-20 hidden w-[220px] flex-col overflow-y-auto rounded-[24px] bg-card p-3 shadow-sm print:hidden lg:flex"
+          className="fixed bottom-3 left-[108px] top-3 z-20 hidden w-[220px] flex-col overflow-y-auto rounded-[28px] bg-card p-3 shadow-sm print:hidden lg:flex"
         >
-          <p className="px-3 pb-2 pt-1 text-[17px] font-semibold">{hub?.label}</p>
+          <p className="px-3 pb-3 pt-2 text-[22px] font-bold tracking-[-0.03em]">{hub?.label}</p>
           <ul className="grid gap-0.5">
             {hubItems.map((i) => (
               <li key={i.href}>
                 <Link
                   href={i.href}
                   aria-current={on(path, i.href, i.exact) ? "page" : undefined}
-                  className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-base no-underline transition-colors ${on(path, i.href, i.exact) ? "bg-tint font-medium text-link" : "text-fg hover:bg-tint"}`}
+                  className={`flex min-h-[44px] items-center gap-3 rounded-full px-3.5 text-base no-underline transition-colors ${on(path, i.href, i.exact) ? "chip-on font-medium" : "text-fg hover:bg-tint"}`}
                 >
                   <Icon name={i.icon} size={18} />
                   {i.label}
@@ -225,53 +218,34 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
         </aside>
       )}
 
-      {/* Phone bottom tabs */}
-      <nav
-        aria-label="Admin"
-        className="fixed inset-x-0 bottom-0 z-40 bg-card/95 shadow-[0_-1px_0_rgb(var(--c-line)/0.7)] backdrop-blur safe-b print:hidden sm:hidden"
-      >
-        <ul
-          className="grid items-end px-1 pt-1"
-          style={{ gridTemplateColumns: `repeat(${phoneTabs.length + 1}, minmax(0, 1fr))` }}
-        >
-          {phoneTabs.map((i) => (
-            <li key={i.href}>
-              {i.main ? (
-                <Link
-                  href={i.href}
-                  className="flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-semibold text-fg no-underline"
-                >
-                  <span className="-mt-5 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-md ring-4 ring-card transition-transform active:scale-95">
-                    <Icon name="plus" size={26} />
-                  </span>
-                  {i.label}
-                </Link>
-              ) : (
-                <Link
-                  href={i.href}
-                  aria-current={on(path, i.href, i.exact) ? "page" : undefined}
-                  className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline ${on(path, i.href, i.exact) ? "text-fg" : "text-muted"}`}
-                >
-                  <span
-                    className={`grid h-8 w-12 place-items-center rounded-full ${on(path, i.href, i.exact) ? "bg-tint text-link" : ""}`}
-                  >
-                    <Icon name={i.icon} size={22} />
-                  </span>
-                  {i.label === "Dashboard" ? "Home" : i.label}
-                </Link>
-              )}
-            </li>
-          ))}
-          <li>
-            <UserMenu
-              me={me}
-              tab
-              active={path.startsWith("/admin/me") || path.startsWith("/admin/security")}
-              onAppearance={() => setMenu(true)}
-            />
-          </li>
-        </ul>
-      </nav>
+      {/* Phone: the floating pill nav bar */}
+      <PillNav
+        label="Admin"
+        items={[
+          ...phoneTabs.map((i) => ({
+            href: i.href,
+            label: i.label === "Dashboard" ? "Home" : i.label,
+            icon: i.main ? "plus" : i.icon,
+            main: i.main,
+            active: !i.main && on(path, i.href, i.exact) && path !== "/admin/requests/new",
+          })),
+          {
+            key: "profile",
+            label: "Profile",
+            icon: "user",
+            active: path.startsWith("/admin/me") || path.startsWith("/admin/security"),
+            render: (cls) => (
+              <UserMenu
+                me={me}
+                tab
+                tabClass={cls}
+                active={path.startsWith("/admin/me") || path.startsWith("/admin/security")}
+                onAppearance={() => setMenu(true)}
+              />
+            ),
+          },
+        ]}
+      />
 
       <CommandPalette items={items} open={search} onOpenChange={setSearch} />
       <Modal open={menu} onClose={() => setMenu(false)} title="Appearance" size="sm">
@@ -280,7 +254,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
           <ThemeToggle compact />
         </div>
       </Modal>
-      <main className="px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:pt-7 print:p-0">
+      <main className="px-4 pb-[calc(112px+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:pt-7 print:p-0">
         <div className="mx-auto w-full min-w-0 max-w-[1200px] [overflow-x:clip]">
           {!path.startsWith("/admin/hub/") && <HubChips items={hubItems} path={path} />}
           {children}
