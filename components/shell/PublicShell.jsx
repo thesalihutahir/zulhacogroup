@@ -18,6 +18,7 @@ export default async function PublicShell({ children }) {
     phones: s.phones || [],
     email: s.email,
     hours: s.hoursText || site.company.hours || [],
+    social: s.social || {},
   };
   return (
     <div className="min-h-screen bg-page">

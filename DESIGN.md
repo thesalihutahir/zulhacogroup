@@ -12,11 +12,12 @@ big bold titles, round icon buttons, pill chips and a floating navy pill nav bar
 `redesign-2026-12/`. Read this before any UI work.
 
 The public pages are a normal company website, not an app (founders, 23 Dec 2026; mockups
-`redesign-2026-12/public-v2/`): a sticky header (logo, Home · Services · About · Our work · Contact, Sign in, Request a
-quote; a menu on phones), a navy footer with company details, and open full-width sections (`components/site/web.jsx`:
-`Band`, `Heading`) separated by colour and thin lines, not cards. No pill nav bar on public pages. The homepage says
-what the company does and leads to `/services`, which sends visitors to the four divisions. Forms and the quote
-wizard may keep a card surface.
+`redesign-2026-12/public-v3/`, approved 23 Dec): a minimal header (Menu button on the left, centred logo, round
+sign-in button and Request a quote on the right; it floats over the photo on the homepage), a full-width photo hero
+with a soft curved edge and the four divisions as a row of square shortcuts on it, then open full-width sections
+(`components/site/web.jsx`: `Band`, `Heading`) separated by colour and thin lines, not cards. The footer is a short
+quiet dark strip: company line, hours, small links, small round contact icons (social icons appear when
+`settings.social` has links). No pill nav bar on public pages. Forms and the quote wizard may keep a card surface.
 
 ## Non-negotiables
 

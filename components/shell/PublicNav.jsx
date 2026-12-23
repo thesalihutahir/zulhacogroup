@@ -219,7 +219,7 @@ export default function PublicNav({ hide = [], contact, children }) {
       <div className="site-web flex min-h-screen flex-col bg-page">
         <SiteHeader path={path} div={div} hide={hide} />
         <div className="flex-1">{children}</div>
-        <SiteFooter hide={hide} hours={contact?.hours} phones={contact?.phones} email={contact?.email} />
+        <SiteFooter hide={hide} contact={contact} />
       </div>
     );
   const railActive = (href, label) =>
