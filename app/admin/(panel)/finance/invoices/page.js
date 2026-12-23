@@ -13,7 +13,7 @@ export default async function Invoices({ searchParams }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Invoices</h1>
+        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">Invoices</h1>
         <p className="text-muted">Everything you have billed, and what is still owed.</p>
       </div>
       <InvoicesView rows={v.rows} start={sp?.view === "debtors" ? "debtors" : "open"} />

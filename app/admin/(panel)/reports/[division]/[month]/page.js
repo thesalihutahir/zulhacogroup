@@ -21,7 +21,7 @@ export default async function Report({ params }) {
           <Icon name="left" size={14} />
           All reports
         </Link>
-        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">{r.title}</h1>
+        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">{r.title}</h1>
         <p className="flex items-center gap-2 text-muted">
           <Badge tone={r.statusTone} dot>
             {r.statusLabel}

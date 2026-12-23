@@ -11,7 +11,9 @@ export default async function Payments() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Online payments</h1>
+        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
+          Online payments
+        </h1>
         <p className="text-muted">
           Every Paystack payment attempt, refunds, disputes and bank settlements. Money settles straight to the company
           bank account.

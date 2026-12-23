@@ -15,7 +15,9 @@ export default async function Calendar() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Content calendar</h1>
+          <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
+            Content calendar
+          </h1>
           <p className="text-muted">Posts and campaigns by date.</p>
         </div>
         <Button href="/admin/content/posts/new" icon="plus" size="sm">

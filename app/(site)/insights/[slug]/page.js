@@ -25,7 +25,9 @@ export default async function Post({ params }) {
           All updates
         </Link>
         <p className="mb-1 text-sm text-muted">{fmtDate(p.date).split(",")[0]}</p>
-        <h1 className="mb-8 !text-[1.25rem] !font-semibold !tracking-[-0.02em]">{p.title}</h1>
+        <h1 className="mb-8 !text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
+          {p.title}
+        </h1>
         {p.images?.[0] && <img src={p.images[0]} alt="" className="mb-8 w-full rounded-card" />}
         <div className="space-y-5 text-lg leading-relaxed">
           {(p.body || "").split(/\n\n+/).map((t, i) => (

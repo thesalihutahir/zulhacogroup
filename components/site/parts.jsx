@@ -14,8 +14,8 @@ export const SectionHeading = ({ kicker, title, lead, className = "", as: H = "h
     <H
       className={
         H === "h1"
-          ? "!text-[1.25rem] !font-semibold !leading-tight !tracking-[-0.02em]"
-          : "!text-[1rem] !font-semibold !tracking-[-0.01em]"
+          ? "!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]"
+          : "!text-[1.1875rem] !font-bold !tracking-[-0.025em]"
       }
     >
       {title}
