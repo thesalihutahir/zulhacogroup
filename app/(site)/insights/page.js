@@ -13,22 +13,22 @@ export default async function Insights() {
     <Block>
       <SectionHeading as="h1" kicker="Insights" title="News and updates." />
       {posts.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="divide-y divide-line border-y border-line">
           {posts.map((p, i) => (
             <Link
               key={p.id}
               href={`/insights/${p.slug}`}
-              className={`group flex flex-col gap-2 rounded-card bg-card p-6 no-underline shadow-sm transition hover:shadow-md`}
+              className="group flex flex-col gap-2 py-6 text-fg no-underline"
             >
               <p className="text-sm text-muted">{fmtDate(p.date).split(",")[0]}</p>
-              <h2 className="!text-lg !font-semibold">{p.title}</h2>
+              <h2 className="!text-[19px] !font-semibold group-hover:underline">{p.title}</h2>
               {p.excerpt && <p className="text-muted">{p.excerpt}</p>}
               <span className="mt-2 inline-flex items-center gap-2 text-link">Read</span>
             </Link>
           ))}
         </div>
       ) : (
-        <EmptyState icon="file" title="No updates yet">
+        <EmptyState plain icon="file" title="No updates yet">
           We will share news here.
         </EmptyState>
       )}

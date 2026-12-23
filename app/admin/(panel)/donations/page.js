@@ -28,7 +28,9 @@ export default async function Donations() {
     <div className="space-y-5">
       <div>
         <AidTabs current="/admin/donations" />
-        <h1 className="mt-4 !text-[1.25rem] !font-semibold !tracking-[-0.02em]">Donations</h1>
+        <h1 className="mt-4 !text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
+          Donations
+        </h1>
         <p className="text-muted">
           Confirmed total (latest 200): <strong className="font-normal text-fg">{naira(total)}</strong>. Donations
           should be authorised, recorded and reported.

@@ -15,7 +15,7 @@ export default async function sitemap() {
   const fixed = [
     "",
     "/about",
-    "/divisions",
+    "/services",
     work.length && "/portfolio",
     posts.length && "/insights",
     faqs.length && "/faq",

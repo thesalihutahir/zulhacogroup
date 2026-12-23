@@ -17,27 +17,23 @@ export default function PortfolioGrid({ items, divisions, hideTabs = false, init
   const gallery = shown.filter((w) => w.images?.[0]).map((w) => ({ src: w.images[0], alt: w.title, caption: w.title }));
   if (!items.length)
     return (
-      <EmptyState icon="image" title="Our portfolio is being prepared">
+      <EmptyState plain icon="image" title="Our portfolio is being prepared">
         Real projects will appear here soon.
       </EmptyState>
     );
   return (
     <div>
       {!hideTabs && tabs.length > 2 && <Tabs tabs={tabs} value={tab} onChange={setTab} className="mb-8" />}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((w) => {
           const gi = gallery.findIndex((g) => g.src === w.images?.[0]);
           return (
-            <article
-              key={w.id}
-              data-world={w.division}
-              className="group rounded-card overflow-hidden bg-card shadow-sm transition duration-300 hover:shadow-md"
-            >
+            <article key={w.id} data-world={w.division} className="group">
               {w.images?.[0] && (
                 <button
                   type="button"
                   onClick={() => setLb(gi)}
-                  className="block w-full overflow-hidden"
+                  className="block w-full overflow-hidden rounded-[20px]"
                   aria-label={`View ${w.title}`}
                 >
                   <img
@@ -48,9 +44,9 @@ export default function PortfolioGrid({ items, divisions, hideTabs = false, init
                   />
                 </button>
               )}
-              <div className="p-5">
+              <div className="pt-4">
                 <p className="mb-0.5 text-sm text-muted">{divisions.find((d) => d.slug === w.division)?.name}</p>
-                <h3 className="text-lg">{w.title}</h3>
+                <h3 className="!text-[17px] !font-semibold">{w.title}</h3>
                 {w.description && <p className="mt-1.5 text-sm text-muted">{w.description}</p>}
               </div>
             </article>

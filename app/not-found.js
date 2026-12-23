@@ -14,8 +14,8 @@ export default function NotFound() {
           <Button href="/" icon="home">
             Go home
           </Button>
-          <Button href="/divisions" variant="outline">
-            Our divisions
+          <Button href="/services" variant="outline">
+            Our services
           </Button>
           <Button href="/contact" variant="outline">
             Contact us

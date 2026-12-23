@@ -1,0 +1,229 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Icon } from "@/components/ui/core";
+import { Modal } from "@/components/ui/overlay";
+import ThemeToggle from "@/components/theme/ThemeToggle";
+import WorldLogo from "./WorldLogo";
+import { DIVISION_SHORT } from "@/lib/world";
+import { LEGAL_LINKS, isActive } from "@/lib/app-nav";
+import site from "@/lib/site.json";
+
+/* The public website's own chrome (approved 23 Dec 2026): a normal website header with links, a phone menu and a
+   footer. The pill nav bar belongs to the signed-in account and the admin only. */
+
+/** Header links. Sections with nothing published (`hide`) are left out. */
+export const SITE_LINKS = [
+  ["/", "Home"],
+  ["/services", "Services"],
+  ["/about", "About"],
+  ["/portfolio", "Our work"],
+  ["/contact", "Contact"],
+];
+const COMPANY_LINKS = [
+  ["/about", "About"],
+  ["/portfolio", "Our work"],
+  ["/insights", "Insights"],
+  ["/careers", "Careers"],
+  ["/faq", "Questions"],
+  ["/contact", "Contact"],
+];
+const shown = (hide) => (l) => !hide.some((x) => l[0].startsWith(x));
+const current = (path, href) =>
+  href === "/services" ? path === "/services" || path.startsWith("/divisions") : isActive(path, href);
+
+export function SiteHeader({ path, div, hide = [] }) {
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [path]);
+  const links = SITE_LINKS.filter(shown(hide));
+  const quote = div && div !== "aid" ? `/request-quote?division=${div}` : div === "aid" ? "/donate" : "/request-quote";
+  return (
+    <>
+      <header className="sticky top-0 z-40 border-b border-line/70 bg-page/90 backdrop-blur-md safe-t print:hidden">
+        <div className="wrap flex h-[68px] items-center gap-4">
+          <Link
+            href={div ? `/divisions/${div}` : "/"}
+            aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
+            className="flex min-h-[44px] shrink-0 items-center gap-2.5 text-fg no-underline"
+          >
+            <WorldLogo world={div || "group"} className="h-9" label="" />
+            {div && <span className="text-base font-semibold tracking-tight">{DIVISION_SHORT[div]}</span>}
+          </Link>
+          <nav aria-label="Main" className="mx-auto hidden lg:block">
+            <ul className="flex items-center gap-1">
+              {links.map(([h, l]) => (
+                <li key={h}>
+                  <Link
+                    href={h}
+                    aria-current={current(path, h) ? "page" : undefined}
+                    className={`rounded-full px-3.5 py-2 text-[15px] font-medium no-underline transition-colors hover:text-fg ${current(path, h) ? "text-fg" : "text-muted"}`}
+                  >
+                    {l}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            <Link
+              href="/account"
+              className="hidden min-h-[44px] items-center gap-2 rounded-full border-2 border-line px-4 text-[15px] font-semibold text-fg no-underline transition-colors hover:border-fg/40 sm:inline-flex"
+            >
+              <Icon name="user" size={18} />
+              Sign in
+            </Link>
+            <Link
+              href={quote}
+              className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary no-underline transition-colors hover:bg-primary-hover sm:min-h-[44px] sm:px-5 sm:text-[15px]"
+            >
+              {div === "aid" ? (
+                "Donate"
+              ) : (
+                <>
+                  <span className="sm:hidden">Get a quote</span>
+                  <span className="hidden sm:inline">Request a quote</span>
+                </>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMenu(true)}
+              aria-expanded={menu}
+              aria-label="Menu"
+              className="grid h-11 w-11 place-items-center rounded-full text-fg transition-colors hover:bg-tint lg:hidden"
+            >
+              <Icon name="menu" size={24} />
+            </button>
+          </div>
+        </div>
+      </header>
+      <Modal open={menu} onClose={() => setMenu(false)} title="Menu" size="sm">
+        <nav aria-label="Menu" className="grid gap-5">
+          <ul className="grid">
+            {links.map(([h, l]) => (
+              <li key={h}>
+                <Link
+                  href={h}
+                  onClick={() => setMenu(false)}
+                  aria-current={current(path, h) ? "page" : undefined}
+                  className={`flex min-h-[52px] items-center justify-between border-b border-line/70 text-lg no-underline ${current(path, h) ? "font-semibold text-fg" : "text-fg"}`}
+                >
+                  {l}
+                  <Icon name="right" size={16} className="text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div>
+            <p className="mb-2 text-sm font-medium text-muted">Our divisions</p>
+            <ul className="grid grid-cols-2 gap-2">
+              {site.divisions.map((d) => (
+                <li key={d.slug}>
+                  <Link
+                    href={`/divisions/${d.slug}`}
+                    onClick={() => setMenu(false)}
+                    data-world={d.slug}
+                    className="flex min-h-[52px] items-center gap-2 rounded-row bg-band px-3 text-on-band no-underline"
+                  >
+                    <WorldLogo world={d.slug} className="h-6" label="" />
+                    <span className="font-semibold">{DIVISION_SHORT[d.slug]}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Link
+            href="/account"
+            onClick={() => setMenu(false)}
+            className="flex min-h-[50px] items-center justify-center gap-2 rounded-full border-2 border-line font-semibold text-fg no-underline"
+          >
+            <Icon name="user" size={18} />
+            Sign in to your account
+          </Link>
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted">Appearance</span>
+            <ThemeToggle compact />
+          </div>
+        </nav>
+      </Modal>
+    </>
+  );
+}
+
+export function SiteFooter({ hide = [], hours = [], phones = [], email }) {
+  const c = site.company;
+  return (
+    <footer data-world="group" className="mt-auto bg-band text-on-band/80 print:hidden">
+      <div className="wrap pb-8 pt-12 sm:pt-16">
+        <div className="grid grid-cols-2 gap-8 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+          <div className="col-span-2 lg:col-span-1">
+            <WorldLogo world="group" className="h-10 text-on-band" label="Zulhaco Group" />
+            <p className="mt-4 max-w-xs text-[15px] leading-relaxed">
+              {c.legal} · {c.rc}
+              <br />
+              {c.address.replace(/, Nigeria$/, "")}
+            </p>
+          </div>
+          <FooterList
+            title="Services"
+            links={site.divisions.map((d) => [`/divisions/${d.slug}`, DIVISION_SHORT[d.slug]])}
+          />
+          <FooterList title="Company" links={COMPANY_LINKS.filter(shown(hide))} />
+          <div>
+            <h2 className="mb-3 !text-sm !font-semibold !tracking-normal text-on-band">Talk to us</h2>
+            <ul className="grid gap-2 text-[15px]">
+              {phones.map((p) => (
+                <li key={p}>
+                  <a href={`tel:${p}`} className="text-on-band/80 no-underline hover:text-on-band">
+                    {p}
+                  </a>
+                </li>
+              ))}
+              {email && (
+                <li>
+                  <a href={`mailto:${email}`} className="break-all text-on-band/80 no-underline hover:text-on-band">
+                    {email}
+                  </a>
+                </li>
+              )}
+              {hours.map((h) => (
+                <li key={h} className="text-on-band/60">
+                  {h}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-on-band/15 pt-5 text-sm text-on-band/60">
+          <span>
+            © {new Date().getFullYear()} {c.legal}
+          </span>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
+            {LEGAL_LINKS.map(([h, l]) => (
+              <Link key={h} href={h} className="text-on-band/60 no-underline hover:text-on-band">
+                {l}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function FooterList({ title, links }) {
+  return (
+    <div>
+      <h2 className="mb-3 !text-sm !font-semibold !tracking-normal text-on-band">{title}</h2>
+      <ul className="grid gap-2 text-[15px]">
+        {links.map(([h, l]) => (
+          <li key={h}>
+            <Link href={h} className="text-on-band/80 no-underline hover:text-on-band">
+              {l}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

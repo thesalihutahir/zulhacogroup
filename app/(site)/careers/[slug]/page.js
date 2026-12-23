@@ -44,7 +44,9 @@ export default async function Job({ params }) {
         <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <p className="mb-1 text-sm text-muted">{dn}</p>
-            <h1 className="mb-3 !text-[1.25rem] !font-semibold !tracking-[-0.02em]">{job.title}</h1>
+            <h1 className="mb-3 !text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
+              {job.title}
+            </h1>
             <div className="mb-6 flex flex-wrap gap-2">
               {job.type && <Badge>{job.type}</Badge>}
               {job.location && <Badge>{job.location}</Badge>}

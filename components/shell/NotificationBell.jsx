@@ -51,7 +51,10 @@ export function useInbox() {
   return { data, setData, load };
 }
 
-export default function NotificationBell({ inbox }) {
+export default function NotificationBell({
+  inbox,
+  className = "relative grid h-11 w-11 place-items-center rounded-full text-fg transition hover:bg-panel",
+}) {
   const router = useRouter();
   const { data, setData, load } = inbox;
   const [open, setOpen] = useState(false);
@@ -79,11 +82,11 @@ export default function NotificationBell({ inbox }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={data.unread ? `Notifications, ${data.unread} unread` : "Notifications"}
-        className="relative grid h-11 w-11 place-items-center rounded-full text-fg transition hover:bg-panel"
+        className={`relative ${className}`}
       >
         <Icon name="bell" size={21} />
         {data.unread > 0 && (
-          <span className="absolute right-1.5 top-1.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-danger-solid px-1 text-[11px] text-white">
+          <span className="absolute -right-0.5 -top-0.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-danger-solid px-1 text-[11px] text-white">
             {data.unread > 9 ? "9+" : data.unread}
           </span>
         )}

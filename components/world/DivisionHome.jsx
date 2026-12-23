@@ -1,14 +1,15 @@
 import Link from "next/link";
 import site from "@/lib/site.json";
 import { Icon } from "@/components/ui/core";
-import { HeroCard, Section, Row, RowList, IconCircle } from "@/components/ui/app";
 import WorldLogo from "@/components/shell/WorldLogo";
-import HomeActions from "@/components/site/HomeActions";
+import WorldImage from "@/components/ui/WorldImage";
+import { Band, Heading, MoreLink } from "@/components/site/web";
 import { FORM_FIELDS } from "@/lib/forms";
-import { serviceImage, imageSrc } from "@/lib/images";
+import { serviceImage, imageSrc, HERO_OF } from "@/lib/images";
 import { waLink } from "@/lib/format";
 
-/* One app template for every division (approved redesign). The division's colour world recolours all of it. */
+/* One website template for every division (23 Dec 2026 website look: open sections, no cards). The division's colour
+   world recolours all of it. */
 
 const CONFIG = {
   prints: {
@@ -69,9 +70,16 @@ const Thumb = ({ s, slug, i }) => (
     src={s.images?.[0] || imageSrc(serviceImage(slug, i))}
     alt=""
     loading="lazy"
-    className="h-14 w-14 shrink-0 rounded-xl object-cover"
+    className="h-16 w-16 shrink-0 rounded-2xl object-cover"
   />
 );
+
+const H3 = ({ children, className = "" }) => (
+  <h3 className={`!text-[17px] !font-semibold !tracking-[-0.01em] ${className}`}>{children}</h3>
+);
+
+const onBand =
+  "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-7 font-semibold no-underline";
 
 export default function DivisionHome({ d, services = [], work = [], settings = {}, children }) {
   const slug = d.slug;
@@ -82,179 +90,208 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
   const aid = slug === "aid";
   const shots = work.filter((w) => w.images?.[0]).slice(0, 8);
   const c = site.company;
+  const wa = waLink(settings.whatsapp, `Hello ${d.name}, I'd like to make an enquiry.`);
+  let alt = false; // sections alternate between the page and panel colours
+  const tone = () => ((alt = !alt) ? "page" : "alt");
 
   return (
-    <div className="wrap pb-10 pt-2 lg:pt-4">
-      <HeroCard className="relative overflow-hidden !p-7 sm:!p-10">
-        <WorldLogo world={slug} className="h-12 sm:h-14" label="" />
-        {/* Taglines only where the founders approved one; otherwise the division's name leads. */}
-        {(d.tagline || cfg.headline) && <p className="mt-5 text-sm font-medium text-on-band/70">{d.name}</p>}
-        <h1
-          className={`max-w-2xl !text-[clamp(1.75rem,6vw,3rem)] !leading-[1.02] !tracking-[-0.03em] ${d.tagline || cfg.headline ? "mt-1" : "mt-5"}`}
-        >
-          {d.tagline || cfg.headline || d.name}
-        </h1>
-        <p className="mt-3 max-w-lg text-[17px] text-on-band/80">{d.summary}</p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          {aid ? (
-            <>
-              {settings.donationsEnabled && (
+    <>
+      <Band tone="dark" className="!pb-12 !pt-10 sm:!pt-16" inner="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <WorldLogo world={slug} className="h-12 sm:h-14" label="" />
+          {/* Taglines only where the founders approved one; otherwise the division's name leads. */}
+          {(d.tagline || cfg.headline) && <p className="mt-6 text-sm font-medium text-on-band/70">{d.name}</p>}
+          <h1
+            className={`max-w-2xl !text-[clamp(2.25rem,6vw,3.5rem)] !font-bold !leading-[1.03] !tracking-[-0.04em] ${d.tagline || cfg.headline ? "mt-1" : "mt-6"}`}
+          >
+            {d.tagline || cfg.headline || d.name}
+          </h1>
+          <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-on-band/80">{d.summary}</p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {aid ? (
+              <>
+                {settings.donationsEnabled && (
+                  <Link href="/donate" className={`${onBand} bg-on-band text-band`}>
+                    <Icon name="heart" size={20} />
+                    Donate
+                  </Link>
+                )}
                 <Link
-                  href="/donate"
-                  className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-on-band px-7 font-semibold text-band no-underline"
+                  href="/request-quote?division=aid&type=Partnership"
+                  className={`${onBand} ${settings.donationsEnabled ? "border-2 border-on-band/30 text-on-band" : "bg-on-band text-band"}`}
                 >
-                  <Icon name="heart" size={20} />
-                  Donate
+                  Get involved
                 </Link>
-              )}
-              <Link
-                href="/request-quote?division=aid&type=Partnership"
-                className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-7 font-semibold no-underline ${settings.donationsEnabled ? "border-2 border-on-band/30 text-on-band" : "bg-on-band text-band"}`}
-              >
-                Get involved
-              </Link>
-            </>
-          ) : (
-            <Link
-              href={quote}
-              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-on-band px-7 font-semibold text-band no-underline"
-            >
-              <Icon name="plus" size={20} />
-              Request a quote
-            </Link>
-          )}
+              </>
+            ) : (
+              <>
+                <Link href={quote} className={`${onBand} bg-on-band text-band`}>
+                  Request a quote
+                </Link>
+                {wa && (
+                  <a
+                    href={wa}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${onBand} border-2 border-on-band/30 text-on-band`}
+                  >
+                    <Icon name="whatsapp" size={20} />
+                    WhatsApp us
+                  </a>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      </HeroCard>
-
-      {!aid && (
-        <div className="mt-3">
-          <HomeActions
-            division={slug}
-            quoteHref={quote}
-            whatsapp={waLink(settings.whatsapp, `Hello ${d.name}, I'd like to make an enquiry.`)}
+        {HERO_OF[slug] && (
+          <WorldImage
+            name={HERO_OF[slug]}
+            alt=""
+            ratio="aspect-[4/3]"
+            priority
+            className="rounded-[20px]"
+            sizes="(min-width: 1024px) 45vw, 100vw"
           />
-        </div>
-      )}
+        )}
+      </Band>
 
       {chips.length > 0 && (
-        <Section title={cfg.ask} id="start">
-          <ul className="flex flex-wrap gap-2">
+        <Band tone={tone()} id="start" className="!py-12 sm:!py-14">
+          <Heading title={cfg.ask} lead="Pick one to start your quote with it filled in." />
+          <ul className="mt-6 flex flex-wrap gap-2">
             {chips.map((p) => (
               <li key={p}>
                 <Link
                   href={`${quote}&${cfg.chip === "product" ? "product" : cfg.chip}=${encodeURIComponent(p)}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-card px-4 text-base text-fg no-underline shadow-sm transition-shadow hover:shadow-md"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line px-4 text-base text-fg no-underline transition-colors hover:border-fg"
                 >
                   {p}
                 </Link>
               </li>
             ))}
           </ul>
-        </Section>
+        </Band>
       )}
 
       {aid ? (
-        <Section title="Where we put our effort" id="services">
-          <ul className="grid gap-3 sm:grid-cols-2">
+        <Band tone={tone()} id="services">
+          <Heading title="Where we put our effort" />
+          <ul className="mt-8 grid sm:grid-cols-2 sm:gap-x-12">
             {cfg.focus.map(([icon, t, x]) => (
-              <li key={t} className="flex gap-4 rounded-card bg-card p-4 shadow-sm sm:p-5">
-                <IconCircle icon={icon} />
+              <li key={t} className="flex gap-4 border-t border-line py-6">
+                <Icon name={icon} size={24} className="mt-0.5 shrink-0 text-primary" />
                 <div>
-                  <h3 className="!text-[17px] !font-semibold">{t}</h3>
-                  <p className="mt-1 text-base text-muted">{x}</p>
+                  <H3>{t}</H3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-muted">{x}</p>
                 </div>
               </li>
             ))}
           </ul>
-        </Section>
+        </Band>
       ) : (
         services.length > 0 && (
-          <Section title="Services" id="services">
-            <RowList className="sm:grid-cols-2" label={`${d.name} services`}>
+          <Band tone={tone()} id="services">
+            <Heading title="Services" />
+            <ul className="mt-8 grid sm:grid-cols-2 sm:gap-x-12" aria-label={`${d.name} services`}>
               {services.map((s, i) => (
-                <Row
-                  key={s.id}
-                  href={`/services/${s.slug}`}
-                  lead={<Thumb s={s} slug={slug} i={i} />}
-                  title={s.title}
-                  sub={s.summary || "Request a quote"}
-                />
+                <li key={s.id} className="border-t border-line">
+                  <Link
+                    href={`/services/${s.slug}`}
+                    className="group flex items-center gap-4 py-5 text-fg no-underline"
+                  >
+                    <Thumb s={s} slug={slug} i={i} />
+                    <div className="min-w-0 flex-1">
+                      <H3 className="group-hover:underline">{s.title}</H3>
+                      <p className="mt-0.5 text-[15px] text-muted">{s.summary || "Request a quote"}</p>
+                    </div>
+                    <Icon name="right" size={16} className="shrink-0 text-muted" />
+                  </Link>
+                </li>
               ))}
-            </RowList>
-          </Section>
+            </ul>
+          </Band>
         )
       )}
 
       {aid && (
-        <Section title="Join the work" id="help">
-          <RowList className="md:grid-cols-3">
+        <Band tone={tone()} id="help">
+          <Heading title="Join the work" />
+          <ul className="mt-8 grid md:grid-cols-3 md:gap-x-12">
             {cfg.ways.map(([type, t, x, icon]) => (
-              <Row
-                key={t}
-                href={`/request-quote?division=aid&type=${encodeURIComponent(type)}`}
-                icon={icon}
-                title={t}
-                sub={x}
-              />
-            ))}
-          </RowList>
-        </Section>
-      )}
-
-      {cfg.steps && (
-        <Section title="How it works" id="process">
-          <ol className="grid gap-2 rounded-card bg-card p-4 shadow-sm sm:p-5 md:grid-cols-5 md:gap-4">
-            {cfg.steps.map((s, i) => (
-              <li key={s} className="flex items-center gap-3 md:flex-col md:items-start">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tint text-sm font-semibold text-link">
-                  {i + 1}
-                </span>
-                <span className="text-base">{s}</span>
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
-
-      {cfg.notes && (
-        <Section title="Sizes and fitting" id="fit">
-          <ul className="grid gap-3 md:grid-cols-3">
-            {cfg.notes.map(([icon, t, x]) => (
-              <li key={t} className="flex gap-4 rounded-card bg-card p-4 shadow-sm md:block md:p-5">
-                <IconCircle icon={icon} />
+              <li key={t} className="flex gap-4 border-t border-line py-6">
+                <Icon name={icon} size={24} className="mt-0.5 shrink-0 text-primary" />
                 <div>
-                  <h3 className="!text-[17px] !font-semibold md:mt-4">{t}</h3>
-                  <p className="mt-1 text-base text-muted">{x}</p>
+                  <H3>{t}</H3>
+                  <p className="mt-1 text-[15px] text-muted">{x}</p>
+                  <MoreLink href={`/request-quote?division=aid&type=${encodeURIComponent(type)}`} className="mt-2">
+                    Start
+                  </MoreLink>
                 </div>
               </li>
             ))}
           </ul>
-        </Section>
+        </Band>
+      )}
+
+      {cfg.steps && (
+        <Band tone={tone()} id="process">
+          <Heading title="How it works" />
+          <ol className="mt-8 grid sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-5">
+            {cfg.steps.map((s, i) => (
+              <li key={s} className="border-t border-line py-5">
+                <span className="text-sm font-semibold text-primary">{String(i + 1).padStart(2, "0")}</span>
+                <p className="mt-1 text-[17px] font-semibold">{s}</p>
+              </li>
+            ))}
+          </ol>
+        </Band>
+      )}
+
+      {cfg.notes && (
+        <Band tone={tone()} id="fit">
+          <Heading title="Sizes and fitting" />
+          <ul className="mt-8 grid md:grid-cols-3 md:gap-x-12">
+            {cfg.notes.map(([icon, t, x]) => (
+              <li key={t} className="flex gap-4 border-t border-line py-6">
+                <Icon name={icon} size={24} className="mt-0.5 shrink-0 text-primary" />
+                <div>
+                  <H3>{t}</H3>
+                  <p className="mt-1 text-[15px] text-muted">{x}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Band>
       )}
 
       {shots.length > 0 && (
-        <Section title="Recent work" action={{ href: `/portfolio?division=${slug}`, label: "See all" }} id="work">
-          <ul className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+        <Band tone={tone()} id="work">
+          <div className="flex items-end justify-between gap-4">
+            <Heading title="Recent work" />
+            <MoreLink href={`/portfolio?division=${slug}`}>See all</MoreLink>
+          </div>
+          <ul className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
             {shots.map((w) => (
               <li key={w.id} className="w-[64vw] max-w-[300px] shrink-0 snap-start">
                 <img
                   src={w.images[0]}
                   alt={w.title}
                   loading="lazy"
-                  className="aspect-[4/5] w-full rounded-card object-cover"
+                  className="aspect-[4/5] w-full rounded-[20px] object-cover"
                 />
-                <p className="mt-2 text-sm font-medium">{w.title}</p>
+                <p className="mt-2 text-[15px] font-medium">{w.title}</p>
               </li>
             ))}
           </ul>
-        </Section>
+        </Band>
       )}
 
       {children}
 
       {aid && (
-        <Section title="Properly authorised, properly recorded" id="trust">
-          <div className="space-y-3 rounded-card bg-card p-5 text-base text-muted shadow-sm">
+        <Band tone={tone()} id="trust" inner="grid gap-6 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+          <Heading title="Properly authorised, properly recorded" />
+          <div className="space-y-3 text-[17px] leading-relaxed text-muted">
             <p>
               Contributions, donations and programme spending are authorised and recorded, and reported through our
               governance process.
@@ -264,8 +301,29 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
               organisation.
             </p>
           </div>
-        </Section>
+        </Band>
       )}
-    </div>
+
+      {!aid && (
+        <Band tone="dark" inner="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <h2 className="!text-[clamp(1.875rem,4vw,2.5rem)] !font-bold !leading-[1.1] !tracking-[-0.035em]">
+              Ready when you are.
+            </h2>
+            <p className="mt-3 text-[17px] leading-relaxed text-on-band/75">
+              Send the details and get a written quote before any work starts.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href={quote} className={`${onBand} bg-on-band text-band`}>
+              Request a quote
+            </Link>
+            <Link href="/services" className={`${onBand} border-2 border-on-band/30 text-on-band`}>
+              Other services
+            </Link>
+          </div>
+        </Band>
+      )}
+    </>
   );
 }

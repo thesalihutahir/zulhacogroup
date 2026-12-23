@@ -6,24 +6,27 @@ import { Icon, Badge } from "./core";
 
 const cx = (...a) => a.filter(Boolean).join(" ");
 
-/** Screen header: back arrow or greeting, title, one optional action on the right. */
+/** Screen header (23 Dec 2026 design): an optional round back button above a big bold title and its sub line;
+ *  one optional action on the right of the title. */
 export function PageHeader({ title, sub, back, backLabel = "Back", action, className = "" }) {
   return (
-    <header className={cx("mb-5 flex items-start gap-3", className)}>
+    <header className={cx("mb-6", className)}>
       {back && (
         <Link
           href={back}
           aria-label={backLabel}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-fg no-underline shadow-sm transition-transform active:scale-95"
+          className="mb-4 grid h-11 w-11 place-items-center rounded-full bg-card text-fg no-underline shadow-sm transition-transform active:scale-95"
         >
           <Icon name="left" size={20} />
         </Link>
       )}
-      <div className="min-w-0 flex-1">
-        <h1 className="!text-[1.25rem] !font-semibold !leading-tight !tracking-[-0.02em]">{title}</h1>
-        {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 basis-[16rem]">
+          <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">{title}</h1>
+          {sub && <p className="mt-1.5 max-w-2xl text-base text-muted">{sub}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
     </header>
   );
 }
@@ -47,7 +50,7 @@ export function Card({ href, className = "", children, as: As = "div", ...rest }
 /** The one dark card per screen: holds the most important thing (next action, amount due, job that needs you). */
 export function HeroCard({ className = "", children, ...rest }) {
   return (
-    <section className={cx("rounded-hero bg-band p-6 text-on-band shadow-md sm:p-7", className)} {...rest}>
+    <section className={cx("rounded-hero bg-band p-6 text-on-band shadow-nav sm:p-7", className)} {...rest}>
       {children}
     </section>
   );
@@ -56,18 +59,18 @@ export function HeroCard({ className = "", children, ...rest }) {
 /** Titled group of content with an optional "See all" link. */
 export function Section({ title, action, className = "", children, id }) {
   return (
-    <section className={cx("mt-6", className)} aria-labelledby={id}>
+    <section className={cx("mt-8", className)} aria-labelledby={id}>
       {(title || action) && (
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex items-center justify-between gap-3 px-1">
           {title && (
-            <h2 id={id} className="!text-[1rem] !font-semibold !tracking-[-0.01em]">
+            <h2 id={id} className="!text-[1.1875rem] !font-bold !tracking-[-0.025em]">
               {title}
             </h2>
           )}
           {action && (
             <Link
               href={action.href}
-              className="rounded-full bg-card px-3.5 py-1.5 text-sm font-medium text-fg no-underline shadow-sm"
+              className="rounded-full px-1 py-1.5 text-sm font-medium text-muted no-underline hover:text-fg"
             >
               {action.label}
             </Link>
@@ -79,12 +82,12 @@ export function Section({ title, action, className = "", children, id }) {
   );
 }
 
-/** Round icon holder used in rows, quick actions and tiles. */
+/** Icon tile used in rows, quick actions and tiles: a rounded square in the tint colour (23 Dec 2026 design). */
 export function IconCircle({ icon, size = 44, className = "" }) {
   return (
     <span
-      style={{ width: size, height: size }}
-      className={cx("grid shrink-0 place-items-center rounded-full bg-tint text-link", className)}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.33) }}
+      className={cx("grid shrink-0 place-items-center bg-tint text-primary", className)}
       aria-hidden="true"
     >
       <Icon name={icon} size={Math.round(size * 0.45)} />
@@ -102,9 +105,9 @@ export const RowList = ({ children, className = "", label }) => (
 export function Row({ href, onClick, icon, lead, title, sub, value, valueSub, status, tone, trail, className = "" }) {
   const body = (
     <>
-      {lead || (icon && <IconCircle icon={icon} size={40} />)}
+      {lead || (icon && <IconCircle icon={icon} size={42} />)}
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 block font-medium">{title}</span>
+        <span className="line-clamp-2 block font-semibold tracking-[-0.01em]">{title}</span>
         {sub && <span className="block truncate text-sm text-muted">{sub}</span>}
       </span>
       {(value != null || status || valueSub) && (
@@ -278,7 +281,7 @@ export function StepTracker({ steps, current = 0, className = "", onBand = false
 export function Segmented({ items, label = "View", className = "" }) {
   return (
     <nav aria-label={label} className={cx("no-scrollbar -mx-1 overflow-x-auto px-1", className)}>
-      <ul className="inline-flex gap-1 rounded-full bg-card p-1 shadow-sm">
+      <ul className="inline-flex gap-2">
         {items.map((it) => (
           <li key={it.href}>
             <Link
@@ -286,14 +289,17 @@ export function Segmented({ items, label = "View", className = "" }) {
               aria-current={it.active ? "page" : undefined}
               scroll={false}
               className={cx(
-                "flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium no-underline transition-colors",
-                it.active ? "bg-band text-on-band" : "text-muted hover:text-fg"
+                "flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-base font-medium no-underline transition-colors",
+                it.active ? "chip-on" : "bg-card text-fg hover:bg-tint"
               )}
             >
               {it.label}
               {it.count > 0 && (
                 <span
-                  className={cx("rounded-full px-1.5 text-xs tabular-nums", it.active ? "bg-on-band/20" : "bg-tint")}
+                  className={cx(
+                    "grid h-5 min-w-[20px] place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums",
+                    it.active ? "chip-count" : "bg-panel"
+                  )}
                 >
                   {it.count}
                 </span>
@@ -318,8 +324,8 @@ export function FilterChips({ items, label = "Filter", className = "" }) {
               aria-current={it.active ? "page" : undefined}
               scroll={false}
               className={cx(
-                "flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium no-underline shadow-sm transition-colors",
-                it.active ? "bg-primary text-on-primary" : "bg-card text-fg"
+                "flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-base font-medium no-underline transition-colors",
+                it.active ? "chip-on" : "bg-card text-fg hover:bg-tint"
               )}
             >
               {it.label}

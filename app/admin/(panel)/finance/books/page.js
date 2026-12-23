@@ -40,7 +40,9 @@ export default async function Books({ searchParams }) {
   return (
     <div className="space-y-5">
       <div className="space-y-1 print:hidden">
-        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Monthly books</h1>
+        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
+          Monthly books
+        </h1>
         <p className="text-muted">
           Every book the company keeps, made from the ledger. They are prepared automatically on the last day of each
           month at 11:30 pm and can be downloaded at any time.

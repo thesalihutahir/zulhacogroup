@@ -14,8 +14,10 @@ export default async function Approvals() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="!text-[1.25rem] !font-semibold !tracking-[-0.02em]">Approvals</h1>
-        <p className="text-muted">Quotes priced below the list, waiting for a director. Every other quote goes straight to the client.</p>
+        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">Approvals</h1>
+        <p className="text-muted">
+          Quotes priced below the list, waiting for a director. Every other quote goes straight to the client.
+        </p>
       </div>
       {rows.length ? (
         <ul className="space-y-2">

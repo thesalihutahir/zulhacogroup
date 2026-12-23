@@ -10,6 +10,8 @@ import { useWorld } from "@/components/theme/WorldSync";
 import { worldFromUrl, DIVISION_SHORT } from "@/lib/world";
 import { GROUP_TABS, ACCOUNT_TABS, MORE_LINKS, LEGAL_LINKS, divisionTabs, isActive } from "@/lib/app-nav";
 import site from "@/lib/site.json";
+import PillNav from "./PillNav";
+import { SiteHeader, SiteFooter } from "./SiteChrome";
 
 /** `hide` lists sections with nothing published yet (portfolio, insights, FAQ), so menus never lead to empty pages. */
 const visible = (hide) => (href) => !hide.some((x) => href.startsWith(x));
@@ -101,7 +103,7 @@ function PanelLink({ href, label, icon, active, world, onClick }) {
         href={href}
         onClick={onClick}
         aria-current={active ? "page" : undefined}
-        className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-base no-underline transition-colors ${active ? "bg-tint font-medium text-link" : "text-fg hover:bg-tint"}`}
+        className={`flex min-h-[44px] items-center gap-3 rounded-full px-3.5 text-base no-underline transition-colors ${active ? "chip-on font-medium" : "text-fg hover:bg-tint"}`}
       >
         {world ? <WorldLogo world={world} className="h-5" label="" /> : <Icon name={icon} size={18} />}
         {label}
@@ -127,7 +129,7 @@ function SidePanel({ section, path, div, hide, contact }) {
               ? { href: "/donate", label: "Donate", icon: "heart" }
               : { href: `/request-quote?division=${div}`, label: "Request a quote", icon: "plus" },
           ]
-        : [{ href: "/divisions", label: "All divisions", icon: "grid" }]),
+        : [{ href: "/services", label: "All services", icon: "grid" }]),
       ...site.divisions
         .filter((d) => d.slug !== div)
         .map((d) => ({
@@ -145,9 +147,9 @@ function SidePanel({ section, path, div, hide, contact }) {
   return (
     <aside
       aria-label={`${title} pages`}
-      className="fixed bottom-3 left-[108px] top-3 z-20 hidden w-[220px] flex-col overflow-y-auto rounded-[24px] bg-card p-3 shadow-sm print:hidden lg:flex"
+      className="fixed bottom-3 left-[108px] top-3 z-20 hidden w-[220px] flex-col overflow-y-auto rounded-[28px] bg-card p-3 shadow-sm print:hidden lg:flex"
     >
-      <p className="px-3 pb-2 pt-1 text-[17px] font-semibold">{title}</p>
+      <p className="px-3 pb-3 pt-2 text-[22px] font-bold tracking-[-0.03em]">{title}</p>
       <ul className="grid gap-0.5">
         {links.map((l) => {
           const h = l.heading && l.heading !== lastHeading ? l.heading : null;
@@ -197,8 +199,8 @@ function SidePanel({ section, path, div, hide, contact }) {
   );
 }
 
-/** App navigation for the public site and client account, built like the admin's:
- *  phone: top bar + bottom bar with a raised centre action;
+/** Navigation. Public pages: a normal website (SiteChrome.jsx). The signed-in client account: app navigation like the admin's:
+ *  phone: top bar + the floating pill nav bar (same as the admin and the Android app);
  *  tablet and desktop: a floating icon rail, plus (desktop) a side panel with the current section's pages.
  *  Inside a division everything follows the division's colour world. */
 export default function PublicNav({ hide = [], contact, children }) {
@@ -211,6 +213,15 @@ export default function PublicNav({ hide = [], contact, children }) {
   useEffect(() => setMore(false), [path]);
   const home = div ? `/divisions/${div}` : "/";
   const section = sectionOf(path, div, account, hide);
+  // Public pages are a normal website (header, footer); the app chrome with the pill nav bar is for the signed-in account.
+  if (!account)
+    return (
+      <div className="site-web flex min-h-screen flex-col bg-page">
+        <SiteHeader path={path} div={div} hide={hide} />
+        <div className="flex-1">{children}</div>
+        <SiteFooter hide={hide} hours={contact?.hours} phones={contact?.phones} email={contact?.email} />
+      </div>
+    );
   const railActive = (href, label) =>
     label === "Divisions"
       ? section === "divisions"
@@ -220,7 +231,7 @@ export default function PublicNav({ hide = [], contact, children }) {
 
   return (
     <div
-      className={`min-h-screen pb-[calc(80px+env(safe-area-inset-bottom))] [--tabbar:80px] sm:pb-0 sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pb-0 print:pl-0 ${section ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
+      className={`min-h-screen bg-canvas pb-[calc(112px+env(safe-area-inset-bottom))] [--tabbar:96px] sm:pb-0 sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pb-0 print:pl-0 ${section ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
     >
       {/* Phone top bar */}
       <header className="print:hidden sticky top-0 z-30 bg-canvas/90 backdrop-blur-md safe-t sm:hidden">
@@ -270,12 +281,12 @@ export default function PublicNav({ hide = [], contact, children }) {
       {/* Floating rail (tablet and desktop) */}
       <nav
         aria-label={account ? "My account" : div ? `Zulhaco ${DIVISION_SHORT[div]}` : "Zulhaco Group"}
-        className="no-scrollbar fixed bottom-3 left-3 top-3 z-30 hidden w-[76px] flex-col items-center gap-1 overflow-y-auto rounded-[28px] bg-card py-4 shadow-md print:hidden sm:flex lg:w-[84px]"
+        className="nav-surface no-scrollbar fixed bottom-3 left-3 top-3 z-30 hidden w-[76px] flex-col items-center gap-1 overflow-y-auto rounded-[38px] py-4 print:hidden sm:flex lg:w-[84px]"
       >
         <Link
           href={home}
           aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
-          className="mb-3 grid place-items-center text-fg no-underline"
+          className="mb-3 grid place-items-center text-current no-underline"
         >
           <WorldLogo world={div || "group"} className="h-9" label="" />
         </Link>
@@ -284,9 +295,9 @@ export default function PublicNav({ hide = [], contact, children }) {
             <Link
               key={label}
               href={href}
-              className="my-1 flex w-[64px] flex-col items-center gap-1 text-[11px] font-semibold text-fg no-underline"
+              className="my-1 flex w-[64px] flex-col items-center gap-1 text-[11px] font-semibold text-current no-underline"
             >
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-on-primary shadow-md transition-transform active:scale-95">
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-on-primary transition-transform active:scale-95">
                 <Icon name={icon} size={24} />
               </span>
               {label}
@@ -296,7 +307,7 @@ export default function PublicNav({ hide = [], contact, children }) {
               key={label}
               href={href}
               aria-current={railActive(href, label) ? "page" : undefined}
-              className={`flex w-[64px] flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium no-underline transition-colors ${railActive(href, label) ? "bg-band text-on-band" : "text-muted hover:bg-tint hover:text-fg"}`}
+              className={`flex w-[64px] flex-col items-center gap-1 rounded-[22px] py-2.5 text-[11px] font-medium no-underline transition-colors ${railActive(href, label) ? "nav-on font-semibold" : "nav-idle"}`}
             >
               <Icon name={icon} size={22} />
               {label}
@@ -307,7 +318,7 @@ export default function PublicNav({ hide = [], contact, children }) {
           type="button"
           onClick={() => setMore(true)}
           aria-expanded={more}
-          className={`flex w-[64px] flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium transition-colors ${section === "more" ? "bg-band text-on-band" : "text-muted hover:bg-tint hover:text-fg"}`}
+          className={`flex w-[64px] flex-col items-center gap-1 rounded-[22px] py-2.5 text-[11px] font-medium transition-colors ${section === "more" ? "nav-on font-semibold" : "nav-idle"}`}
         >
           <Icon name="more" size={22} />
           More
@@ -317,7 +328,7 @@ export default function PublicNav({ hide = [], contact, children }) {
             <Link
               href="/"
               title="Zulhaco Group"
-              className="flex w-[64px] flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-medium text-muted no-underline hover:bg-tint hover:text-fg"
+              className="nav-idle flex w-[64px] flex-col items-center gap-1 rounded-[22px] py-2.5 text-[11px] font-medium no-underline"
             >
               <Icon name="left" size={20} />
               Group
@@ -330,7 +341,7 @@ export default function PublicNav({ hide = [], contact, children }) {
               rel="noopener noreferrer"
               aria-label="Chat on WhatsApp"
               title="Chat on WhatsApp"
-              className="grid h-11 w-11 place-items-center rounded-full text-fg transition-colors hover:bg-tint"
+              className="nav-idle grid h-11 w-11 place-items-center rounded-full transition-colors"
             >
               <Icon name="whatsapp" size={21} />
             </a>
@@ -340,45 +351,17 @@ export default function PublicNav({ hide = [], contact, children }) {
 
       {section && <SidePanel section={section} path={path} div={div} hide={hide} contact={contact} />}
 
-      {/* Phone bottom bar */}
-      <nav
-        aria-label={account ? "My account" : div ? `Zulhaco ${DIVISION_SHORT[div]}` : "Zulhaco Group"}
-        className="print:hidden fixed inset-x-0 bottom-0 z-40 bg-card/95 shadow-[0_-1px_0_rgb(var(--c-line)/0.7)] backdrop-blur-md safe-b sm:hidden"
-      >
-        <ul className="mx-auto grid max-w-xl grid-cols-5 items-end px-1 pt-1">
-          {tabs.map(([icon, label, href, isMain]) => {
-            const active = isActive(path, href);
-            return (
-              <li key={label}>
-                {isMain ? (
-                  <Link
-                    href={href}
-                    className="flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-semibold text-fg no-underline"
-                  >
-                    <span className="-mt-5 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-md ring-4 ring-card transition-transform active:scale-95">
-                      <Icon name={icon} size={26} />
-                    </span>
-                    {label}
-                  </Link>
-                ) : (
-                  <Link
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline transition-colors ${active ? "text-fg" : "text-muted"}`}
-                  >
-                    <span
-                      className={`grid h-8 w-12 place-items-center rounded-full transition-colors ${active ? "bg-tint text-link" : ""}`}
-                    >
-                      <Icon name={icon} size={22} />
-                    </span>
-                    {label}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {/* Phone: the floating pill nav bar */}
+      <PillNav
+        label={account ? "My account" : div ? `Zulhaco ${DIVISION_SHORT[div]}` : "Zulhaco Group"}
+        items={tabs.map(([icon, label, href, isMain]) => ({
+          href,
+          label,
+          icon,
+          main: isMain,
+          active: !isMain && isActive(path, href),
+        }))}
+      />
 
       <Modal open={more} onClose={() => setMore(false)} title="Menu" size="sm">
         <MoreList hide={hide} contact={contact} onPick={() => setMore(false)} />

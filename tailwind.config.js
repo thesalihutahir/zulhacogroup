@@ -46,9 +46,15 @@ module.exports = {
         "3xl": ["24px", { lineHeight: "30px" }],
       },
       fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
-      borderRadius: { xl2: "16px", "3xl": "24px", row: "16px", card: "20px", hero: "24px" },
+      borderRadius: { xl2: "16px", "3xl": "24px", row: "20px", card: "24px", hero: "28px" },
       maxWidth: { site: "1180px" },
-      boxShadow: { sm: "var(--shadow-sm)", md: "var(--shadow-md)", lg: "var(--shadow-lg)" },
+      // 23 Dec 2026 design: soft, wide shadows tinted with the world's deep colour (cards have no borders).
+      boxShadow: {
+        sm: "0 1px 2px rgb(var(--c-deep) / .05), 0 8px 24px rgb(var(--c-deep) / .05)",
+        md: "0 2px 4px rgb(var(--c-deep) / .06), 0 14px 34px rgb(var(--c-deep) / .10)",
+        lg: "var(--shadow-lg)",
+        nav: "0 10px 30px rgb(var(--c-deep) / .35)",
+      },
       transitionTimingFunction: { out: "cubic-bezier(.22,1,.36,1)" },
       keyframes: {
         "fade-in": { from: { opacity: 0 }, to: { opacity: 1 } },

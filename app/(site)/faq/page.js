@@ -48,10 +48,10 @@ export default async function Faq() {
       <div className="mx-auto max-w-3xl">
         <SectionHeading as="h1" kicker="FAQ" title="Questions, answered." />
         <div>
-          <Accordion items={faqs} />
+          <Accordion items={faqs} plain />
         </div>
-        <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-card bg-panel/60 p-6 sm:flex-row sm:items-center">
-          <p className="text-lg">Still have a question?</p>
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <p className="text-xl font-semibold">Still have a question?</p>
           <Button href="/contact" variant="outline">
             Contact us
           </Button>
