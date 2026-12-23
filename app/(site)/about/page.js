@@ -1,7 +1,7 @@
 import site from "@/lib/site.json";
 import WorldImage from "@/components/ui/WorldImage";
-import { Button } from "@/components/ui/core";
-import { PageHeader, HeroCard, Section, IconCircle, RowList, Row } from "@/components/ui/app";
+import { Button, Icon } from "@/components/ui/core";
+import { Band, Heading } from "@/components/site/web";
 
 export const metadata = {
   title: "About",
@@ -14,102 +14,106 @@ const VALUES = [
   ["users", "Customer Satisfaction", "Listening to clients and delivering what we agreed."],
   ["heart", "Community Impact", "Doing business in a way that benefits people, institutions and communities."],
 ];
+const FOUNDERS = [
+  ["Abdulrahman Ibrahim Ibrahim", "Co-Founder and Chief Executive Officer"],
+  ["Salihu Tahir", "Co-Founder and Chief Financial Officer"],
+];
 
+/** About (23 Dec 2026 website look): open sections, no cards. */
 export default function About() {
   const c = site.company;
-  const card = "rounded-card bg-card p-5 shadow-sm sm:p-6";
   return (
-    <div className="wrap pb-10 pt-4">
-      <PageHeader title="About Zulhaco" sub="A Nigerian group built on ethics and craft." />
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <section id="story" className="overflow-hidden rounded-card bg-card shadow-sm">
-          <WorldImage
-            name="group-about"
-            alt=""
-            ratio="aspect-[16/9]"
-            priority
-            sizes="(min-width: 1024px) 55vw, 100vw"
-          />
-          <div className="p-5 sm:p-6">
-            <h2 className="mb-2 !text-lg !font-semibold">Our story</h2>
-            <p className="text-muted">
+    <>
+      <Band className="!pb-10 !pt-10 sm:!pt-14" inner="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+        <div>
+          <Heading as="h1" title="About Zulhaco" lead="A Nigerian group built on ethics and craft." />
+          <div className="mt-6 grid gap-4 text-[17px] leading-relaxed text-muted">
+            <p>
               Zulhaco Group operates through {c.legal}, bringing together printing, multimedia, apparel and
               community-impact divisions.
             </p>
-            <p className="mt-3 text-muted">
+            <p>
               Zulhaco began in late 2023, when its founders started developing the business concept. It was incorporated
               as {c.legal} on {c.incorporated}, and is structured around four complementary divisions that share one
               standard of professional and ethical conduct.
             </p>
           </div>
-        </section>
-        <div className="grid content-start gap-4">
-          <HeroCard>
-            <p className="mb-1 text-sm font-medium text-on-band/75">Vision</p>
-            <p className="text-lg">
-              To become a leading conglomerate recognised for its ethical practices, quality services and positive
-              societal impact.
-            </p>
-          </HeroCard>
-          <section className={card}>
-            <p className="mb-1 text-sm font-medium text-muted">Mission</p>
-            <p>
-              To build and nurture a business that delivers top-notch products and services while contributing to the
-              growth of other businesses and positively impacting society through adherence to Islamic principles.
-            </p>
-          </section>
         </div>
-      </div>
+        <WorldImage
+          name="group-about"
+          alt=""
+          ratio="aspect-[16/11]"
+          priority
+          className="rounded-[20px]"
+          sizes="(min-width: 1024px) 45vw, 100vw"
+        />
+      </Band>
 
-      <Section title="What we stand for" className="mt-8">
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <Band tone="dark" inner="grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <p className="text-sm font-semibold text-on-band/70">Vision</p>
+          <p className="mt-2 text-[clamp(1.375rem,2.6vw,1.75rem)] font-semibold leading-snug tracking-[-0.02em]">
+            To become a leading conglomerate recognised for its ethical practices, quality services and positive
+            societal impact.
+          </p>
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-on-band/70">Mission</p>
+          <p className="mt-2 text-[17px] leading-relaxed text-on-band/85">
+            To build and nurture a business that delivers top-notch products and services while contributing to the
+            growth of other businesses and positively impacting society through adherence to Islamic principles.
+          </p>
+        </div>
+      </Band>
+
+      <Band id="values">
+        <Heading title="What we stand for" />
+        <ul className="mt-8 grid sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-3">
           {VALUES.map(([icon, t, d]) => (
-            <li key={t} className="flex gap-3 rounded-row bg-card p-4 shadow-sm">
-              <IconCircle icon={icon} size={40} />
-              <div className="min-w-0">
-                <h3 className="!text-base !font-semibold">{t}</h3>
-                <p className="text-base text-muted">{d}</p>
+            <li key={t} className="flex gap-4 border-t border-line py-6">
+              <Icon name={icon} size={24} className="mt-0.5 shrink-0 text-primary" />
+              <div>
+                <h3 className="!text-[17px] !font-semibold !tracking-[-0.01em]">{t}</h3>
+                <p className="mt-1 text-[15px] leading-relaxed text-muted">{d}</p>
               </div>
             </li>
           ))}
         </ul>
-      </Section>
+      </Band>
 
-      <section className={`${card} mt-8`}>
-        <h2 className="mb-2 !text-lg !font-semibold">Islamic business principles, in practice</h2>
-        <p className="text-muted">
+      <Band tone="alt" inner="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+        <Heading title="Islamic business principles, in practice" />
+        <p className="text-[17px] leading-relaxed text-muted">
           We aim to be honest in what we represent, fair in our agreements, transparent in pricing and faithful to our
           commitments, with customers, employees, suppliers, partners and beneficiaries alike. We avoid deceptive or
           exploitative practices.
         </p>
-      </section>
+      </Band>
 
-      <Section title="The founders" id="leadership" className="mt-8">
-        <RowList className="sm:grid-cols-2">
-          {[
-            ["Abdulrahman Ibrahim Ibrahim", "Co-Founder and Chief Executive Officer"],
-            ["Salihu Tahir", "Co-Founder and Chief Financial Officer"],
-          ].map(([n, r]) => (
-            <Row
-              key={n}
-              lead={
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary font-medium text-on-primary">
-                  {n
-                    .split(" ")
-                    .map((x) => x[0])
-                    .slice(0, 2)
-                    .join("")}
-                </span>
-              }
-              title={n}
-              sub={r}
-            />
+      <Band id="leadership">
+        <Heading title="The founders" />
+        <ul className="mt-8 grid sm:grid-cols-2 sm:gap-x-12">
+          {FOUNDERS.map(([n, r]) => (
+            <li key={n} className="flex items-center gap-4 border-t border-line py-6">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-primary text-lg font-semibold text-on-primary">
+                {n
+                  .split(" ")
+                  .map((x) => x[0])
+                  .slice(0, 2)
+                  .join("")}
+              </span>
+              <div>
+                <p className="text-[17px] font-semibold">{n}</p>
+                <p className="text-[15px] text-muted">{r}</p>
+              </div>
+            </li>
           ))}
-        </RowList>
-      </Section>
+        </ul>
+      </Band>
 
-      <Section title="Company information" id="company" className="mt-8">
-        <dl className="divide-y divide-line rounded-card bg-card px-5 shadow-sm">
+      <Band tone="alt" id="company">
+        <Heading title="Company information" />
+        <dl className="mt-8 divide-y divide-line border-y border-line">
           {[
             ["Registered name", c.legal],
             ["Registration", `${c.rc} (Corporate Affairs Commission, Nigeria)`],
@@ -118,18 +122,25 @@ export default function About() {
             ["Also registered with", "SMEDAN"],
             ["Registered address", c.address],
           ].map(([k, v]) => (
-            <div key={k} className="grid gap-0.5 py-3.5 sm:grid-cols-[200px_1fr]">
-              <dt className="text-sm text-muted">{k}</dt>
-              <dd>{v}</dd>
+            <div key={k} className="grid gap-0.5 py-4 sm:grid-cols-[240px_1fr]">
+              <dt className="text-[15px] text-muted">{k}</dt>
+              <dd className="text-[15px] font-medium">{v}</dd>
             </div>
           ))}
         </dl>
-      </Section>
+      </Band>
 
-      <div className={`${card} mt-8 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center`}>
-        <p className="font-medium">Let’s work together.</p>
-        <Button href="/request-quote">Request a quote</Button>
-      </div>
-    </div>
+      <Band inner="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <Heading title="Let’s work together." />
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button href="/services" size="lg" icon="grid">
+            Explore our services
+          </Button>
+          <Button href="/request-quote" size="lg" variant="outline">
+            Request a quote
+          </Button>
+        </div>
+      </Band>
+    </>
   );
 }

@@ -50,17 +50,20 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
     </div>
   );
 }
-export function Accordion({ items, className = "" }) {
+export function Accordion({ items, className = "", plain = false }) {
   const [open, setOpen] = useState(null);
+  const px = plain ? "" : "px-5";
   return (
-    <div className={`divide-y divide-line rounded-card bg-card shadow-sm ${className}`}>
+    <div
+      className={`divide-y divide-line ${plain ? "border-y border-line text-[17px]" : "rounded-card bg-card shadow-sm"} ${className}`}
+    >
       {items.map((it) => (
         <div key={it.id}>
           <button
             type="button"
             aria-expanded={open === it.id}
             onClick={() => setOpen(open === it.id ? null : it.id)}
-            className="flex min-h-[56px] w-full items-center justify-between gap-4 px-5 text-left"
+            className={`flex min-h-[60px] w-full items-center justify-between gap-4 ${px} text-left ${plain ? "font-medium" : ""}`}
           >
             <span>{it.title}</span>
             <Icon
@@ -73,7 +76,7 @@ export function Accordion({ items, className = "" }) {
             className={`grid transition-[grid-template-rows] duration-300 ease-out ${open === it.id ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
           >
             <div className="overflow-hidden">
-              <div className="px-5 pb-5 text-muted">{it.body}</div>
+              <div className={`${px} pb-5 text-muted`}>{it.body}</div>
             </div>
           </div>
         </div>

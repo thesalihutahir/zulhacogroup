@@ -21,22 +21,21 @@ export default async function Careers() {
         lead="We are building a values-led Nigerian group. See where you could fit."
       />
       {jobs.length ? (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="divide-y divide-line border-y border-line">
           {jobs.map((j, i) => (
             <li key={j.id}>
               <Link
                 href={`/careers/${j.slug}`}
                 data-world={j.division === "group" ? undefined : j.division}
-                className={`group flex h-full flex-col gap-3 rounded-card bg-card p-6 no-underline shadow-sm transition hover:shadow-md`}
+                className="group flex flex-col gap-2 py-6 text-fg no-underline"
               >
-                <span className="block h-1 w-10 rounded-full bg-primary" />
-                <h2 className="!text-lg !font-semibold">{j.title}</h2>
+                <h2 className="!text-[19px] !font-semibold group-hover:underline">{j.title}</h2>
                 <p className="text-sm text-muted">
                   {dn(j.division)}
                   {j.location ? ` · ${j.location}` : ""}
                 </p>
                 {j.summary && <p className="text-muted">{j.summary}</p>}
-                <div className="mt-auto flex items-center justify-between pt-2">
+                <div className="flex items-center justify-between pt-1">
                   <Badge>{j.type}</Badge>
                   <span className="inline-flex items-center gap-2 text-link">View role</span>
                 </div>
@@ -45,13 +44,13 @@ export default async function Careers() {
           ))}
         </ul>
       ) : (
-        <EmptyState icon="briefcase" title="No open positions right now">
+        <EmptyState plain icon="briefcase" title="No open positions right now">
           You can still introduce yourself. We keep general applications on file.
         </EmptyState>
       )}
-      <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-card bg-panel/60 p-6 sm:flex-row sm:items-center">
+      <div className="mt-12 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h3 className="text-xl">Don’t see your role?</h3>
+          <h3 className="!text-xl !font-semibold">Don’t see your role?</h3>
           <p className="text-muted">Send a general application.</p>
         </div>
         <Button href="/careers/general" variant="outline">

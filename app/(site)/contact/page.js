@@ -1,11 +1,9 @@
 import ContactForm from "@/components/ContactForm";
 import { getSettings } from "@/lib/settings";
-import { Button } from "@/components/ui/core";
-import { PageHeader, QuickActions, IconCircle } from "@/components/ui/app";
-import Link from "next/link";
+import { Button, Icon } from "@/components/ui/core";
+import { Band, Heading } from "@/components/site/web";
 import { waLink } from "@/lib/format";
 import site from "@/lib/site.json";
-import { LEGAL_LINKS } from "@/lib/app-nav";
 import { qrSvg } from "@/lib/qr";
 import { siteUrl } from "@/lib/api";
 
@@ -70,57 +68,53 @@ export default async function Contact() {
     ["Save our contact", "Scan to add us to your phone's contacts.", await qrSvg(vcard)],
   ].filter(Boolean);
   return (
-    <div className="wrap pb-10 pt-4">
-      <PageHeader title="Contact us" sub="Need a price? A quote request gets you a faster, more precise reply." />
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
-        <div className="space-y-4">
-          <QuickActions
-            items={[
-              s.phones?.[0] && { icon: "phone", label: "Call", href: `tel:${s.phones[0]}` },
-              wa && { icon: "whatsapp", label: "WhatsApp", href: wa, external: true },
-              s.email && { icon: "mail", label: "Email", href: `mailto:${s.email}` },
-              { icon: "map", label: "Directions", href: maps, external: true },
-            ].filter(Boolean)}
+    <>
+      <Band className="!pt-10 sm:!pt-14" inner="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+        <div>
+          <Heading
+            as="h1"
+            title="Contact us"
+            lead="Need a price? A quote request gets you a faster, more precise reply."
           />
-          <ul className="divide-y divide-line rounded-card bg-card px-5 shadow-sm">
+          <div className="mt-6 flex flex-wrap gap-3">
+            {wa && (
+              <Button href={wa} target="_blank" rel="noopener noreferrer" icon="whatsapp">
+                WhatsApp us
+              </Button>
+            )}
+            <Button href="/request-quote" variant="outline">
+              Request a quote
+            </Button>
+          </div>
+          <dl className="mt-10 divide-y divide-line border-y border-line">
             {rows.map(([icon, k, v]) => (
-              <li key={k} className="flex items-start gap-3 py-4">
-                <IconCircle icon={icon} size={40} />
+              <div key={k} className="flex items-start gap-4 py-5">
+                <Icon name={icon} size={22} className="mt-0.5 shrink-0 text-primary" />
                 <div className="min-w-0">
-                  <p className="text-sm text-muted">{k}</p>
-                  <div>{v}</div>
+                  <dt className="text-sm text-muted">{k}</dt>
+                  <dd className="mt-0.5 text-[16px] font-medium">{v}</dd>
                 </div>
-              </li>
+              </div>
             ))}
-          </ul>
-          <div className="hidden gap-4 lg:grid lg:grid-cols-2">
+          </dl>
+          <div className="mt-8 hidden gap-8 lg:flex">
             {codes.map(([t, n, svg]) => (
-              <div key={t} className="rounded-card bg-card p-4 text-sm shadow-sm">
-                <div className="mx-auto w-28 rounded-lg bg-white p-1.5" dangerouslySetInnerHTML={{ __html: svg }} />
-                <p className="mt-3 font-semibold">{t}</p>
-                <p className="text-muted">{n}</p>
+              <div key={t} className="flex items-center gap-4 text-sm">
+                <div className="w-24 shrink-0 rounded-lg bg-white p-1.5" dangerouslySetInnerHTML={{ __html: svg }} />
+                <div>
+                  <p className="font-semibold">{t}</p>
+                  <p className="text-muted">{n}</p>
+                </div>
               </div>
             ))}
           </div>
-          <Button href="/request-quote" className="w-full">
-            Request a quote
-          </Button>
-          <section aria-label="Company" className="rounded-card bg-card p-5 text-sm shadow-sm">
-            <p className="font-semibold">{site.company.tagline}</p>
-            <p className="mt-1 text-muted">
-              {site.company.legal} · {site.company.rc}
-            </p>
-            <nav aria-label="Company and legal" className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-              {[["/about", "About"], ["/careers", "Careers"], ...LEGAL_LINKS].map(([h, l]) => (
-                <Link key={h} href={h} className="text-muted no-underline hover:text-fg">
-                  {l}
-                </Link>
-              ))}
-            </nav>
-          </section>
         </div>
-        <ContactForm />
-      </div>
-    </div>
+        <div>
+          <h2 className="!text-[19px] !font-bold">Send us a message</h2>
+          <p className="mb-5 mt-1 text-muted">We reply by email or phone, usually within working hours.</p>
+          <ContactForm />
+        </div>
+      </Band>
+    </>
   );
 }

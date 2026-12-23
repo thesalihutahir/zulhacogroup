@@ -4,9 +4,9 @@ export const metadata = { title: "Cookie Notice" };
 export default function Page() {
   return (
     <Block>
-      <article className="mx-auto max-w-2xl space-y-6 rounded-card bg-card p-5 shadow-sm sm:p-8">
+      <article className="max-w-2xl space-y-8 text-[16px] leading-relaxed">
         <header>
-          <h1 className="mb-3 !text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
+          <h1 className="mb-4 !text-[clamp(2.25rem,6vw,3.5rem)] !font-bold !leading-[1.03] !tracking-[-0.04em]">
             Cookie Notice
           </h1>
           <p className="rounded-row bg-warning-bg p-3 text-sm text-warning-fg">
@@ -14,18 +14,18 @@ export default function Page() {
           </p>
         </header>
         <section>
-          <h2 className="mb-1.5 !text-lg !font-semibold">Essential cookies only</h2>
+          <h2 className="mb-2 !text-[19px] !font-bold !tracking-[-0.02em]">Essential cookies only</h2>
           <p className="text-muted">
             This website uses cookies that are necessary for it to work, for example to keep you signed in to your
             account or to remember your light or dark theme choice.
           </p>
         </section>
         <section>
-          <h2 className="mb-1.5 !text-lg !font-semibold">What we do not do</h2>
+          <h2 className="mb-2 !text-[19px] !font-bold !tracking-[-0.02em]">What we do not do</h2>
           <p className="text-muted">We do not use advertising or tracking cookies.</p>
         </section>
         <section>
-          <h2 className="mb-1.5 !text-lg !font-semibold">Changes</h2>
+          <h2 className="mb-2 !text-[19px] !font-bold !tracking-[-0.02em]">Changes</h2>
           <p className="text-muted">
             If we add analytics in future, we will update this notice and ask where required.
           </p>

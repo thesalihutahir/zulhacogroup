@@ -4,7 +4,8 @@ import { FORM_FIELDS } from "@/lib/forms";
 import { HERO_OF, serviceImage, imageSrc } from "@/lib/images";
 import WorldImage from "@/components/ui/WorldImage";
 import { Button, Icon } from "@/components/ui/core";
-import { PageHeader, Section, Row, RowList, StickyBar } from "@/components/ui/app";
+import Link from "next/link";
+import { StickyBar } from "@/components/ui/app";
 import { WorldMark } from "@/components/theme/WorldSync";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }) {
   return s ? { title: s.title, description: s.summary || undefined } : {};
 }
 
-/** Service: a product-style screen. Prices and turnaround appear only once the founders confirm them. */
+/** Service: one open page (website look). Prices and turnaround appear only once the founders confirm them. */
 export default async function ServicePage({ params }) {
   const { slug } = await params;
   const s = await getService(slug);
@@ -32,85 +33,102 @@ export default async function ServicePage({ params }) {
     .map((f) => f.label);
   const quote = `/request-quote?division=${s.division}&service=${s.slug}`;
   return (
-    <div data-world={s.division} className="wrap max-w-3xl pb-10 pt-2 lg:pt-4">
+    <div data-world={s.division} className="bg-page">
       <WorldMark world={s.division} />
-      <PageHeader title={s.title} sub={d.name} back={`/divisions/${s.division}`} backLabel={`Back to ${d.name}`} />
-
-      <div className="overflow-hidden rounded-hero bg-card shadow-sm">
-        {s.images?.[0] ? (
-          <img src={s.images[0]} alt={s.title} className="aspect-[16/10] w-full object-cover" />
-        ) : (
-          <WorldImage
-            name={idx >= 0 ? serviceImage(s.division, idx) : HERO_OF[s.division]}
-            alt=""
-            ratio="aspect-[16/10]"
-            sizes="(min-width: 768px) 768px, 100vw"
-            priority
-          />
-        )}
-        {(s.summary || s.body) && (
-          <div className="space-y-3 p-5 text-[16px] sm:p-6">
-            {s.summary && <p className="text-[17px] font-medium">{s.summary}</p>}
-            {s.body &&
-              s.body.split(/\n\n+/).map((p, i) => (
-                <p key={i} className="text-muted">
-                  {p}
-                </p>
+      <section className="wrap grid gap-10 pb-14 pt-8 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-20">
+        <div>
+          <Link
+            href={`/divisions/${s.division}`}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-link no-underline hover:underline"
+          >
+            <Icon name="left" size={14} />
+            {d.name}
+          </Link>
+          <h1 className="mt-4 !text-[clamp(2.25rem,6vw,3.5rem)] !font-bold !leading-[1.03] !tracking-[-0.04em]">
+            {s.title}
+          </h1>
+          {s.summary && <p className="mt-4 text-[19px] leading-relaxed">{s.summary}</p>}
+          {s.body && (
+            <div className="mt-4 space-y-3 text-[17px] leading-relaxed text-muted">
+              {s.body.split(/\n\n+/).map((p, i) => (
+                <p key={i}>{p}</p>
               ))}
-          </div>
-        )}
-      </div>
-
-      {s.images?.length > 1 && (
-        <ul className="no-scrollbar -mx-5 mt-3 flex gap-3 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-          {s.images.slice(1).map((u) => (
-            <li key={u} className="w-[60vw] max-w-[260px] shrink-0">
-              <img src={u} alt={s.title} className="aspect-[4/3] w-full rounded-card object-cover" loading="lazy" />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {asks.length > 0 && (
-        <Section title="What to tell us" id="prepare">
-          <ul className="grid gap-2 rounded-card bg-card p-5 shadow-sm sm:grid-cols-2">
-            {asks.map((a) => (
-              <li key={a} className="flex items-center gap-2 text-base">
-                <Icon name="check" size={18} className="shrink-0 text-link" />
-                {a}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      <StickyBar>
-        <Button href={quote} icon="plus" block size="lg">
-          Request a quote for this
-        </Button>
-      </StickyBar>
+            </div>
+          )}
+          {asks.length > 0 && (
+            <div className="mt-8" id="prepare">
+              <h2 className="!text-[19px] !font-bold">What to tell us</h2>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {asks.map((a) => (
+                  <li key={a} className="flex items-center gap-2 text-base">
+                    <Icon name="check" size={18} className="shrink-0 text-link" />
+                    {a}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <StickyBar>
+            <Button href={quote} icon="plus" block size="lg" className="sm:!w-auto">
+              Request a quote for this
+            </Button>
+          </StickyBar>
+        </div>
+        <div>
+          {s.images?.[0] ? (
+            <img src={s.images[0]} alt={s.title} className="aspect-[4/3] w-full rounded-[20px] object-cover" />
+          ) : (
+            <WorldImage
+              name={idx >= 0 ? serviceImage(s.division, idx) : HERO_OF[s.division]}
+              alt=""
+              ratio="aspect-[4/3]"
+              className="rounded-[20px]"
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              priority
+            />
+          )}
+          {s.images?.length > 1 && (
+            <ul className="no-scrollbar -mx-5 mt-3 flex gap-3 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+              {s.images.slice(1).map((u) => (
+                <li key={u} className="w-[60vw] max-w-[220px] shrink-0">
+                  <img src={u} alt={s.title} className="aspect-[4/3] w-full rounded-2xl object-cover" loading="lazy" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
 
       {related.length > 0 && (
-        <Section title={`More from ${d.name}`} id="more">
-          <RowList>
-            {related.map((r) => (
-              <Row
-                key={r.id}
-                href={`/services/${r.slug}`}
-                lead={
-                  <img
-                    src={r.images?.[0] || imageSrc(serviceImage(s.division, all.indexOf(r)))}
-                    alt=""
-                    loading="lazy"
-                    className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                  />
-                }
-                title={r.title}
-                sub={r.summary}
-              />
-            ))}
-          </RowList>
-        </Section>
+        <section className="bg-panel py-14 sm:py-20" id="more">
+          <div className="wrap">
+            <h2 className="!text-[clamp(1.875rem,4vw,2.5rem)] !font-bold !leading-[1.1] !tracking-[-0.035em]">
+              More from {d.name}
+            </h2>
+            <ul className="mt-8 grid sm:grid-cols-2 sm:gap-x-12">
+              {related.map((r) => (
+                <li key={r.id} className="border-t border-line">
+                  <Link
+                    href={`/services/${r.slug}`}
+                    className="group flex items-center gap-4 py-5 text-fg no-underline"
+                  >
+                    <img
+                      src={r.images?.[0] || imageSrc(serviceImage(s.division, all.indexOf(r)))}
+                      alt=""
+                      loading="lazy"
+                      className="h-16 w-16 shrink-0 rounded-2xl object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="!text-[17px] !font-semibold group-hover:underline">{r.title}</h3>
+                      {r.summary && <p className="mt-0.5 text-[15px] text-muted">{r.summary}</p>}
+                    </div>
+                    <Icon name="right" size={16} className="shrink-0 text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
       )}
       <div className="h-20 sm:hidden" aria-hidden="true" />
     </div>

@@ -11,6 +11,7 @@ import { worldFromUrl, DIVISION_SHORT } from "@/lib/world";
 import { GROUP_TABS, ACCOUNT_TABS, MORE_LINKS, LEGAL_LINKS, divisionTabs, isActive } from "@/lib/app-nav";
 import site from "@/lib/site.json";
 import PillNav from "./PillNav";
+import { SiteHeader, SiteFooter } from "./SiteChrome";
 
 /** `hide` lists sections with nothing published yet (portfolio, insights, FAQ), so menus never lead to empty pages. */
 const visible = (hide) => (href) => !hide.some((x) => href.startsWith(x));
@@ -128,7 +129,7 @@ function SidePanel({ section, path, div, hide, contact }) {
               ? { href: "/donate", label: "Donate", icon: "heart" }
               : { href: `/request-quote?division=${div}`, label: "Request a quote", icon: "plus" },
           ]
-        : [{ href: "/divisions", label: "All divisions", icon: "grid" }]),
+        : [{ href: "/services", label: "All services", icon: "grid" }]),
       ...site.divisions
         .filter((d) => d.slug !== div)
         .map((d) => ({
@@ -198,7 +199,7 @@ function SidePanel({ section, path, div, hide, contact }) {
   );
 }
 
-/** App navigation for the public site and client account, built like the admin's:
+/** Navigation. Public pages: a normal website (SiteChrome.jsx). The signed-in client account: app navigation like the admin's:
  *  phone: top bar + the floating pill nav bar (same as the admin and the Android app);
  *  tablet and desktop: a floating icon rail, plus (desktop) a side panel with the current section's pages.
  *  Inside a division everything follows the division's colour world. */
@@ -212,6 +213,15 @@ export default function PublicNav({ hide = [], contact, children }) {
   useEffect(() => setMore(false), [path]);
   const home = div ? `/divisions/${div}` : "/";
   const section = sectionOf(path, div, account, hide);
+  // Public pages are a normal website (header, footer); the app chrome with the pill nav bar is for the signed-in account.
+  if (!account)
+    return (
+      <div className="site-web flex min-h-screen flex-col bg-page">
+        <SiteHeader path={path} div={div} hide={hide} />
+        <div className="flex-1">{children}</div>
+        <SiteFooter hide={hide} hours={contact?.hours} phones={contact?.phones} email={contact?.email} />
+      </div>
+    );
   const railActive = (href, label) =>
     label === "Divisions"
       ? section === "divisions"
@@ -221,7 +231,7 @@ export default function PublicNav({ hide = [], contact, children }) {
 
   return (
     <div
-      className={`min-h-screen pb-[calc(112px+env(safe-area-inset-bottom))] [--tabbar:96px] sm:pb-0 sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pb-0 print:pl-0 ${section ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
+      className={`min-h-screen bg-canvas pb-[calc(112px+env(safe-area-inset-bottom))] [--tabbar:96px] sm:pb-0 sm:pl-[100px] sm:[--tabbar:0px] print:bg-white print:pb-0 print:pl-0 ${section ? "lg:pl-[340px]" : "lg:pl-[108px]"}`}
     >
       {/* Phone top bar */}
       <header className="print:hidden sticky top-0 z-30 bg-canvas/90 backdrop-blur-md safe-t sm:hidden">

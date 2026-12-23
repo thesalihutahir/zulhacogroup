@@ -140,8 +140,10 @@ export const Avatar = ({ name = "?", size = 36, className = "", src = null }) =>
     </span>
   );
 };
-export const EmptyState = ({ icon = "box", title, children, action }) => (
-  <div className="grid place-items-center rounded-card bg-card px-6 py-12 text-center shadow-sm">
+export const EmptyState = ({ icon = "box", title, children, action, plain = false }) => (
+  <div
+    className={`grid place-items-center px-6 py-12 text-center ${plain ? "border-y border-line" : "rounded-card bg-card shadow-sm"}`}
+  >
     <span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-tint text-link">
       <Icon name={icon} size={26} />
     </span>

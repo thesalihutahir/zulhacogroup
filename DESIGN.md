@@ -6,10 +6,17 @@ replaces: zulhaco-minimal-app (2026-12-19)
 
 # Zulhaco design system: pill app
 
-Approved by the founders on 23 December 2026 (it replaces the 19 December look). The public site, the client account,
+Approved by the founders on 23 December 2026 (it replaces the 19 December look). The client account (after sign-in),
 the staff admin and the Android admin app are one product and look the same: soft white cards on the panel colour,
 big bold titles, round icon buttons, pill chips and a floating navy pill nav bar. Approved mockups: project files
 `redesign-2026-12/`. Read this before any UI work.
+
+The public pages are a normal company website, not an app (founders, 23 Dec 2026; mockups
+`redesign-2026-12/public-v2/`): a sticky header (logo, Home · Services · About · Our work · Contact, Sign in, Request a
+quote; a menu on phones), a navy footer with company details, and open full-width sections (`components/site/web.jsx`:
+`Band`, `Heading`) separated by colour and thin lines, not cards. No pill nav bar on public pages. The homepage says
+what the company does and leads to `/services`, which sends visitors to the four divisions. Forms and the quote
+wizard may keep a card surface.
 
 ## Non-negotiables
 
@@ -46,6 +53,7 @@ No kicker/eyebrow labels above headings.
 ## Layout
 
 - Phone first. 16px screen padding (24px desktop), 12px between cards, 44px minimum touch targets.
+- Public website: see above (`components/shell/SiteChrome.jsx`). Everything below is the signed-in app.
 - Phone: logo with round buttons on top, then the big title; the floating pill nav bar (`components/shell/PillNav.jsx`)
   16px from the screen edges. The current tab is a light pill with icon and name, the others icons only, the main
   action a round primary button. Tablet and desktop: a navy pill rail; the current section is a light pill.

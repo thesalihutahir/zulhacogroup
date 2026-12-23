@@ -316,6 +316,17 @@
 .sticky-bar {
   bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom));
 }
+/* On the public website the page colour, not the app canvas, sits behind the bar. */
+.site-web .sticky-bar {
+  --tw-gradient-from: rgb(var(--c-page)) var(--tw-gradient-from-position);
+  --tw-gradient-via: rgb(var(--c-page) / 0.95) var(--tw-gradient-via-position);
+  --tw-gradient-to: rgb(var(--c-page) / 0) var(--tw-gradient-to-position);
+}
+@media (min-width: 640px) {
+  .site-web .sticky-bar {
+    background-image: none;
+  }
+}
 
 /* The document sizes itself to the space it has (a container), not to the screen: on a phone it re-flows, in a
    print or PDF (always wider than 640px) it takes the full A4 layout, and so does the copy made for Download. */
