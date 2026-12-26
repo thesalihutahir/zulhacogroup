@@ -1,9 +1,13 @@
 # Calls the site's scheduled endpoints. Set repository secrets SITE_URL (https://yourdomain.com) and CRON_SECRET.
+# SITE_URL is the live (production) site, so these jobs run wherever production is hosted (Cloudflare or Vercel).
 # GitHub may delay scheduled runs by 10+ minutes and pauses them after 60 days without repository activity.
 # For the 15-minute response reminders to be dependable, call the same URLs from cron-job.org (README 3.4).
 name: scheduled-jobs
 on:
-  schedule: [{ cron: "*/5 * * * *" }]
+  schedule:
+    - cron: "*/5 * * * *" # response-time alerts and virus-scan retries
+    - cron: "0 6 * * *" # 07:00 Lagos: deadline and expiry reminders, tidying
+    - cron: "15 22 * * *" # 23:15 Lagos: monthly books on the last day of a month (needs Lagos hour 23)
   workflow_dispatch:
 jobs:
   ping:
@@ -12,9 +16,19 @@ jobs:
       - env:
           SITE_URL: ${{ secrets.SITE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          EVENT: ${{ github.event_name }}
         run: |
           if [ -z "$SITE_URL" ]; then echo "SITE_URL not set, skipping"; exit 0; fi
-          curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/sla"
-          curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/scan"
-          # The daily deadline and expiry reminders run from Vercel Cron (vercel.json); run them here only by hand.
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/reminders"; fi
+          call() { curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/$1"; echo; }
+          case "$SCHEDULE" in
+            "0 6 * * *") call reminders ;;
+            "15 22 * * *") call books ;;
+            *)
+              call sla
+              call scan
+              # A run by hand also runs the daily jobs. Both are safe to repeat: reminders are sent once per step,
+              # and the books are prepared only once, late on the last day of a month.
+              if [ "$EVENT" = "workflow_dispatch" ]; then call reminders; call books; fi
+              ;;
+          esac
