@@ -41,7 +41,7 @@ function Shell({ ok, title, sub, rows = [], children, paper = true }) {
 
 export default async function Verify({ params }) {
   const { kind, key: raw, sig } = await params;
-  const v = await checkCode(kind, decodeURIComponent(raw), sig, kind === "o" ? await getStaff() : null);
+  const v = await checkCode(kind, decodeURIComponent(raw), sig, ["o", "r"].includes(kind) ? await getStaff() : null);
   const c = v.collect;
   return (
     <Shell ok={v.ok} paper={v.paper} title={v.title} sub={v.sub} rows={v.rows}>
@@ -58,7 +58,7 @@ export default async function Verify({ params }) {
                 the amount is recorded as owed.
               </p>
             )}
-            <CollectButton id={c.id} code={sig} />
+            <CollectButton id={c.id} code={sig} receipt={c.receipt} />
           </>
         ))}
     </Shell>

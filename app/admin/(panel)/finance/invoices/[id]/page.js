@@ -16,7 +16,10 @@ export default async function InvoiceAdmin({ params, searchParams }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/admin/orders/${v.orderId}`} className="inline-flex items-center gap-1 text-sm no-underline">
+        <Link
+          href={`/admin/jobs/${v.requestId || v.orderId}`}
+          className="inline-flex items-center gap-1 text-sm no-underline"
+        >
           <Icon name="left" size={14} />
           Back to order {v.ref}
         </Link>

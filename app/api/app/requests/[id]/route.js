@@ -97,7 +97,7 @@ export async function GET(_req, { params }) {
         ? { id: order.id, status: order.status, debt: !!order.debt, closedHow: order.closedHow || null }
         : null,
       invoice: openInvoice ? { number: openInvoice.number, total: openInvoice.total } : null,
-      showQuotes: !!p.showQuotes && (step.step === "quote" || !order),
+      showQuotes: !!p.showQuotes && (["request", "quote"].includes(step.step) || !order),
       orderPage: op ? orderForApp(op) : null,
       history: p.history.map((h) => ({ at: h.at, by: h.by || "", label: h.label || "", note: h.note || "" })),
       startTab: step.step === "design" && p.messages.length ? "chat" : "details",

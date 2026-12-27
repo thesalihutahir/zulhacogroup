@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { jobStep, leastBusy, owedOn, STEP_IDS } from "../lib/core/job-flow.js";
 
 test("job steps follow the request, payment, proof and handover", () => {
-  assert.equal(jobStep({ status: "new" }, null).step, "quote");
+  assert.equal(jobStep({ status: "new" }, null).step, "request");
   assert.equal(jobStep({ status: "quoted" }, null).step, "quote");
   assert.ok(jobStep({ status: "lost" }, null).stopped);
   assert.equal(jobStep({}, { status: "confirmed", paid: 0 }).step, "payment");

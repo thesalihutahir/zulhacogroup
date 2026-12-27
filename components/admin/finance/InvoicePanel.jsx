@@ -320,6 +320,7 @@ export default function InvoicePanel({ order, invoices, canCreate, canVoid, canP
                   options={[
                     { value: "transfer", label: "Moniepoint" },
                     { value: "jaiz", label: "Jaiz" },
+                    { value: "pos", label: "Moniepoint, by POS card" },
                     { value: "cash", label: "Cash" },
                   ]}
                 />
