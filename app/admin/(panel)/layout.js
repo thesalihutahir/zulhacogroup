@@ -1,4 +1,5 @@
 import { requireStaff } from "@/lib/session";
+import PageHead from "@/components/shell/PageHead";
 import AdminShell from "@/components/shell/AdminShell";
 import { getSettings } from "@/lib/settings";
 import { getSecurity } from "@/lib/mfa";
@@ -20,9 +21,7 @@ export default async function PanelLayout({ children }) {
     return (
       <AdminShell staff={staff} modules={{}}>
         <div className="space-y-5">
-          <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
-            Set up two-factor sign-in
-          </h1>
+          <PageHead title="Set up two-factor sign-in" />
           <SecurityPanel enabled={!!sec?.enabled} recoveryLeft={0} enrolledOn="" policy forced />
         </div>
       </AdminShell>

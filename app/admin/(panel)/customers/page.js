@@ -1,32 +1,28 @@
 import { requireStaff } from "@/lib/session";
-import { loadCustomers } from "@/lib/customers-page";
-import { DataTable } from "@/components/ui/core";
+import { loadCustomerList } from "@/lib/customers-page";
+import PageHead from "@/components/shell/PageHead";
+import CustomersView from "@/components/admin/customers/CustomersView";
+import { Button } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Customers" };
+
 export default async function Customers() {
-  await requireStaff("customers:view");
-  const rows = await loadCustomers();
-  const columns = [
-    {
-      key: "name",
-      label: "Customer",
-      render: (c) => (
-        <span>
-          {c.name}
-          <span className="block text-xs text-muted">{c.organisation}</span>
-        </span>
-      ),
-    },
-    { key: "email", label: "Email" },
-    { key: "phone", label: "Phone" },
-    { key: "city", label: "City" },
-    { key: "lastRequest", label: "Last request" },
-  ];
+  const staff = await requireStaff("customers:view");
+  const { rows, seesMoney, canAdd } = await loadCustomerList(staff);
   return (
-    <div className="space-y-5">
-      <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">Customers</h1>
-      <DataTable columns={columns} rows={rows} />
+    <div>
+      <PageHead
+        title="Customers"
+        action={
+          canAdd && (
+            <Button href="/admin/customers/new" icon="plus" size="sm">
+              New customer
+            </Button>
+          )
+        }
+      />
+      <CustomersView rows={rows} seesMoney={seesMoney} />
     </div>
   );
 }

@@ -154,64 +154,6 @@ function Transactions({ items }) {
   );
 }
 
-function Budgets({ lines, month, canManage }) {
-  return (
-    <section className="min-w-0 rounded-card bg-card p-5 shadow-sm">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="!text-[1rem] !font-semibold">
-          Budget status <span className="text-sm font-normal text-muted">{monYear(month)}</span>
-        </h2>
-        {canManage && (
-          <Link
-            href="/admin/finance/budgets"
-            className="flex items-center gap-1 text-sm font-medium text-link no-underline hover:underline"
-          >
-            Budgets
-            <Icon name="right" size={14} />
-          </Link>
-        )}
-      </div>
-      {!lines.length ? (
-        <p className="text-sm text-muted">
-          No budget set for this month. {canManage ? "Set one to see spending against plan." : ""}
-        </p>
-      ) : (
-        <ul className="space-y-4">
-          {lines.map((b) => {
-            const pct = b.budget ? (b.spent / b.budget) * 100 : 0,
-              over = pct > 100,
-              near = !over && pct >= 85;
-            return (
-              <li key={b.category}>
-                <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-                  <span className="font-medium">{b.category}</span>
-                  <span className="num text-muted">
-                    <span className="text-fg">{fmt(b.spent)}</span> of {fmt(b.budget)}
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-panel">
-                  <div
-                    className={`h-full rounded-full ${over ? "bg-danger-solid" : near ? "bg-warning-solid" : "bg-primary"}`}
-                    style={{ width: `${Math.min(100, pct)}%` }}
-                  />
-                </div>
-                {(over || near) && (
-                  <p
-                    className={`mt-1 flex items-center gap-1 text-xs font-medium ${over ? "text-danger-fg" : "text-warning-fg"}`}
-                  >
-                    <Icon name="alert" size={13} />
-                    {over ? `Over budget by ${fmt(b.spent - b.budget)}` : `${Math.round(pct)}% used`}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 const PRESETS = [
   ["month", "This month"],
   ["quarter", "3 months"],
@@ -219,18 +161,8 @@ const PRESETS = [
   ["year", "12 months"],
 ];
 
-/** The finance overview: four figures, month-by-month figures, where money went, recent movements and budgets. No charts. */
-export default function FinanceOverview({
-  data,
-  preset,
-  division,
-  divisions,
-  periodLabel,
-  txns,
-  budgets,
-  budgetMonth,
-  canManageBudgets,
-}) {
+/** The finance overview: four figures, month-by-month figures, where money went and recent movements. No charts. */
+export default function FinanceOverview({ data, preset, division, divisions, periodLabel, txns }) {
   const router = useRouter();
   const q = (p, d) => `/admin/finance?p=${p}${d ? `&d=${d}` : ""}`;
   const k = data.kpis,
@@ -293,10 +225,7 @@ export default function FinanceOverview({
         <MonthTable data={data.trend} />
         <Breakdown parts={data.breakdown} total={data.totalSpend} />
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Transactions items={txns} />
-        <Budgets lines={budgets} month={budgetMonth} canManage={canManageBudgets} />
-      </div>
+      <Transactions items={txns} />
     </div>
   );
 }

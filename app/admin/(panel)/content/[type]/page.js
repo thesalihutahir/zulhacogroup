@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PageHead from "@/components/shell/PageHead";
 import { requireStaff } from "@/lib/session";
 import { loadContentList } from "@/lib/content-page";
 import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
@@ -35,14 +36,14 @@ export default async function ContentList({ params }) {
   ];
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
-          {list.label}
-        </h1>
-        <Button href={`/admin/content/${type}/new`} icon="plus" size="sm">
-          New
-        </Button>
-      </div>
+      <PageHead
+        title={list.label}
+        action={
+          <Button href={`/admin/content/${type}/new`} icon="plus">
+            Add one
+          </Button>
+        }
+      />
       {type === "services" && !rows.length && (
         <p className="rounded-2xl bg-info-bg p-4 text-info-fg">
           No services saved yet. The public site is showing the default service names from your company profile. Add

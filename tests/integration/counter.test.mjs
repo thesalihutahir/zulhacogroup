@@ -255,3 +255,79 @@ test("handover: scanned, typed, by receipt, or phone number with a reason; the d
   assert.deepEqual([o.closedHow, o.closedNote, !!o.debt], ["phone", "Lost the receipt", false]);
   await balanced();
 });
+
+test("the app gets the same New job and Hand over data as the website, without our costs", async () => {
+  const newJob = await import("../../app/api/app/jobs/new/route.js"),
+    handover = await import("../../app/api/app/handover/route.js"),
+    page = await import("../../app/api/app/requests/[id]/route.js");
+  const get = async (h, params) => {
+    const r = await h(new Request("http://x/api"), { params: Promise.resolve(params || {}) });
+    return { status: r.status, ...(await r.json()) };
+  };
+  await as("ada");
+  const n = await get(newJob.GET);
+  assert.deepEqual([n.status, n.canPrice, n.canPay], [200, true, true]);
+  assert.equal(n.priceList[0].name, "A5 flyers");
+  assert.equal(n.priceList[0].materialPerUnit, undefined);
+  assert.equal((await get(handover.GET)).canPay, true);
+  const s = await sell(),
+    j = (await get(page.GET, { id: s.id })).job;
+  assert.deepEqual([j.what, j.dueLabel, j.owed, j.can.pay, j.quoteOut], ["2 Banner", "Wed 30 Dec", 90000, true, null]);
+  assert.ok(j.startAmount > 0);
+  const q = await sell({ next: "quote" }),
+    k = (await get(page.GET, { id: q.id })).job;
+  assert.match(k.quoteOut.message, /₦90,000\. See it here: http/);
+  await as("creative");
+  assert.equal((await get(newJob.GET)).status, 403);
+});
+
+test("a new customer is added once, and only by people who may start a job", async () => {
+  const customers = await import("../../app/api/admin/customers/route.js");
+  await as("ada");
+  const a = await call(customers.POST, { name: "Zainab Lawal", phone: "0806 777 0199" });
+  assert.equal(a.status, 200);
+  const twin = await call(customers.POST, { name: "Z. Lawal", phone: "+234 806 777 0199" });
+  assert.equal(twin.status, 409);
+  assert.equal(twin.id, a.id);
+  await as("creative");
+  assert.equal((await call(customers.POST, { name: "Someone Else", phone: "08067770100" })).status, 403);
+});
+
+test("the app's Home, customers and money show what the website shows, to the same people", async () => {
+  const home = await import("../../app/api/app/home/route.js"),
+    list = await import("../../app/api/app/customers/route.js"),
+    one = await import("../../app/api/app/customers/[id]/route.js"),
+    money = await import("../../app/api/app/money/route.js"),
+    newJob = await import("../../app/api/app/jobs/new/route.js"),
+    page = await import("../../app/api/app/requests/[id]/route.js");
+  const get = async (h, url = "http://x/api", params) => {
+    const r = await h(new Request(url), { params: Promise.resolve(params || {}) });
+    return { status: r.status, ...(await r.json()) };
+  };
+  await as("ada");
+  const h = await get(home.GET, "http://x/api?v=2");
+  assert.match(h.hello, /, ada$/);
+  assert.equal(h.totals ?? null, null); // the front desk does not see the bank balances
+  assert.equal(h.canCreate, true);
+  const l = await get(list.GET, "http://x/api?v=2"),
+    amina = l.rows.find((r) => r.name === "Amina Bello");
+  assert.ok(amina.jobs > 0);
+  const c = await get(one.GET, undefined, { id: amina.id });
+  assert.equal(c.customer.name, "Amina Bello");
+  assert.equal((await get(one.GET, undefined, { id: "nobody" })).status, 404);
+  assert.equal((await get(newJob.GET, `http://x/api?customer=${amina.id}`)).customer.name, "Amina Bello");
+  const s = await sell();
+  assert.equal((await get(page.GET, undefined, { id: s.id })).job.proof.count, 0);
+
+  await person("cfo", "cfo", ["group"]);
+  await as("cfo");
+  const m = await get(money.GET);
+  assert.equal(m.status, 200);
+  assert.ok(m.pages.length > 3 && m.totals.places.length > 0);
+  assert.equal(
+    m.totals.places.reduce((n, p) => n + p.amount, 0),
+    m.totals.total
+  );
+  await as("creative");
+  assert.equal((await get(money.GET)).status, 403);
+});

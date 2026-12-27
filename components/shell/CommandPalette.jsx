@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/core";
 import { useEscape, useLockScroll, useFocusTrap } from "@/lib/hooks";
 
-/** Quick search (Ctrl/⌘ + K): jump to pages, requests, orders, invoices, customers, people and tasks. */
+/** Quick search (Ctrl/⌘ + K): jump to pages, jobs, invoices, customers and staff. */
 /** Quick search (Ctrl/⌘ K). Render it once per page; buttons open it through `open`/`onOpenChange` or `trigger`. */
 export default function CommandPalette({ items, trigger, open: cOpen, onOpenChange }) {
   const router = useRouter(),
@@ -65,7 +65,7 @@ export default function CommandPalette({ items, trigger, open: cOpen, onOpenChan
       items
         .filter((i) => !q.trim() || i.label.toLowerCase().includes(q.trim().toLowerCase()))
         .slice(0, 6)
-        .map((i) => ({ type: "Go to", title: i.label, subtitle: i.section, href: i.href, icon: i.icon })),
+        .map((i) => ({ type: "Go to", title: i.label, subtitle: i.sub || "", href: i.href, icon: i.icon })),
     [items, q]
   );
   const all = [...remote, ...pages];
@@ -109,7 +109,7 @@ export default function CommandPalette({ items, trigger, open: cOpen, onOpenChan
                     setSel(0);
                   }}
                   onKeyDown={key}
-                  placeholder="Search requests, orders, invoices, people…"
+                  placeholder="Name, phone, job or invoice"
                   aria-label="Search"
                   role="combobox"
                   aria-expanded="true"

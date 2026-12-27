@@ -4,9 +4,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/core";
 import TakePayment from "./TakePayment";
 
-/** "Take payment" on a job. `start` opens the sheet at once (after a new job, or when the customer agrees). */
+/** "Take payment" on a job. It stays on the page once nothing is owed (without its button), so the receipt of the last
+ *  payment is not lost when the page refreshes behind it. `start` opens the sheet at once (after a new job, or when the customer agrees). */
 export default function PayButton({ job, start = false, children = "Take payment", ...rest }) {
-  const [open, setOpen] = useState(start);
+  const [open, setOpen] = useState(start && job.owed > 0);
   const router = useRouter(),
     path = usePathname();
   const close = () => {
@@ -15,9 +16,11 @@ export default function PayButton({ job, start = false, children = "Take payment
   };
   return (
     <>
-      <Button icon="wallet" onClick={() => setOpen(true)} {...rest}>
-        {children}
-      </Button>
+      {job.owed > 0 && (
+        <Button onClick={() => setOpen(true)} {...rest}>
+          {children}
+        </Button>
+      )}
       <TakePayment job={job} open={open} onClose={close} />
     </>
   );

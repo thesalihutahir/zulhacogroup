@@ -5,17 +5,13 @@ import { price, pricingRules } from "@/lib/core/pricing.js";
 import { Button, EmptyState, Icon } from "@/components/ui/core";
 import { Drawer, Modal } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, SearchInput, Switch } from "@/components/ui/forms";
+import { Tabs } from "@/components/ui/nav";
+import { Item, Items } from "@/components/ui/rows";
+import PageHead from "@/components/shell/PageHead";
+import { naira } from "@/lib/format";
 import { useAct } from "../useAct";
 import PriceCalculator from "./PriceCalculator";
-import {
-  RULE_FIELDS,
-  rulesForm,
-  rulesFromForm,
-  blankItem,
-  asItem,
-  sampleQty,
-  productRow,
-} from "@/lib/core/pricing-form.js";
+import { RULE_FIELDS, rulesForm, rulesFromForm, blankItem, asItem, sampleQty } from "@/lib/core/pricing-form.js";
 
 const blank = blankItem;
 
@@ -69,74 +65,74 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
   const editable = form && canEdit(form.division);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {divisions.length > 1 && (
-          <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full bg-card p-1 shadow-sm">
-            {divisions.map((d) => (
-              <button
-                key={d.slug}
-                onClick={() => setDiv(d.slug)}
-                className={`rounded-full px-4 py-1.5 text-sm ${div === d.slug ? "bg-deep text-on-band" : ""}`}
+    <div>
+      <PageHead
+        title="Prices"
+        sub="Quotes and online requests use this list"
+        action={
+          <>
+            {canRules && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon="cog"
+                className="!border-card !bg-card"
+                onClick={() => setRulesOpen(true)}
               >
-                {d.name}
-              </button>
-            ))}
-          </div>
+                Price rules
+              </Button>
+            )}
+            {canEdit(div) && (
+              <Button size="sm" icon="plus" onClick={() => open(null)}>
+                Add an item
+              </Button>
+            )}
+          </>
+        }
+      />
+      <div className="space-y-3.5">
+        <SearchInput value={q} onChange={setQ} placeholder="Search items" className="search-pill lg:max-w-md" />
+        {divisions.length > 1 && (
+          <Tabs
+            tabs={divisions.map((d) => ({ id: d.slug, label: d.name }))}
+            value={div}
+            onChange={setDiv}
+            className="-mx-4 !max-w-[100vw] px-4 sm:mx-0 sm:!max-w-full sm:px-0"
+          />
         )}
-        <div className="ml-auto flex gap-2">
-          {canRules && (
-            <Button variant="soft" size="sm" icon="cog" onClick={() => setRulesOpen(true)}>
-              Rules
-            </Button>
-          )}
-          {canEdit(div) && (
-            <Button size="sm" icon="plus" onClick={() => open(null)}>
-              Add product
-            </Button>
-          )}
-        </div>
-      </div>
-      <SearchInput value={q} onChange={setQ} placeholder="Search products" />
-      {shown.length ? (
-        <ul className="space-y-2">
-          {shown.map((it) => {
-            const p = price(it, sampleQty(it), { rules }),
-              row = productRow(it, p);
-            return (
-              <li key={it.id}>
-                <button
+        {shown.length ? (
+          <Items label="Items">
+            {shown.map((it) => {
+              const p = price(it, sampleQty(it), { rules });
+              return (
+                <Item
+                  key={it.id}
                   onClick={() =>
                     canEdit(it.division) ? open(it) : setCalc({ item: it, qty: String(sampleQty(it)), opts: [] })
                   }
-                  className="flex w-full items-center justify-between gap-3 rounded-card bg-card p-4 text-left shadow-sm"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium">
-                      {it.name}
-                      {!it.active && <span className="ml-2 text-sm font-normal text-muted">Hidden</span>}
-                    </span>
-                    <span className="block text-sm text-muted">{row.subtitle}</span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block font-semibold tabular-nums">{row.total}</span>
-                    <span className="block text-xs text-muted">{row.forQty}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <EmptyState icon="coins" title="No products priced yet">
-          Add a product with what it costs you per unit and the profit you want. Quotes can then be priced in one tap.
-        </EmptyState>
-      )}
+                  icon="quote"
+                  title={it.name}
+                  sub={`From ${Number(p.qty).toLocaleString("en-NG")}${it.unit ? ` ${it.unit}` : ""}`}
+                  value={naira(p.unitPrice)}
+                  status={it.active === false ? "Hidden" : null}
+                  statusTone="warning"
+                />
+              );
+            })}
+          </Items>
+        ) : (
+          <EmptyState icon="quote" title={q ? "Nothing by that name" : "No prices yet"}>
+            {q
+              ? "Try a shorter word."
+              : "Add an item with what it costs you and the profit you want. Quotes and new jobs then price themselves."}
+          </EmptyState>
+        )}
+      </div>
 
       <Drawer
         open={!!form}
         onClose={() => setForm(null)}
-        title={form?.id ? "Edit product" : "New product"}
+        title={form?.id ? form.name || "Edit item" : "New item"}
         width="sm:max-w-lg"
         footer={
           editable && (
@@ -161,8 +157,8 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
         }
       >
         {form && (
-          <div className="space-y-4">
-            <Field label="Product or service" required>
+          <div className="soft-fields space-y-4">
+            <Field label="Item" required>
               {(a) => (
                 <TextInput
                   {...a}
@@ -281,7 +277,7 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
       <Modal
         open={rulesOpen}
         onClose={() => setRulesOpen(false)}
-        title="Pricing rules"
+        title="Price rules"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRulesOpen(false)}>

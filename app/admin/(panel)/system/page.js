@@ -3,6 +3,7 @@ import { loadSystem } from "@/lib/system-page";
 import { SystemDash } from "@/components/dashboards/dashboards";
 import { Badge, Icon } from "@/components/ui/core";
 import TestDataPanel from "@/components/admin/TestDataPanel";
+import PageHead from "@/components/shell/PageHead";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "System health" };
@@ -11,14 +12,10 @@ export default async function System() {
   const { data, cfg, owner, tdStatus, tdPreview } = await loadSystem(me);
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
-          System health
-        </h1>
-        <p className="text-muted">
-          Background jobs, email delivery, uploads and which services are configured. Values of keys are never shown.
-        </p>
-      </div>
+      <PageHead
+        title="System health"
+        sub="Background jobs, email, uploads and connected services. Keys are never shown."
+      />
       <SystemDash data={data} />
       <section className="rounded-card bg-card p-5 shadow-sm sm:p-6">
         <h2 className="mb-3 !text-[1rem] !font-semibold">Configuration</h2>

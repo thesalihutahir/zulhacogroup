@@ -5,11 +5,27 @@ import { REQUEST_STATUS, ARTWORK_STATUS, QUOTE_STATUS } from "@/lib/constants";
 import { statusTone } from "@/lib/status";
 import { requestRow } from "@/lib/core/app-shape.js";
 import { pricingRules } from "@/lib/core/pricing.js";
+import { shortDay } from "@/lib/core/jobs-list.js";
+import { naira } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 const msgKind = (m) =>
   m.visibility === "internal" ? "internal note" : m.from === "customer" ? "customer" : "sent to customer";
+
+/** The latest proof as the Design step shows it: a picture when it is one, when it was sent, and the last reply. */
+function proofForApp({ proofs, order, messages }) {
+  const last = proofs[proofs.length - 1],
+    reply = [...messages].reverse().find((m) => m.from === "customer"),
+    clean = last?.status === "clean";
+  return {
+    count: proofs.length,
+    file: clean ? last.id : null,
+    picture: clean && /\.(png|jpe?g|webp|gif)$/i.test(last.name),
+    sentAt: (order?.history || []).filter((h) => h.to === "proof_sent").pop()?.at || null,
+    reply: reply ? { at: reply.at, text: reply.body } : null,
+  };
+}
 
 /** One job for the app: everything the website's job page shows (lib/job-page.js), ready to draw. The request
  *  fields stay where older app builds read them; `job` holds the steps, the Now card and the order. */
@@ -27,10 +43,10 @@ export async function GET(_req, { params }) {
   const details = [
     ...answers,
     ...(r.artworkStatus ? [{ label: "Artwork", value: ARTWORK_STATUS[r.artworkStatus] || r.artworkStatus }] : []),
-    ...(order?.dueDate || r.deadline ? [{ label: "Needed by", value: order?.dueDate || r.deadline }] : []),
+    ...(order?.dueDate || r.deadline ? [{ label: "Needed by", value: shortDay(order?.dueDate || r.deadline) }] : []),
     {
-      label: "Delivery",
-      value: `${(order?.delivery?.method || r.delivery) === "collection" ? "Collection" : "Delivery"}${
+      label: "How they get it",
+      value: `${(order?.delivery?.method || r.delivery) === "collection" ? "They collect it" : "We deliver it"}${
         order?.delivery?.address ? ` · ${order.delivery.address}` : ""
       }`,
     },
@@ -91,7 +107,27 @@ export async function GET(_req, { params }) {
         order ? ` · Production: ${order.productionAssigned ? order.assignedName : "after payment"}` : ""
       }`,
       owed: p.owed,
+      what: order?.summary || r.summary || r.serviceTitle || r.divisionLabel || "",
+      dueLabel: shortDay(order?.dueDate || r.deadline || ""),
+      assisted: !!r.assisted,
+      startAmount: order && !order.paid ? p.startAmount : 0,
+      // The price the customer is deciding on, with the WhatsApp message that carries its link
+      quoteOut: p.quoteOut && {
+        id: p.quoteOut.id,
+        total: p.quoteOut.total,
+        phone: p.quoteOut.phone,
+        message: `Hello ${p.quoteOut.name}, your price from Zulhaco for ${p.quoteOut.what} is ${naira(p.quoteOut.total)}. See it here: ${p.quoteOut.link}`,
+      },
       proofs: p.proofs.length,
+      proof: proofForApp(p),
+      ref: order?.ref || r.ref,
+      orderNo: order?.ref || "",
+      frontDesk: r.assignedName || "",
+      production: order?.productionAssigned ? order.assignedName : "",
+      delivery: {
+        method: order?.delivery?.method || r.delivery || "delivery",
+        address: order?.delivery?.address || "",
+      },
       can: may,
       order: order
         ? { id: order.id, status: order.status, debt: !!order.debt, closedHow: order.closedHow || null }

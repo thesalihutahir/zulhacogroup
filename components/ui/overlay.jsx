@@ -53,8 +53,45 @@ export function Modal({ open, onClose, title, children, footer, size = "md", dis
     document.body
   );
 }
+/** A finished step that takes the whole screen (a receipt): a cross at the top, the main buttons at the bottom. */
+export function FullPage({ open, onClose, label, children, footer }) {
+  const ready = usePortalReady(),
+    ref = useRef(null);
+  useLockScroll(open);
+  useEscape(() => onClose?.(), open);
+  useFocusTrap(ref, open);
+  if (!open || !ready) return null;
+  return createPortal(
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex animate-fade-in flex-col bg-canvas text-fg outline-none"
+    >
+      <div className="flex-1 overflow-y-auto px-4 pb-6 pt-[max(12px,env(safe-area-inset-top))]">
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onClose}
+          className="grid h-11 w-11 place-items-center rounded-full bg-card shadow-sm transition-transform active:scale-95"
+        >
+          <Icon name="close" size={20} />
+        </button>
+        <div className="mx-auto w-full max-w-md">{children}</div>
+      </div>
+      {footer && (
+        <div className="px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-3.5">
+          <div className="mx-auto flex max-w-md gap-2.5 [&>*]:flex-1">{footer}</div>
+        </div>
+      )}
+    </div>,
+    document.body
+  );
+}
 /** Side panel (detail views). Full width on phones. */
-export function Drawer({ open, onClose, title, children, footer, width = "sm:max-w-md" }) {
+export function Drawer({ open, onClose, title, children, footer, width = "sm:max-w-md", className = "bg-card" }) {
   const ready = usePortalReady(),
     ref = useRef(null),
     tid = useId();
@@ -71,7 +108,7 @@ export function Drawer({ open, onClose, title, children, footer, width = "sm:max
         aria-modal="true"
         aria-labelledby={tid}
         tabIndex={-1}
-        className={`relative flex h-full w-full animate-slide-in flex-col bg-card shadow-lg outline-none ${width}`}
+        className={`relative flex h-full w-full animate-slide-in flex-col shadow-lg outline-none ${className} ${width}`}
       >
         <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4 safe-t">
           <h2 id={tid} className="!text-xl">

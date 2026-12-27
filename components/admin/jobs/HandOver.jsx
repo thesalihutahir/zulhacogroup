@@ -2,11 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/api-client";
-import { naira, fmtDate } from "@/lib/format";
+import { naira, fmtWhen } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { NO_CODE_REASONS, readCode } from "@/lib/core/counter.js";
 import { Button } from "@/components/ui/core";
 import { Field, TextInput, Select } from "@/components/ui/forms";
+import { StickyBar } from "@/components/ui/app";
+import PageHead from "@/components/shell/PageHead";
 import TakePayment from "./TakePayment";
 import { Choice, Done, Hint, Lines } from "./parts";
 
@@ -93,14 +95,15 @@ export default function HandOver({ ready, canPay, me, initial = {} }) {
 
   if (done)
     return (
-      <div className="space-y-4">
-        <div className={card}>
-          <Done icon="check" title="Handed over">
-            {[done.name, done.what].filter(Boolean).join(", ")}
-          </Done>
+      <div className="space-y-3">
+        <PageHead back="/admin/jobs" close />
+        <Done icon="check" title="Handed over">
+          {[done.name, done.what].filter(Boolean).join(", ")}
+        </Done>
+        <div className={`${card} !mt-7`}>
           <Lines
             rows={[
-              ["Handed over by", `${me}, ${fmtDate(done.at)}`],
+              ["Handed over by", `${String(me).split(" ")[0]}, ${fmtWhen(done.at)}`],
               ["Checked with", done.checked],
               ["Still owed", done.owed > 0 ? naira(done.owed) : "Nothing", done.owed > 0],
             ]}
@@ -109,30 +112,32 @@ export default function HandOver({ ready, canPay, me, initial = {} }) {
         {done.owed > 0 && (
           <Hint className="px-1">The balance is now under {done.name}’s name and on the Owed to us list.</Hint>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" className="!bg-card" onClick={() => reset("scan")}>
+        <StickyBar>
+          <Button variant="outline" className="flex-1 !px-3" onClick={() => reset("scan")}>
             Next one
           </Button>
-          <Button href="/admin/jobs">Back to jobs</Button>
-        </div>
+          <Button className="flex-1 !px-3" href="/admin/jobs">
+            Back to jobs
+          </Button>
+        </StickyBar>
       </div>
     );
 
   const first1 = job?.name.split(" ")[0];
   return (
-    <div className="space-y-4">
-      <div className="rounded-full bg-card shadow-sm [&>div]:bg-card">
-        <Choice
-          label="How will you check?"
-          value={tab}
-          onChange={reset}
-          options={[
-            { value: "scan", label: "Scan" },
-            { value: "type", label: "Type code" },
-            { value: "none", label: "No code" },
-          ]}
-        />
-      </div>
+    <div className="space-y-3">
+      <PageHead title="Hand over" />
+      <Choice
+        card
+        label="How will you check?"
+        value={tab}
+        onChange={reset}
+        options={[
+          { value: "scan", label: "Scan" },
+          { value: "type", label: "Type code" },
+          { value: "none", label: "No code" },
+        ]}
+      />
       {tab === "scan" && !job && <Camera onCode={scanned} onType={() => reset("type")} busy={busy} />}
       {tab === "type" && !job && <TypeCode busy={busy} onSubmit={(t) => find(t, "code")} start={initial.code} />}
       {tab === "none" && (
@@ -170,9 +175,9 @@ export default function HandOver({ ready, canPay, me, initial = {} }) {
                   If {first1} collects without paying, the {naira(job.owed)} stays on {first1}’s balance.
                 </p>
               )}
-              <div className="flex gap-3">
+              <StickyBar>
                 <Button
-                  className={`flex-1 !px-3 ${job.owed > 0 && canPay ? "!bg-card" : ""}`}
+                  className="flex-1 !px-3"
                   variant={job.owed > 0 && canPay ? "outline" : "primary"}
                   loading={busy}
                   onClick={() => close({ how, code: job.code, receipt: job.receipt })}
@@ -184,7 +189,7 @@ export default function HandOver({ ready, canPay, me, initial = {} }) {
                     Take {naira(job.owed)}
                   </Button>
                 )}
-              </div>
+              </StickyBar>
             </>
           ) : (
             <>

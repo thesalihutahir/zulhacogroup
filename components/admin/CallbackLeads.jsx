@@ -1,6 +1,7 @@
 "use client";
 import { post } from "@/lib/api-client";
-import { Button, Badge } from "@/components/ui/core";
+import { Button, Icon } from "@/components/ui/core";
+import { IconCircle } from "@/components/ui/app";
 import { waLink } from "@/lib/format";
 import { useAct } from "./useAct";
 
@@ -18,26 +19,25 @@ export default function CallbackLeads({ leads, names }) {
   const { busy, run } = useAct();
   if (!leads.length) return null;
   return (
-    <section id="callbacks" className="space-y-3 rounded-card bg-card p-5 shadow-sm">
-      <div>
-        <h2 className="!text-[1rem] !font-semibold">
-          Call-back requests{" "}
-          <Badge tone="warning" className="ml-1">
-            {leads.length}
-          </Badge>
-        </h2>
-        <p className="text-sm text-muted">
-          From the website. Call or message them, then make it a job. Unhandled ones are deleted after 30 days.
-        </p>
-      </div>
-      <ul className="divide-y divide-line">
+    <details id="callbacks" className="group rounded-card bg-card p-1.5 shadow-sm">
+      <summary className="flex min-h-[66px] cursor-pointer list-none items-center gap-3 rounded-row px-3 py-3 hover:bg-tint/60 [&::-webkit-details-marker]:hidden">
+        <IconCircle icon="phone" size={42} className="!bg-warning-bg !text-warning-fg" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold leading-snug tracking-[-0.01em]">
+            {leads.length === 1 ? "1 person wants a call back" : `${leads.length} people want a call back`}
+          </span>
+          <span className="block text-[13px] leading-snug text-muted">Sent from the website</span>
+        </span>
+        <Icon name="down" size={16} className="shrink-0 text-muted transition-transform group-open:rotate-180" />
+      </summary>
+      <ul className="divide-y divide-line px-3 pb-2">
         {leads.map((l) => (
           <li key={l.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
               <p className="font-medium">
-                {l.name}{" "}
-                <span className="text-sm font-normal text-muted">
-                  · {names[l.division] || l.division} · {ago(l.createdMs)}
+                {l.name}
+                <span className="font-normal text-muted">
+                  {[names[l.division] || l.division, ago(l.createdMs)].filter(Boolean).map((x) => `, ${x}`)}
                 </span>
               </p>
               <p className="text-sm">{l.need}</p>
@@ -80,6 +80,6 @@ export default function CallbackLeads({ leads, names }) {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

@@ -16,7 +16,7 @@ import { Lines } from "./parts";
 
 const OTHER = "other";
 const num = (v) => Number(String(v).replace(/[^\d.]/g, "")) || 0;
-const card = "soft-fields space-y-4 rounded-card bg-card p-5 shadow-sm";
+const card = "soft-fields space-y-3.5 rounded-card bg-card p-[18px] shadow-sm";
 const blank = () => ({
   key: Math.random().toString(36).slice(2),
   id: "",
@@ -24,34 +24,35 @@ const blank = () => ({
   qty: "",
   each: "",
   opts: [],
-  urgent: false,
 });
 
 /** The lines one item adds to the sale: from the price list, or typed by hand. */
-function linesOf(it, list, rules) {
+function linesOf(it, list, rules, urgent) {
   const qty = num(it.qty) || 0,
     item = list.find((x) => x.id === it.id);
   if (item) {
     if (!qty) return [];
-    const p = price(item, qty, { options: it.opts, urgent: it.urgent, rules });
+    const p = price(item, qty, { options: it.opts, urgent, rules });
     return quoteLines(item, p).map(({ description, unitPrice }) => ({
       description,
       qty,
       unitPrice,
       priceItemId: item.id,
       options: it.opts,
-      urgent: it.urgent,
+      urgent,
     }));
   }
   return it.text.trim() ? [{ description: it.text.trim(), qty: qty || 1, unitPrice: num(it.each) }] : [];
 }
 
 /** A walk-in job on one screen: who, what, how many, when. Then send the price or take the payment. */
-export default function NewJob({ divisions, priceList, rules, lead = null, canPrice, canPay }) {
+export default function NewJob({ divisions, priceList, rules, lead = null, customer = null, canPrice, canPay }) {
   const router = useRouter(),
     toast = useToast();
-  const [c, setC] = useState({ name: lead?.name || "", phone: lead?.phone || "", email: "", organisation: "" }),
-    [known, setKnown] = useState(false),
+  const [c, setC] = useState(
+      customer || { name: lead?.name || "", phone: lead?.phone || "", email: "", organisation: "" }
+    ),
+    [known, setKnown] = useState(!!customer),
     [division, setDivision] = useState(
       (lead && divisions.some((d) => d.slug === lead.division) ? lead.division : divisions[0]?.slug) || ""
     ),
@@ -60,6 +61,7 @@ export default function NewJob({ divisions, priceList, rules, lead = null, canPr
     [notes, setNotes] = useState(lead?.need || ""),
     [source, setSource] = useState(lead ? "website" : "walk-in"),
     [design, setDesign] = useState(""),
+    [urgent, setUrgent] = useState(false),
     [files, setFiles] = useState([]),
     [more, setMore] = useState(!!lead),
     [busy, setBusy] = useState(""),
@@ -68,12 +70,13 @@ export default function NewJob({ divisions, priceList, rules, lead = null, canPr
   const list = useMemo(() => priceList.filter((x) => x.division === division), [priceList, division]);
   const R = useMemo(() => pricingRules(rules), [rules]);
   const lines = useMemo(() => {
-    const l = items.flatMap((it) => linesOf(it, list, rules));
+    const l = items.flatMap((it) => linesOf(it, list, rules, urgent));
     const fee = num(design);
     return fee ? [...l, { description: "Design", qty: 1, unitPrice: Math.max(fee, R.designMin), kind: "design" }] : l;
-  }, [items, list, rules, design, R]);
+  }, [items, list, rules, urgent, design, R]);
   const total = Math.round(lines.reduce((s, l) => s + l.qty * l.unitPrice, 0) * 100) / 100;
   const priced = lines.length > 0 && lines.every((l) => l.unitPrice > 0);
+  const allListed = lines.length > 0 && lines.every((l) => l.priceItemId);
   const who = c.name.trim().length > 1 && c.phone.replace(/\D/g, "").length > 6;
   const setItem = (key, patch) => setItems((p) => p.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const small = items
@@ -132,29 +135,10 @@ export default function NewJob({ divisions, priceList, rules, lead = null, canPr
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
-      <div className="space-y-4">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <div>
         <section className={card}>
-          <Customer c={c} setC={setC} known={known} setKnown={setKnown} />
-          {divisions.length > 1 && (
-            <Field label="Division">
-              {(p) => (
-                <Select
-                  {...p}
-                  value={division}
-                  onChange={(v) => {
-                    setDivision(v);
-                    setItems([blank()]);
-                  }}
-                  ariaLabel="Division"
-                  options={divisions.map((d) => ({ value: d.slug, label: d.name }))}
-                />
-              )}
-            </Field>
-          )}
-        </section>
-
-        <section className={card}>
+          <Customer c={c} setC={setC} known={known} setKnown={setKnown} typing={!!lead} />
           {items.map((it, i) => {
             const item = list.find((x) => x.id === it.id),
               typed = !list.length || it.id === OTHER;
@@ -171,7 +155,6 @@ export default function NewJob({ divisions, priceList, rules, lead = null, canPr
                           setItem(it.key, {
                             id: v,
                             opts: [],
-                            urgent: false,
                             qty: it.qty || (x?.minQty ? String(x.minQty) : ""),
                           });
                         }}
@@ -244,13 +227,6 @@ export default function NewJob({ divisions, priceList, rules, lead = null, canPr
                     ))}
                   </div>
                 )}
-                {item && (
-                  <Switch
-                    checked={it.urgent}
-                    onChange={(v) => setItem(it.key, { urgent: v })}
-                    label={`Urgent, under 48 hours (+${R.urgentPct}%)`}
-                  />
-                )}
                 {items.length > 1 && (
                   <Button
                     size="sm"
@@ -265,21 +241,25 @@ export default function NewJob({ divisions, priceList, rules, lead = null, canPr
               </div>
             );
           })}
-          <Button size="sm" variant="soft" icon="plus" onClick={() => setItems((p) => [...p, blank()])}>
-            Add another item
-          </Button>
-        </section>
-
-        <section className={card}>
-          <button
-            type="button"
-            aria-expanded={more}
-            onClick={() => setMore(!more)}
-            className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left font-medium"
-          >
-            Note, file, design or email
-            <Icon name="down" size={18} className={`text-muted transition-transform ${more ? "rotate-180" : ""}`} />
-          </button>
+          <div>
+            <p className="field-label" id="more-l">
+              Note or file
+            </p>
+            <button
+              type="button"
+              aria-expanded={more}
+              aria-labelledby="more-l more-b"
+              onClick={() => setMore(!more)}
+              className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl bg-tint px-4 text-left text-[16px] text-muted"
+            >
+              <span id="more-b" className="truncate">
+                {[notes.trim(), files.length && `${files.length} file${files.length > 1 ? "s" : ""}`]
+                  .filter(Boolean)
+                  .join(", ") || "Add if needed"}
+              </span>
+              <Icon name={more ? "minus" : "plus"} size={16} />
+            </button>
+          </div>
           {more && (
             <>
               <Field label="Note for the job">
@@ -361,6 +341,26 @@ export default function NewJob({ divisions, priceList, rules, lead = null, canPr
                   )}
                 </Field>
               </div>
+              {divisions.length > 1 && (
+                <Field label="Division">
+                  {(p) => (
+                    <Select
+                      {...p}
+                      value={division}
+                      onChange={(v) => {
+                        setDivision(v);
+                        setItems([blank()]);
+                      }}
+                      ariaLabel="Division"
+                      options={divisions.map((d) => ({ value: d.slug, label: d.name }))}
+                    />
+                  )}
+                </Field>
+              )}
+              <Switch checked={urgent} onChange={setUrgent} label={`Urgent, under 48 hours (+${R.urgentPct}%)`} />
+              <Button size="sm" variant="soft" icon="plus" onClick={() => setItems((p) => [...p, blank()])}>
+                Add another item to this job
+              </Button>
               <Field label="How did they reach us?">
                 {(p) => (
                   <Select
@@ -378,16 +378,18 @@ export default function NewJob({ divisions, priceList, rules, lead = null, canPr
       </div>
 
       <div className="space-y-4 pb-20 sm:pb-0 lg:sticky lg:top-6">
-        <section className="rounded-card bg-card p-5 shadow-sm" aria-live="polite">
+        <section className="rounded-card bg-card p-[18px] shadow-sm" aria-live="polite">
           {priced ? (
             <>
               <Lines
                 rows={[
                   ...lines.map((l) => [
-                    `${l.description}, ${l.qty.toLocaleString("en-NG")} at ${naira(l.unitPrice)}`,
+                    lines.length === 1
+                      ? `${l.qty.toLocaleString("en-NG")} at ${naira(l.unitPrice)} each`
+                      : `${l.description}, ${l.qty.toLocaleString("en-NG")} at ${naira(l.unitPrice)}`,
                     naira(l.qty * l.unitPrice),
                   ]),
-                  ["Total", naira(total), true],
+                  [allListed ? "Total from the price list" : "Total", naira(total), true],
                 ]}
               />
               {depositDue(total, R) < total && (
@@ -459,72 +461,154 @@ const DueField = ({ due, setDue }) => (
   </Field>
 );
 
-/** Name and phone, with customers we already know offered while typing either one. */
-function Customer({ c, setC, known, setKnown }) {
+/** One box: type a name or number, choose the person, or add somebody new. */
+function Customer({ c, setC, known, setKnown, typing = false }) {
   const [found, setFound] = useState([]),
-    [q, setQ] = useState("");
+    [q, setQ] = useState(""),
+    [fresh, setFresh] = useState(typing); // a new customer: the box becomes a name and a phone number
+  const t = q.trim();
   useEffect(() => {
-    if (q.trim().length < 3) return setFound([]);
+    if (t.length < 3) return setFound([]);
     let live = true;
-    const t = setTimeout(async () => {
-      const r = await fetch(`/api/admin/customers/find?q=${encodeURIComponent(q.trim())}`).catch(() => null);
+    const timer = setTimeout(async () => {
+      const r = await fetch(`/api/admin/customers/find?q=${encodeURIComponent(t)}`).catch(() => null);
       const j = r?.ok ? await r.json() : { results: [] };
       if (live) setFound(j.results);
     }, 250);
     return () => {
       live = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
-  }, [q]);
+  }, [t]);
+  const pick = (x) => {
+    setC({ name: x.name, phone: x.phone, email: x.email, organisation: x.organisation });
+    setKnown(true);
+    setFresh(false);
+    setFound([]);
+    setQ("");
+  };
+  const clear = () => {
+    setC({ name: "", phone: "", email: "", organisation: "" });
+    setKnown(false);
+    setFresh(false);
+  };
   const type = (k, v) => {
     setC({ ...c, [k]: v });
-    setKnown(false);
     setQ(v);
   };
+  const list = (
+    <ul className="rounded-2xl bg-tint p-1.5" aria-label="Customers we know">
+      {found.map((x) => (
+        <li key={x.id}>
+          <button
+            type="button"
+            onClick={() => pick(x)}
+            className="flex min-h-[48px] w-full items-center gap-3 rounded-[14px] px-3 text-left hover:bg-card"
+          >
+            <Icon name="user" size={18} className="text-primary" />
+            <span className="min-w-0 flex-1 truncate">
+              {x.name}
+              {x.organisation ? `, ${x.organisation}` : ""}
+            </span>
+            <span className="text-sm tabular-nums text-muted">{x.phone}</span>
+          </button>
+        </li>
+      ))}
+      {!fresh && (
+        <li>
+          <button
+            type="button"
+            onClick={() => {
+              const isPhone = t.replace(/\D/g, "").length > 5;
+              setC({ name: isPhone ? "" : t, phone: isPhone ? t : "", email: "", organisation: "" });
+              setFresh(true);
+              setQ("");
+            }}
+            className="flex min-h-[48px] w-full items-center gap-3 rounded-[14px] px-3 text-left font-medium hover:bg-card"
+          >
+            <Icon name="plus" size={18} className="text-primary" />
+            <span className="min-w-0 truncate">New customer: {t}</span>
+          </button>
+        </li>
+      )}
+    </ul>
+  );
+
+  if (known)
+    return (
+      <div>
+        <p className="field-label">Customer</p>
+        <button
+          type="button"
+          onClick={clear}
+          className="flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl bg-tint px-4 text-left text-[16px] font-medium"
+        >
+          <Icon name="user" size={18} />
+          <span className="min-w-0 flex-1 truncate">{[c.name, c.phone].filter(Boolean).join(", ")}</span>
+          <span className="sr-only">Choose somebody else</span>
+          <Icon name="close" size={16} className="text-muted" />
+        </button>
+        <p className="mt-1.5 px-0.5 text-[13px] font-semibold text-success-fg">
+          Already a customer. Details filled in.
+        </p>
+      </div>
+    );
+  if (fresh)
+    return (
+      <div className="space-y-3.5">
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <Field label="Customer’s name">
+            {(p) => (
+              <TextInput {...p} autoComplete="off" value={c.name} onChange={(e) => type("name", e.target.value)} />
+            )}
+          </Field>
+          <Field label="Phone or WhatsApp">
+            {(p) => (
+              <TextInput
+                {...p}
+                type="tel"
+                autoComplete="off"
+                value={c.phone}
+                onChange={(e) => type("phone", e.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+        {found.length > 0 && (
+          <div>
+            <p className="field-label">Already a customer?</p>
+            {list}
+          </div>
+        )}
+        {!typing && (
+          <Button size="sm" variant="ghost" className="!px-0" onClick={clear}>
+            Look for a customer we know
+          </Button>
+        )}
+      </div>
+    );
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Customer’s name">
-          {(p) => <TextInput {...p} autoComplete="off" value={c.name} onChange={(e) => type("name", e.target.value)} />}
-        </Field>
-        <Field label="Phone or WhatsApp">
-          {(p) => (
+    <div className="space-y-2">
+      <Field label="Customer">
+        {(p) => (
+          <div className="relative">
+            <Icon
+              name="user"
+              size={18}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+            />
             <TextInput
               {...p}
-              type="tel"
+              className="!pl-11"
               autoComplete="off"
-              value={c.phone}
-              onChange={(e) => type("phone", e.target.value)}
+              placeholder="Name or phone number"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
             />
-          )}
-        </Field>
-      </div>
-      {known && <p className="!mt-2 text-sm font-medium text-success-fg">Already a customer. Details filled in.</p>}
-      {!known && found.length > 0 && (
-        <ul className="!mt-2 rounded-row bg-tint p-1.5" aria-label="Customers we know">
-          {found.map((x) => (
-            <li key={x.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setC({ name: x.name, phone: x.phone, email: x.email, organisation: x.organisation });
-                  setKnown(true);
-                  setFound([]);
-                  setQ("");
-                }}
-                className="flex min-h-[48px] w-full items-center gap-3 rounded-[14px] px-3 text-left hover:bg-card"
-              >
-                <Icon name="user" size={18} className="text-primary" />
-                <span className="min-w-0 flex-1 truncate">
-                  {x.name}
-                  {x.organisation ? `, ${x.organisation}` : ""}
-                </span>
-                <span className="text-sm tabular-nums text-muted">{x.phone}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+          </div>
+        )}
+      </Field>
+      {t.length > 1 && list}
     </div>
   );
 }

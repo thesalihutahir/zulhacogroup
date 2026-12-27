@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/api-client";
-import { naira, fmtDate, waLink } from "@/lib/format";
+import { naira, fmtWhen, waLink } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { receiptMessage } from "@/lib/core/counter.js";
 import { Button } from "@/components/ui/core";
-import { Modal } from "@/components/ui/overlay";
+import { FullPage, Modal } from "@/components/ui/overlay";
 import { Field, TextInput, Select, Checkbox } from "@/components/ui/forms";
 import { Choice, Done, Lines } from "./parts";
 
@@ -96,7 +96,7 @@ export default function TakePayment({ job, open, onClose }) {
       dismissible={!busy}
       title="Take payment"
       footer={
-        <Button block icon="wallet" loading={busy} disabled={!ready} onClick={save}>
+        <Button block loading={busy} disabled={!ready} onClick={save}>
           {ready ? `Save ${naira(amount)}` : "Save payment"}
         </Button>
       }
@@ -199,11 +199,12 @@ export default function TakePayment({ job, open, onClose }) {
 function Receipt({ r, onClose }) {
   const first = r.name.split(" ")[0] || "The customer";
   return (
-    <Modal
+    <FullPage
       open
       onClose={onClose}
+      label="Receipt"
       footer={
-        <div className="grid w-full grid-cols-2 gap-3">
+        <>
           <Button
             variant="outline"
             icon="printer"
@@ -215,31 +216,30 @@ function Receipt({ r, onClose }) {
           <Button icon="whatsapp" href={waLink(r.phone, receiptMessage(r))} target="_blank" rel="noopener noreferrer">
             WhatsApp
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="space-y-6">
-        <Done title={`${naira(r.amount)} received`}>
-          In the books. {r.owed > 0 ? `${naira(r.owed)} still owed.` : "Nothing left to pay."}
-        </Done>
-        {r.code && (
-          <div className="rounded-row bg-tint px-4 py-5 text-center">
-            <p className="text-sm text-muted">{first}’s collection code</p>
-            <p className="my-1 text-[2rem] font-bold leading-tight tracking-[0.08em]">{r.code}</p>
-            <p className="text-sm text-muted">Shown on the receipt. Needed at pick-up.</p>
-          </div>
-        )}
-        <Lines
-          rows={[
-            r.number && ["Receipt", r.number],
-            r.what && ["For", r.what],
-            ["Paid by", r.method],
-            r.into && r.method !== "Cash" && ["Paid into", r.into],
-            r.reference && ["Reference", r.reference],
-            ["Taken by", `${r.by}, ${fmtDate(r.at)}`],
-          ].filter(Boolean)}
-        />
-      </div>
-    </Modal>
+      <Done title={`${naira(r.amount)} received`}>
+        In the books. {r.owed > 0 ? `${naira(r.owed)} still owed.` : "Nothing left to pay."}
+      </Done>
+      {r.code && (
+        <div className="mt-3 rounded-card bg-card p-[18px] text-center shadow-sm">
+          <p className="text-[13px] text-muted">{first}’s collection code</p>
+          <p className="mb-0.5 mt-2.5 text-[34px] font-bold leading-tight tracking-[0.12em] tabular-nums">{r.code}</p>
+          <p className="text-[13px] text-muted">Shown on the receipt. Needed at pick-up.</p>
+        </div>
+      )}
+      <Lines
+        className="mt-3 rounded-card bg-card p-[18px] shadow-sm"
+        rows={[
+          r.number && ["Receipt", r.number],
+          r.what && ["For", r.what],
+          ["Paid by", r.method],
+          r.into && r.method !== "Cash" && ["Paid into", r.into],
+          r.reference && ["Reference", r.reference],
+          ["Taken by", `${r.by}, ${fmtWhen(r.at)}`],
+        ].filter(Boolean)}
+      />
+    </FullPage>
   );
 }

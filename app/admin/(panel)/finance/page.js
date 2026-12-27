@@ -4,6 +4,7 @@ import { financeAccess, financeView, loadFinanceOverview, loadStatement } from "
 import FinanceOverview from "@/components/admin/finance/FinanceOverview";
 import FinanceTabs from "@/components/admin/finance/FinanceTabs";
 import Statements from "@/components/admin/finance/Statements";
+import PageHead from "@/components/shell/PageHead";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Finance" };
@@ -27,7 +28,7 @@ export default async function Finance({ searchParams }) {
   return (
     <div className="space-y-5">
       <div className="space-y-4 print:hidden">
-        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">Finance</h1>
+        <PageHead title="Income and expenses" />
         <FinanceTabs tabs={access.tabs} current={view} />
       </div>
       {body}

@@ -14,11 +14,10 @@ export async function GET() {
   if (!d) return bad("You cannot see prices", 403);
   const R = pricingRules(d.rules);
   return json({
-    items: d.items.map((it) => ({
-      ...it,
-      row: productRow(it, price(it, sampleQty(it), { rules: d.rules })),
-      sampleQty: sampleQty(it),
-    })),
+    items: d.items.map((it) => {
+      const p = price(it, sampleQty(it), { rules: d.rules });
+      return { ...it, row: productRow(it, p), sampleQty: sampleQty(it), fromQty: p.qty, unitPrice: p.unitPrice };
+    }),
     divisions: d.divisions,
     editDivisions: d.editDivisions,
     canRules: d.canRules,

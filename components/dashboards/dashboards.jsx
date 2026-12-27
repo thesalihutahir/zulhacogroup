@@ -91,23 +91,23 @@ function PanelBody({ body }) {
 
 const SPAN = { 2: "lg:col-span-2", 3: "lg:col-span-3" };
 
-/** One dashboard from its blocks (lib/core/home-blocks.js, also served to the Android app). */
-function Dash({ blocks, menu, figures, cols, wide = false }) {
+/** The System health page's figures and lists (lib/core/home-blocks.js, also served to the Android app). */
+export function SystemDash({ data }) {
+  const blocks = homeBlocks("system", data, DIV);
   return (
     <div className="space-y-4">
       {blocks.attention && <NeedsAttention items={blocks.attention} />}
-      <Grid arrange={figures} cols={cols}>
+      <Grid>
         {blocks.figures.map((f) => (
           <Stat key={f.label} {...f} tone={f.tone || ""} format={f.format || "number"} />
         ))}
       </Grid>
-      {menu}
-      <div className={wide ? "grid gap-5 lg:grid-cols-2" : "grid gap-4 lg:grid-cols-3"}>
+      <div className="grid gap-4 lg:grid-cols-2">
         {blocks.panels.map((p) => (
           <Panel
             key={p.title}
             title={p.title}
-            className={SPAN[p.span] || ""}
+            className={p.span ? "lg:col-span-2" : ""}
             action={
               p.badge ? (
                 <Badge tone={p.badge.tone}>{p.badge.label}</Badge>
@@ -123,62 +123,6 @@ function Dash({ blocks, menu, figures, cols, wide = false }) {
           </Panel>
         ))}
       </div>
-    </div>
-  );
-}
-
-export const GroupDash = ({ data, menu, figures }) => (
-  <Dash blocks={homeBlocks("group", data, DIV)} menu={menu} figures={figures} cols="grid-cols-2 xl:grid-cols-4" />
-);
-export const FinanceDash = ({ data, menu, figures }) => (
-  <Dash blocks={homeBlocks("finance", data, DIV)} menu={menu} figures={figures} />
-);
-export const DivisionDash = ({ data, menu, figures, slug }) => (
-  <div data-world={slug}>
-    <Dash blocks={homeBlocks(`division:${slug}`, data, DIV)} menu={menu} figures={figures} />
-  </div>
-);
-export const QueueDash = ({ data, menu, figures, staff }) => (
-  <Dash
-    blocks={homeBlocks("queue", data, DIV, staff.uid)}
-    menu={menu}
-    figures={figures}
-    cols="grid-cols-2 sm:grid-cols-3"
-    wide
-  />
-);
-export const MyWorkDash = ({ data, menu, figures, staff }) => (
-  <Dash
-    blocks={homeBlocks("mywork", data, DIV, staff.uid)}
-    menu={menu}
-    figures={figures}
-    cols="grid-cols-2 sm:grid-cols-3"
-    wide
-  />
-);
-export const SystemDash = ({ data, menu, figures }) => (
-  <Dash blocks={homeBlocks("system", data, DIV)} menu={menu} figures={figures} wide />
-);
-
-/** Tells people when a dashboard figure may be incomplete, instead of quietly showing zeros. */
-export function DashNotes({ notes = [] }) {
-  if (!notes.length) return null;
-  const errs = notes.filter((n) => n.kind === "error"),
-    lim = notes.filter((n) => n.kind === "limit");
-  return (
-    <div role="status" className="mb-4 rounded-card bg-warning-bg p-4 text-sm text-warning-fg">
-      {errs.length > 0 && (
-        <p>
-          Some figures could not be loaded ({errs.map((n) => n.label).join(", ")}). Refresh the page; if it continues,
-          check System health.
-        </p>
-      )}
-      {lim.length > 0 && (
-        <p>
-          Counts use the most recent {lim[0].limit} records of: {lim.map((n) => n.label).join(", ")}. Older records are
-          not included.
-        </p>
-      )}
     </div>
   );
 }

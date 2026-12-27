@@ -2,6 +2,7 @@ import { loadDonations } from "@/lib/aid-page";
 import { requireStaff } from "@/lib/session";
 import { fmtDate, naira } from "@/lib/format";
 import { Badge, DataTable } from "@/components/ui/core";
+import PageHead from "@/components/shell/PageHead";
 import AidTabs from "@/components/admin/AidTabs";
 
 export const dynamic = "force-dynamic";
@@ -26,16 +27,8 @@ export default async function Donations() {
   ];
   return (
     <div className="space-y-5">
-      <div>
-        <AidTabs current="/admin/donations" />
-        <h1 className="mt-4 !text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
-          Donations
-        </h1>
-        <p className="text-muted">
-          Confirmed total (latest 200): <strong className="font-normal text-fg">{naira(total)}</strong>. Donations
-          should be authorised, recorded and reported.
-        </p>
-      </div>
+      <PageHead title="Donations" sub={`Confirmed total (latest 200): ${naira(total)}`} />
+      <AidTabs current="/admin/donations" />
       <DataTable columns={columns} rows={rows} />
     </div>
   );

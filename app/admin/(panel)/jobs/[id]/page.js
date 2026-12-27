@@ -2,21 +2,25 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/session";
 import { loadJobPage } from "@/lib/job-page";
 import { REQUEST_STATUS, ARTWORK_STATUS } from "@/lib/constants";
-import { fmtDate, naira, waLink } from "@/lib/format";
+import { fmtWhen, naira, waLink } from "@/lib/format";
+import { METHOD_LABEL } from "@/lib/core/counter.js";
 import { shortDay } from "@/lib/core/jobs-list.js";
 import PayButton from "@/components/admin/jobs/PayButton";
 import { Lines } from "@/components/admin/jobs/parts";
 import { RequestActions, QuoteEditor, StaffUpload, OrderActions } from "@/components/admin/forms";
 import InvoicePanel from "@/components/admin/finance/InvoicePanel";
 import JobNow from "@/components/admin/JobNow";
-import JobTabs from "@/components/admin/JobTabs";
+import JobRows from "@/components/admin/jobs/JobRows";
+import PageHead from "@/components/shell/PageHead";
+import { Item, Items } from "@/components/ui/rows";
 import ChatBox from "@/components/admin/ChatBox";
-import { StepTracker, PageHeader } from "@/components/ui/app";
+import { StepTracker } from "@/components/ui/app";
 import { Badge, Button, Icon } from "@/components/ui/core";
 
 export const metadata = { title: "Job" };
 
-const card = "rounded-card bg-card p-5 shadow-sm";
+const card = "rounded-card bg-card p-[18px] shadow-sm lg:p-6";
+const count = (n, one, more) => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 
 /** One job from request to handover, as steps. Old request and order links open this page too. */
 export default async function JobPage({ params, searchParams }) {
@@ -26,14 +30,13 @@ export default async function JobPage({ params, searchParams }) {
   const page = await loadJobPage(staff, id);
   if (!page) notFound();
   const { r, quotes, order, orderPage: op, messages, files, priceList, label, step, steps, owed, history, can } = page;
-  const fileTone = { clean: "success", pending: "warning", infected: "danger", rejected: "danger" };
   const openInvoice = op?.invoices.find((i) => ["issued", "part_paid"].includes(i.status));
   const stepLabel = steps[step.index]?.label;
   const due = order?.dueDate || r.deadline,
     what = order?.summary || r.summary || r.serviceTitle || r.divisionLabel;
   // Everything the payment sheet needs. `start`: what is usually paid before work begins.
   const pay =
-    order && owed > 0 && can.pay && !step.stopped
+    order && can.pay && !step.stopped
       ? { orderId: order.id, name: r.contact.name, what, owed, start: order.paid ? 0 : page.startAmount }
       : null;
 
@@ -49,115 +52,92 @@ export default async function JobPage({ params, searchParams }) {
       what={r.summary || ""}
     />
   );
+  const answers = Object.entries(r.answers || {}).filter(([, v]) => v);
+  const delivery = order?.delivery || {};
   const details = (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div className={card}>
-        <h3 className="mb-2">Client</h3>
-        <p>
-          {r.contact.name}
-          {r.contact.organisation ? ` · ${r.contact.organisation}` : ""}
-        </p>
-        <p>
-          <a href={`tel:${r.contact.phone}`}>{r.contact.phone}</a>
-        </p>
-        {r.contact.email && (
-          <p>
-            <a href={`mailto:${r.contact.email}`}>{r.contact.email}</a>
-          </p>
-        )}
-        {r.city && <p className="text-slate">{r.city}</p>}
-      </div>
-      <div className={card}>
-        <h3 className="mb-2">What they asked for</h3>
-        <dl className="grid gap-2 text-sm">
-          {Object.entries(r.answers || {})
-            .filter(([, v]) => v)
-            .map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-slate">{label(k)}</dt>
-                <dd className="whitespace-pre-wrap">{v}</dd>
-              </div>
-            ))}
-          {r.artworkStatus && (
-            <div>
-              <dt className="text-slate">Artwork</dt>
-              <dd>{ARTWORK_STATUS[r.artworkStatus]}</dd>
-            </div>
-          )}
-          {due && (
-            <div>
-              <dt className="text-slate">Needed by</dt>
-              <dd>{shortDay(due)}</dd>
-            </div>
-          )}
-          <div>
-            <dt className="text-slate">How they get it</dt>
-            <dd>
-              {(order?.delivery?.method || r.delivery) === "collection" ? "They collect it" : "We deliver it"}
-              {order?.delivery?.address ? ` · ${order.delivery.address}` : ""}
-            </dd>
-          </div>
-        </dl>
-      </div>
-    </div>
+    <Lines
+      rows={[
+        ["Customer", [r.contact.name, r.contact.organisation].filter(Boolean).join(", ")],
+        r.contact.phone && [
+          "Phone",
+          <a key="p" href={`tel:${r.contact.phone}`}>
+            {r.contact.phone}
+          </a>,
+        ],
+        r.contact.email && [
+          "Email",
+          <a key="e" href={`mailto:${r.contact.email}`} className="break-all">
+            {r.contact.email}
+          </a>,
+        ],
+        r.city && ["City", r.city],
+        r.artworkStatus && ["Artwork", ARTWORK_STATUS[r.artworkStatus]],
+        due && ["Needed by", shortDay(due)],
+        [
+          "How they get it",
+          (delivery.method || r.delivery) === "collection"
+            ? "They collect it"
+            : ["We deliver it", delivery.address].filter(Boolean).join(", "),
+        ],
+        ["Front desk", r.assignedName || "Nobody yet"],
+        order && ["Production", order.productionAssigned ? order.assignedName : "Nobody yet"],
+      ].filter(Boolean)}
+    />
+  );
+  // Their own words, shown in full until the job is priced.
+  const asked = answers.length > 0 && (
+    <dl className="space-y-3">
+      {answers.map(([k, v]) => (
+        <div key={k}>
+          {answers.length > 1 && <dt className="text-[13px] text-muted">{label(k)}</dt>}
+          <dd className="whitespace-pre-wrap leading-normal">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+  const fileRow = (f) => (
+    <Item
+      key={f.id}
+      file={f.status === "clean" ? `/api/files/${f.id}` : null}
+      icon={f.kind === "proof" ? "image" : "file"}
+      tone={["infected", "rejected"].includes(f.status) ? "danger" : ""}
+      title={f.name}
+      sub={[
+        f.kind === "proof" ? "Proof" : f.source === "customer" ? "From the customer" : "From staff",
+        f.status === "clean" ? "safe to open" : f.status === "pending" ? "still being checked" : "blocked, not safe",
+      ].join(", ")}
+    />
   );
 
-  const filesTab = (
-    <div className={card}>
-      {files.length ? (
-        <ul className="space-y-2 text-sm">
-          {files.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                {f.status === "clean" ? (
-                  <a className="underline" href={`/api/files/${f.id}`}>
-                    {f.name}
-                  </a>
-                ) : (
-                  f.name
-                )}
-                <span className="text-slate">
-                  {" "}
-                  · {f.kind === "proof" ? "proof" : f.source === "customer" ? "from the client" : "from staff"}
-                  {f.visibility === "customer" && f.source !== "customer" ? " · shared" : ""}
-                </span>
-              </span>
-              <Badge tone={fileTone[f.status]}>{f.status}</Badge>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-slate">No files.</p>
-      )}
-      {files.some((f) => f.status === "pending") && (
-        <p className="mt-2 text-sm text-slate">Files still being checked for viruses cannot be opened yet.</p>
-      )}
+  const filesBody = (
+    <div className="space-y-4">
+      {files.length ? <Items label="Files">{files.map(fileRow)}</Items> : <p className="text-muted">No files yet.</p>}
       {can.chat && (
-        <div className="mt-4 border-t border-ink/10 pt-4">
-          <p className="mb-1 text-sm text-muted">Attach a file</p>
+        <div className={`soft-fields ${card}`}>
           <StaffUpload requestId={id} />
         </div>
       )}
     </div>
   );
-
-  const chatTab = (
-    <div className={card}>
+  const chatBody = (
+    <div className="space-y-5">
       {messages.length ? (
-        <ul className="mb-4 space-y-3 text-sm">
+        <ul className="space-y-4">
           {messages.map((m) => (
-            <li key={m.id} className={m.visibility === "internal" ? "rounded-lg bg-cta/20 p-2" : ""}>
-              <span className="text-xs text-slate">
-                {m.authorName} · {fmtDate(m.at)} ·{" "}
-                {m.visibility === "internal" ? "team note" : m.from === "customer" ? "client" : "sent to client"}
-              </span>
-              <br />
-              <span className="whitespace-pre-wrap">{m.body}</span>
+            <li
+              key={m.id}
+              className={m.visibility === "internal" ? "rounded-2xl bg-warning-bg p-3 text-warning-fg" : ""}
+            >
+              <p className={`text-[13px] ${m.visibility === "internal" ? "" : "text-muted"}`}>
+                {m.authorName}, {fmtWhen(m.at)}
+                {m.visibility === "internal" ? ", team note" : ""}
+              </p>
+              <p className="mt-0.5 whitespace-pre-wrap leading-normal">{m.body}</p>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mb-4 text-slate">No messages yet.</p>
+        <p className="text-muted">No messages yet.</p>
       )}
       {can.chat && <ChatBox requestId={id} />}
     </div>
@@ -174,24 +154,22 @@ export default async function JobPage({ params, searchParams }) {
     />
   );
 
-  const historyTab = (
-    <div className={card}>
-      <ul className="space-y-1 text-sm">
-        {history.map((h, i) => (
-          <li key={i}>
-            <span className="text-slate">
-              {fmtDate(h.at)} · {h.by}
-            </span>{" "}
-            {h.label ? `Moved to ${h.label}.` : ""} {h.note}
-          </li>
-        ))}
-      </ul>
-    </div>
+  const historyBody = (
+    <ol className="space-y-4">
+      {history.map((h, i) => (
+        <li key={i}>
+          <p className="leading-normal">{[h.label && `Moved to ${h.label}.`, h.note].filter(Boolean).join(" ")}</p>
+          <p className="mt-0.5 text-[13px] text-muted">
+            {h.by}, {fmtWhen(h.at)}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 
   // Rare cases only: reassign, drop a request, put a job on hold or cancel it, change the delivery details.
-  const moreTab = (
-    <div className="grid gap-4 lg:grid-cols-2">
+  const moreBody = (
+    <div className="space-y-4">
       {can.assign && (
         <RequestActions
           id={id}
@@ -216,59 +194,123 @@ export default async function JobPage({ params, searchParams }) {
     </div>
   );
 
-  const tabs = [
-    { id: "details", label: "Details", body: details },
-    { id: "chat", label: "Messages", badge: messages.length || null, body: chatTab },
-    { id: "files", label: "Files", badge: files.length || null, body: filesTab },
-    op?.showInvoices && { id: "money", label: "Bills", body: moneyTab },
-    { id: "history", label: "History", body: historyTab },
-    (can.assign || op?.canWrite) && { id: "more", label: "More", body: moreTab },
+  const lastMessage = [...messages].reverse().find((m) => m.visibility !== "internal"),
+    lastReply = [...messages].reverse().find((m) => m.from === "customer");
+  const proofs = page.proofs,
+    proof = proofs[proofs.length - 1],
+    sentAt = (order?.history || []).filter((h) => h.to === "proof_sent").pop()?.at;
+  const artwork = files.length - proofs.length;
+  const pays = op?.pays || [];
+  const how = (p) => METHOD_LABEL[p.method]?.[1] || (p.method === "paystack" ? "Paystack" : p.method);
+  const rows = [
+    {
+      id: "messages",
+      icon: "mail",
+      title: "Messages",
+      sub: lastMessage ? `“${lastMessage.body.slice(0, 80)}”` : "None yet",
+      body: chatBody,
+    },
+    {
+      id: "files",
+      icon: "file",
+      title: "Files",
+      sub:
+        [artwork > 0 && count(artwork, "file", "files"), proofs.length > 0 && count(proofs.length, "proof", "proofs")]
+          .filter(Boolean)
+          .join(" and ") || "None yet",
+      canvas: true,
+      body: filesBody,
+    },
+    {
+      id: "details",
+      icon: "user",
+      title: "Customer and delivery",
+      sub: r.contact.phone,
+      body: (
+        <div className="space-y-6">
+          {asked}
+          {details}
+        </div>
+      ),
+    },
+    moneyTab && {
+      id: "bills",
+      icon: "receipt",
+      title: "Bills and receipts",
+      sub: count(op.invoices.length, "bill", "bills"),
+      canvas: true,
+      body: moneyTab,
+    },
+    {
+      id: "history",
+      icon: "clock",
+      title: "Everything that happened",
+      sub: count(history.length, "entry", "entries"),
+      body: historyBody,
+    },
+    (can.assign || op?.canWrite) && {
+      id: "change",
+      icon: "cog",
+      title: "Change or stop this job",
+      sub: "Due date, delivery, hold or cancel",
+      canvas: true,
+      body: moreBody,
+    },
   ].filter(Boolean);
 
-  const round =
-    "grid h-11 w-11 place-items-center rounded-full bg-card text-fg no-underline shadow-sm transition-transform active:scale-95";
+  const phoneOnly = "!border-card !bg-card lg:!hidden";
   return (
     <div>
-      <PageHeader
+      <PageHead
         title={r.contact.name}
-        sub={`Job ${r.ref}. ${r.assisted ? "Recorded" : "Sent online"} ${fmtDate(r.createdMs)}`}
+        sub={
+          order ? `Job ${order.ref || r.ref}` : `${r.assisted ? "Written down" : "Sent online"} ${fmtWhen(r.createdMs)}`
+        }
         back="/admin/jobs"
-        backLabel="Jobs"
         action={
-          <div className="flex items-center gap-2">
+          <>
             {r.contact.phone && (
               <>
-                <a href={`tel:${r.contact.phone}`} aria-label={`Call ${r.contact.name}`} className={round}>
-                  <Icon name="phone" size={20} />
-                </a>
-                <a
+                <Button size="sm" variant="outline" icon="phone" href={`tel:${r.contact.phone}`} className={phoneOnly}>
+                  Call {r.contact.name}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  icon="whatsapp"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   href={waLink(
                     r.contact.phone,
                     `Hello ${r.contact.name.split(" ")[0]}, this is Zulhaco about ${r.ref}.`
                   )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`WhatsApp ${r.contact.name}`}
-                  className={round}
+                  className={phoneOnly}
                 >
-                  <Icon name="whatsapp" size={20} />
-                </a>
+                  WhatsApp {r.contact.name}
+                </Button>
               </>
             )}
             {order && (
-              <a href={`/admin/orders/${order.id}/label`} aria-label="Print the job label" className={round}>
-                <Icon name="printer" size={20} />
-              </a>
+              <Button
+                size="sm"
+                variant="outline"
+                icon="printer"
+                href={`/admin/orders/${order.id}/label`}
+                className="!border-card !bg-card"
+              >
+                Label
+              </Button>
             )}
-          </div>
+            {pay && <PayButton job={pay} size="sm" className="hidden lg:inline-flex" />}
+          </>
         }
       />
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className={card}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-medium">
+            <p className="text-[13px] text-muted lg:text-[15px] lg:font-medium lg:text-fg">
               {what}
-              {due ? `. Due ${shortDay(due)}` : ""}
+              {due ? `. ${order ? "Due" : "Needed by"} ${shortDay(due)}` : ""}
             </p>
             {(step.stopped || step.held) && (
               <Badge tone={step.stopped ? "danger" : "warning"} dot>
@@ -276,40 +318,25 @@ export default async function JobPage({ params, searchParams }) {
               </Badge>
             )}
           </div>
-          <StepTracker steps={steps.map((s) => s.label)} current={step.index} />
+          <StepTracker steps={steps.map((s) => s.label)} current={step.index} className="-mx-2" />
           <p className="sr-only">Now on {stepLabel}</p>
         </div>
 
-        <div className={order ? "grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start" : "space-y-4"}>
-          {order && (
-            <div className={`${card} lg:order-2`}>
-              <Lines
-                rows={[
-                  ["Total", naira(order.total)],
-                  ["Paid", naira(order.paid)],
-                  ["Still owed", owed > 0 ? naira(owed) : "Nothing", true],
-                ]}
-              />
-              {pay && <PayButton job={pay} start={q.pay === "1"} block className="mt-4" />}
-              {op?.pays.length > 0 && (
-                <ul className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-                  {op.pays.map((p) => (
-                    <li key={p.id} className="flex justify-between gap-3">
-                      <span className="text-muted">
-                        {fmtDate(p.at)}, {p.recordedBy}
-                      </span>
-                      <span className="font-medium tabular-nums">{naira(p.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-4 text-sm text-muted">
-                Front desk: {r.assignedName || "nobody yet"}. Production:{" "}
-                {order.productionAssigned ? order.assignedName : "nobody yet"}.
-              </p>
-            </div>
-          )}
-          <div className="min-w-0 space-y-4">
+        <div
+          className={
+            order
+              ? "space-y-3 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0"
+              : "space-y-3"
+          }
+        >
+          <div className="min-w-0 space-y-3">
+            {!order && (asked || files.length > 0) && (
+              <div className={card}>
+                <h3 className="!text-[15px]">What they asked for</h3>
+                {asked && <div className="mt-2">{asked}</div>}
+                {files.length > 0 && <ul className="-mx-3 -mb-2 mt-1.5">{files.map(fileRow)}</ul>}
+              </div>
+            )}
             {!step.stopped && (
               <JobNow
                 requestId={id}
@@ -320,7 +347,14 @@ export default async function JobPage({ params, searchParams }) {
                     : null
                 }
                 owed={owed}
-                proofs={page.proofs.length}
+                client={r.contact.name.split(" ")[0]}
+                proof={{
+                  count: proofs.length,
+                  file: proof?.status === "clean" ? proof.id : null,
+                  picture: proof?.status === "clean" && /\.(png|jpe?g|webp|gif|avif)$/i.test(proof.name),
+                  sent: sentAt ? fmtWhen(sentAt) : "",
+                  reply: lastReply ? { when: fmtWhen(lastReply.at), text: lastReply.body } : null,
+                }}
                 can={can}
                 invoice={openInvoice ? { number: openInvoice.number, total: openInvoice.total } : null}
                 quote={page.quoteOut}
@@ -339,7 +373,31 @@ export default async function JobPage({ params, searchParams }) {
               ) : (
                 quoteEditor
               ))}
-            <JobTabs tabs={tabs} start={step.step === "design" && messages.length ? "chat" : "details"} />
+          </div>
+          <div className="min-w-0 space-y-3">
+            {order && (
+              <div className={card}>
+                <Lines
+                  rows={[
+                    ["Total", naira(order.total)],
+                    ["Paid", naira(order.paid)],
+                    ["Still owed", owed > 0 ? naira(owed) : "Nothing", true],
+                  ]}
+                />
+                {pay && <PayButton job={pay} start={q.pay === "1"} block className="mt-3.5 lg:hidden" />}
+              </div>
+            )}
+            <JobRows
+              rows={rows}
+              before={pays.map((p) => (
+                <Item
+                  key={p.id}
+                  icon="arrow-in"
+                  title={`${naira(p.amount)} received`}
+                  sub={[how(p), fmtWhen(p.at), p.recordedBy && `taken by ${p.recordedBy}`].filter(Boolean).join(", ")}
+                />
+              ))}
+            />
           </div>
         </div>
       </div>

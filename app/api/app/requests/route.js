@@ -30,10 +30,7 @@ export async function GET(req) {
     sources: SOURCE_OPTIONS,
     sourceLabels: REQUEST_SOURCE,
     statuses: Object.entries(REQUEST_STATUS).map(([value, label]) => ({ value, label })),
-    divisions: [
-      ...divisions.map((d) => ({ value: d.slug, label: d.name })),
-      { value: "group", label: "General" },
-    ],
+    divisions: [...divisions.map((d) => ({ value: d.slug, label: d.name })), { value: "group", label: "General" }],
     divisionNames: Object.fromEntries([["group", "Group"], ...divisions.map((d) => [d.slug, d.name])]),
   });
 }

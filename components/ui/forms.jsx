@@ -95,13 +95,14 @@ export function RadioGroup({ value, onChange, options, name, className = "" }) {
     </div>
   );
 }
-export function Switch({ checked, onChange, label, disabled }) {
+export function Switch({ checked, onChange, label, ariaLabel, disabled }) {
   return (
     <label className={`inline-flex cursor-pointer items-center gap-3 ${disabled ? "opacity-50" : ""}`}>
       <button
         type="button"
         role="switch"
         aria-checked={!!checked}
+        aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${checked ? "bg-primary" : "bg-line"}`}
