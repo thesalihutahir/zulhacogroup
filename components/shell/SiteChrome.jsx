@@ -24,7 +24,6 @@ const COMPANY_LINKS = [
   ["/about", "About"],
   ["/portfolio", "Our work"],
   ["/insights", "Insights"],
-  ["/careers", "Careers"],
   ["/faq", "Questions"],
   ["/contact", "Contact"],
 ];

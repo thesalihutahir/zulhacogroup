@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/api-client";
 import { Icon } from "@/components/ui/core";
+import { IconCircle } from "@/components/ui/app";
 import { Drawer } from "@/components/ui/overlay";
 import { play, unlockSound } from "@/lib/sound";
 
@@ -25,7 +26,10 @@ export function useInbox() {
   const load = useCallback(async () => {
     try {
       const r = await fetch("/api/admin/inbox", { cache: "no-store" });
-      if (r.ok) setData(await r.json());
+      if (r.ok) {
+        const j = await r.json();
+        setData((d) => ({ ...d, ...j }));
+      }
     } catch {}
   }, []);
   const check = useCallback(async () => {
@@ -36,7 +40,7 @@ export function useInbox() {
         // A new notification arrived since the last check (not on the first load).
         if (last.current !== null && j.unread > last.current) play("notify", { voice: "admin" });
         last.current = j.unread;
-        setData((d) => ({ ...d, unread: j.unread }));
+        setData((d) => ({ ...d, unread: j.unread, counts: j.counts || {} }));
       }
     } catch {}
   }, []);
@@ -51,31 +55,62 @@ export function useInbox() {
   return { data, setData, load };
 }
 
-export default function NotificationBell({
-  inbox,
-  className = "relative grid h-11 w-11 place-items-center rounded-full text-fg transition hover:bg-panel",
-}) {
+/** The list itself, in the drawer on computers and as a page on phones. */
+export function InboxList({ inbox, onGo }) {
   const router = useRouter();
-  const { data, setData, load } = inbox;
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (open) load();
-  }, [open, load]);
-  const go = async (n) => {
+  const { data, setData } = inbox;
+  const go = (n) => {
     if (!n.read) {
       setData((d) => ({
+        ...d,
         unread: Math.max(0, d.unread - 1),
         items: d.items.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
       }));
       post("/api/admin/inbox", { action: "read", id: n.id }).catch(() => {});
     }
-    setOpen(false);
+    onGo?.();
     router.push(n.href);
   };
-  const readAll = async () => {
-    setData((d) => ({ unread: 0, items: d.items.map((x) => ({ ...x, read: true })) }));
-    post("/api/admin/inbox", { action: "readAll" }).catch(() => {});
-  };
+  if (!data.items.length) return <p className="py-10 text-center text-muted">You are all caught up.</p>;
+  return (
+    <ul className="divide-y divide-line/60">
+      {data.items.map((n) => (
+        <li key={n.id}>
+          <button
+            type="button"
+            onClick={() => go(n)}
+            className="flex min-h-[66px] w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors hover:bg-tint/60 active:bg-tint"
+          >
+            <IconCircle icon={ICON[n.type] || "bell"} size={42} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold leading-snug tracking-[-0.01em]">{n.title}</span>
+              <span className="line-clamp-2 block text-[13px] leading-snug text-muted">
+                {[n.body, ago(n.at)].filter(Boolean).join(". ")}
+              </span>
+            </span>
+            {!n.read && (
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" role="img" aria-label="Unread" />
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+export const readAll = ({ setData }) => {
+  setData((d) => ({ ...d, unread: 0, items: d.items.map((x) => ({ ...x, read: true })) }));
+  post("/api/admin/inbox", { action: "readAll" }).catch(() => {});
+};
+
+export default function NotificationBell({
+  inbox,
+  className = "grid h-11 w-11 place-items-center rounded-full text-fg transition hover:bg-panel",
+}) {
+  const { data, load } = inbox;
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (open) load();
+  }, [open, load]);
   return (
     <>
       <button
@@ -86,9 +121,7 @@ export default function NotificationBell({
       >
         <Icon name="bell" size={21} />
         {data.unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-danger-solid px-1 text-[11px] text-white">
-            {data.unread > 9 ? "9+" : data.unread}
-          </span>
+          <span className="absolute right-[11px] top-[10px] h-2 w-2 rounded-full bg-danger-solid ring-2 ring-card" />
         )}
       </button>
       <Drawer
@@ -97,37 +130,13 @@ export default function NotificationBell({
         title="Notifications"
         footer={
           data.unread > 0 ? (
-            <button type="button" onClick={readAll} className="text-sm text-link underline">
+            <button type="button" onClick={() => readAll(inbox)} className="text-sm text-link underline">
               Mark all as read
             </button>
           ) : null
         }
       >
-        {data.items.length ? (
-          <ul className="space-y-2">
-            {data.items.map((n) => (
-              <li key={n.id}>
-                <button
-                  type="button"
-                  onClick={() => go(n)}
-                  className={`flex w-full items-start gap-3 rounded-2xl p-3 text-left transition hover:bg-panel ${n.read ? "" : "bg-tint"}`}
-                >
-                  <Icon name={ICON[n.type] || "bell"} size={20} className="mt-0.5 shrink-0 text-link" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block">{n.title}</span>
-                    {n.body && <span className="block truncate text-sm text-muted">{n.body}</span>}
-                    <span className="text-xs text-muted">{ago(n.at)}</span>
-                  </span>
-                  {!n.read && (
-                    <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="py-10 text-center text-muted">You are all caught up.</p>
-        )}
+        <InboxList inbox={inbox} onGo={() => setOpen(false)} />
       </Drawer>
     </>
   );

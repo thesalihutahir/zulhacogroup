@@ -1,16 +1,10 @@
 import site from "@/lib/site.json";
-import { getServices, getPosts, getPortfolio, getFaqs, getJobs } from "@/lib/content";
+import { getServices, getPosts, getPortfolio, getFaqs } from "@/lib/content";
 
 export const revalidate = 3600;
 export default async function sitemap() {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const [svcs, posts, work, faqs, jobs] = await Promise.all([
-    getServices(),
-    getPosts(),
-    getPortfolio(),
-    getFaqs(),
-    getJobs(),
-  ]);
+  const [svcs, posts, work, faqs] = await Promise.all([getServices(), getPosts(), getPortfolio(), getFaqs()]);
   // Sections with nothing published yet are left out, as they are in the menus.
   const fixed = [
     "",
@@ -22,7 +16,6 @@ export default async function sitemap() {
     "/contact",
     "/request-quote",
     "/donate",
-    "/careers",
     "/privacy",
     "/terms",
     "/cookies",
@@ -35,6 +28,5 @@ export default async function sitemap() {
     ...divs,
     ...svcs.map((s) => ({ url: `${base}/services/${s.slug}` })),
     ...posts.map((p) => ({ url: `${base}/insights/${p.slug}` })),
-    ...jobs.map((j) => ({ url: `${base}/careers/${j.slug}` })),
   ];
 }

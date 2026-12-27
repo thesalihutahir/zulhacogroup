@@ -3,6 +3,7 @@ import { loadAid } from "@/lib/aid-page";
 import { fmtDate, naira } from "@/lib/format";
 import { Panel, Stat, Grid } from "@/components/dashboards/widgets";
 import { DataTable } from "@/components/ui/core";
+import PageHead from "@/components/shell/PageHead";
 import AidTabs from "@/components/admin/AidTabs";
 
 export const dynamic = "force-dynamic";
@@ -12,16 +13,8 @@ export default async function AidFunds() {
   const { funds, raised, spent, gifts, donors, showDonors } = await loadAid(staff);
   return (
     <div className="space-y-5">
-      <div>
-        <AidTabs current="/admin/aid" />
-        <h1 className="mt-4 !text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
-          Aid funds
-        </h1>
-        <p className="text-muted">
-          What has been given, where it was directed, and what has been spent. Based on confirmed online donations and
-          approved or paid Aid expenses.
-        </p>
-      </div>
+      <PageHead title="Aid funds" sub="What has been given, and what has been spent." />
+      <AidTabs current="/admin/aid" />
       <Grid cols="sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Raised" value={raised} format="naira" icon="heart" />
         <Stat label="Spent" value={spent} format="naira" icon="wallet" />

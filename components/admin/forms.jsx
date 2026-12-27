@@ -10,7 +10,14 @@ import { Field, TextInput, Textarea, Select, DatePicker, Switch, Checkbox, FileD
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "./useAct";
 import { Modal } from "@/components/ui/overlay";
-import { price as priceJob, quoteLines, overrideNeeded, pricingRules as pricingRulesOf } from "@/lib/core/pricing.js";
+import { Lines } from "./jobs/parts";
+import {
+  price as priceJob,
+  quoteLines,
+  overrideNeeded,
+  depositDue,
+  pricingRules as pricingRulesOf,
+} from "@/lib/core/pricing.js";
 import PriceCalculator from "./pricing/PriceCalculator";
 
 const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
@@ -169,6 +176,11 @@ export function StaffUpload({ requestId, mode = "file", onDone }) {
 }
 
 const emptyLine = { description: "", qty: "1", unitPrice: "" };
+/** "300 wedding cards" → 300 of "wedding cards". */
+const firstLine = (what) => {
+  const m = /^([\d,]+)\s+(.+)$/.exec(what.trim());
+  return m ? { ...emptyLine, qty: m[1].replace(/,/g, ""), description: m[2] } : { ...emptyLine, description: what };
+};
 /** What the line's price asks for: a director below the list price, both directors and a reason below the lowest. */
 const lineNeed = (l) => overrideNeeded({ ...l, unitPrice: num(l.unitPrice) });
 const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
@@ -185,11 +197,20 @@ export function QuoteEditor({
   const { busy, run, router } = useAct(),
     dialogs = useDialogs();
   const [qid, setQid] = useState(null),
-    [lines, setLines] = useState([{ ...emptyLine, description: quotes.length ? "" : what }]),
+    [lines, setLines] = useState([quotes.length ? { ...emptyLine } : firstLine(what)]),
     [notes, setNotes] = useState(""),
     [days, setDays] = useState(String(pricingRulesOf(pricingRules).quoteValidDays)),
     [reason, setReason] = useState(""),
-    [pick, setPick] = useState(null);
+    [pick, setPick] = useState(null),
+    [more, setMore] = useState(false);
+  const rules = pricingRulesOf(pricingRules);
+  /** Choose an item from the price list (or a new quantity of it): the list price fills itself in. */
+  const listed = (l, id, qty) => {
+    const item = priceList.find((x) => x.id === id);
+    if (!item || !num(qty)) return { ...l, qty };
+    const [q] = quoteLines(item, priceJob(item, num(qty), { options: [], rules: pricingRules }));
+    return { ...q, qty, unitPrice: String(q.unitPrice), priceItemId: id, options: [], urgent: false };
+  };
   const pickItem = pick ? priceList.find((x) => x.id === pick.id) : null;
   const total = lines.reduce((s, l) => s + num(l.qty) * num(l.unitPrice), 0);
   const load = (q) => {
@@ -230,17 +251,15 @@ export function QuoteEditor({
         return (
           <div key={q.id} className={card}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-lg">
-                Quote v{q.version} · {naira(q.total)}
-              </p>
+              <p className="text-lg">{naira(q.total)}</p>
               <Badge tone={statusTone("quote", q.status)}>
                 {q.status === "pending_approval" ? "Waiting for a director" : QUOTE_STATUS[q.status]}
               </Badge>
             </div>
             <p className="text-sm text-muted">
               By {q.createdByName}
-              {got ? ` · approved by ${q.approvals.map((a) => a.name).join(", ")}` : ""}
-              {q.status === "sent" ? " · waiting for the customer to accept" : ""}
+              {got ? `. Approved by ${q.approvals.map((a) => a.name).join(", ")}` : ""}
+              {q.status === "sent" ? ". Waiting for the customer to accept" : ""}
             </p>
             {q.overrideNeed && q.overrideNeed !== "none" && (
               <p className="text-sm text-warning-fg">
@@ -308,26 +327,67 @@ export function QuoteEditor({
         );
       })}
       {canCreate && (
-        <div className={`${card} soft-fields`}>
-          <h3 className="!text-lg">{qid ? "Edit the price" : quotes.length ? "New price" : "Give the price"}</h3>
-          <div className="space-y-4">
-            {lines.map((l, i) => (
-              <div
-                key={i}
-                className="grid grid-cols-[1fr_1.4fr_auto] items-end gap-3 border-b border-line pb-4 last:border-0 last:pb-0 sm:grid-cols-[1fr_100px_150px_auto]"
-              >
-                <Field label="What" className="col-span-3 sm:col-span-1">
+        <div className="soft-fields space-y-3.5 rounded-card bg-card p-[18px] shadow-sm lg:p-6">
+          {(qid || quotes.length > 0) && <h3 className="!text-[15px]">{qid ? "Edit the price" : "New price"}</h3>}
+          {lines.map((l, i) => (
+            <div key={i} className={`space-y-3.5 ${i ? "border-t border-line pt-3.5" : ""}`}>
+              {priceList.length > 0 && l.kind !== "design" && (
+                <Field label={i ? "Next item" : "Item"}>
+                  {(p) => (
+                    <Select
+                      {...p}
+                      value={l.priceItemId || "other"}
+                      onChange={(id) =>
+                        setLines((all) =>
+                          all.map((x, n) =>
+                            n !== i
+                              ? x
+                              : id === "other"
+                                ? { ...emptyLine, qty: x.qty, description: x.priceItemId ? "" : x.description }
+                                : listed(
+                                    x,
+                                    id,
+                                    num(x.qty) > 1 ? x.qty : String(priceList.find((y) => y.id === id)?.minQty || 1)
+                                  )
+                          )
+                        )
+                      }
+                      ariaLabel="Item"
+                      searchable={priceList.length > 6}
+                      options={[
+                        ...priceList.map((x) => ({ value: x.id, label: x.name })),
+                        { value: "other", label: "Something else", hint: "Type it and give the price" },
+                      ]}
+                    />
+                  )}
+                </Field>
+              )}
+              {(!l.priceItemId || l.kind === "design") && (
+                <Field label={priceList.length ? "Describe it" : i ? "Next item" : "Item"}>
                   {(p) => (
                     <TextInput {...p} value={l.description} onChange={(e) => setL(i, "description", e.target.value)} />
                   )}
                 </Field>
-                <Field label="How many">
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="How many?">
                   {(p) => (
                     <TextInput
                       {...p}
                       inputMode="decimal"
                       value={l.qty}
-                      onChange={(e) => setL(i, "qty", e.target.value)}
+                      onChange={(e) => {
+                        const qty = e.target.value.replace(/[^\d.]/g, "");
+                        setLines((all) =>
+                          all.map((x, n) =>
+                            n !== i
+                              ? x
+                              : x.priceItemId && !x.options?.length && !x.urgent
+                                ? listed(x, x.priceItemId, qty)
+                                : { ...x, qty }
+                          )
+                        );
+                      }}
                     />
                   )}
                 </Field>
@@ -342,45 +402,31 @@ export function QuoteEditor({
                     />
                   )}
                 </Field>
+              </div>
+              {needs[i] !== "none" && (
+                <p className="text-sm text-warning-fg">
+                  {needs[i] === "both"
+                    ? `Below the lowest price (${naira(l.floorUnitPrice)} each): both directors must approve, with a reason.`
+                    : `Below the list price (${naira(l.listUnitPrice)} each): a director must approve.`}
+                </p>
+              )}
+              {lines.length > 1 && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label="Remove line"
-                  className="!h-[52px]"
-                  disabled={lines.length === 1}
+                  icon="trash"
+                  className="!px-0"
                   onClick={() => setLines((p) => p.filter((_, n) => n !== i))}
                 >
-                  <Icon name="trash" size={16} />
+                  Remove this item
                 </Button>
-                {needs[i] !== "none" && (
-                  <p className="col-span-3 text-sm text-warning-fg sm:col-span-4">
-                    {needs[i] === "both"
-                      ? `Below the lowest price (${naira(l.floorUnitPrice)} each): both directors must approve, with a reason.`
-                      : `Below the list price (${naira(l.listUnitPrice)} each): a director must approve.`}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {priceList.length > 0 && (
-              <Button
-                size="sm"
-                icon="coins"
-                variant="soft"
-                onClick={() => setPick({ id: "", qty: "", opts: [], extra: { urgent: false, design: "" } })}
-              >
-                Price from list
-              </Button>
-            )}
-            <Button size="sm" variant="soft" icon="plus" onClick={() => setLines((p) => [...p, { ...emptyLine }])}>
-              Add a line
-            </Button>
-          </div>
+              )}
+            </div>
+          ))}
           <Modal
             open={!!pick}
             onClose={() => setPick(null)}
-            title="Price from list"
+            title="Extras, urgent or design fee"
             footer={
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setPick(null)}>
@@ -405,18 +451,20 @@ export function QuoteEditor({
                         ? { priceItemId: pickItem.id, options: pick.opts, urgent: pick.extra.urgent }
                         : { kind: "design" }),
                     }));
-                    setLines((p) => (p.length === 1 && !p[0].description && !num(p[0].unitPrice) ? ls : [...p, ...ls]));
+                    setLines((p) =>
+                      p.length === 1 && (!num(p[0].unitPrice) || p[0].priceItemId === pick.id) ? ls : [...p, ...ls]
+                    );
                     setPick(null);
                   }}
                 >
-                  Add to quote
+                  Use this price
                 </Button>
               </div>
             }
           >
             {pick && (
               <div className="space-y-4">
-                <Field label="Product">
+                <Field label="Item">
                   {(a) => (
                     <Select
                       {...a}
@@ -426,7 +474,7 @@ export function QuoteEditor({
                         setPick({ ...pick, id: v, qty: String(Math.max(it?.minQty || 0, 1)), opts: [] });
                       }}
                       options={priceList.map((x) => ({ value: x.id, label: x.name }))}
-                      ariaLabel="Product"
+                      ariaLabel="Item"
                       searchable
                     />
                   )}
@@ -454,45 +502,76 @@ export function QuoteEditor({
               {(p) => <Textarea {...p} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
             </Field>
           )}
-          <Field label="Notes for the customer">
-            {(p) => (
-              <Textarea
-                {...p}
-                rows={2}
-                placeholder="Payment terms, delivery, anything to confirm…"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            )}
-          </Field>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <Field label="Valid for (days)" className="w-32">
-              {(p) => <TextInput {...p} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />}
-            </Field>
-            <p className="text-xl">Total {naira(total)}</p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              variant="soft"
-              disabled={busy}
-              onClick={async () => {
-                if (await run(() => post("/api/admin/quotes", { action: "save", ...body() }), "Draft saved.")) reset();
-              }}
-            >
-              Save draft
-            </Button>
-            <Button
-              disabled={busy}
-              onClick={async () => {
-                if (
-                  await run(() => post("/api/admin/quotes", { action: "send", ...body() }), "Quote sent to the client.")
-                )
-                  reset();
-              }}
-            >
-              Send to customer
-            </Button>
-          </div>
+          <Lines
+            rows={[
+              ["Total", naira(total), true],
+              ...(total > 0 && depositDue(total, rules) < total
+                ? [[`To start (${rules.depositPct}%)`, naira(depositDue(total, rules))]]
+                : []),
+            ]}
+          />
+          <button
+            type="button"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left text-sm font-medium text-muted"
+          >
+            Extras, note or another item
+            <Icon name={more ? "minus" : "plus"} size={16} />
+          </button>
+          {more && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="soft" icon="plus" onClick={() => setLines((p) => [...p, { ...emptyLine }])}>
+                  Another item
+                </Button>
+                {priceList.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="soft"
+                    icon="quote"
+                    onClick={() =>
+                      setPick({
+                        id: lines[0]?.priceItemId || "",
+                        qty: lines[0]?.priceItemId ? lines[0].qty : "",
+                        opts: [],
+                        extra: { urgent: false, design: "" },
+                      })
+                    }
+                  >
+                    Extras, urgent or design fee
+                  </Button>
+                )}
+              </div>
+              <Field label="Note for the customer">
+                {(p) => <Textarea {...p} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />}
+              </Field>
+              <Field label="Days the price is valid" className="w-48">
+                {(p) => <TextInput {...p} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />}
+              </Field>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={async () => {
+                  if (await run(() => post("/api/admin/quotes", { action: "save", ...body() }), "Draft saved."))
+                    reset();
+                }}
+              >
+                Save without sending
+              </Button>
+            </>
+          )}
+          <Button
+            block
+            loading={busy}
+            disabled={!total || lines.some((l) => !l.description.trim())}
+            onClick={async () => {
+              if (await run(() => post("/api/admin/quotes", { action: "send", ...body() }), "Quote sent.")) reset();
+            }}
+          >
+            Send quote
+          </Button>
         </div>
       )}
     </div>

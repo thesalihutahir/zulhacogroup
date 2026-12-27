@@ -280,3 +280,15 @@ test("the app gets the same New job and Hand over data as the website, without o
   await as("creative");
   assert.equal((await get(newJob.GET)).status, 403);
 });
+
+test("a new customer is added once, and only by people who may start a job", async () => {
+  const customers = await import("../../app/api/admin/customers/route.js");
+  await as("ada");
+  const a = await call(customers.POST, { name: "Zainab Lawal", phone: "0806 777 0199" });
+  assert.equal(a.status, 200);
+  const twin = await call(customers.POST, { name: "Z. Lawal", phone: "+234 806 777 0199" });
+  assert.equal(twin.status, 409);
+  assert.equal(twin.id, a.id);
+  await as("creative");
+  assert.equal((await call(customers.POST, { name: "Someone Else", phone: "08067770100" })).status, 403);
+});

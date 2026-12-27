@@ -4,27 +4,37 @@ import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { naira } from "@/lib/format";
 import { Button, EmptyState, Badge } from "@/components/ui/core";
-import { IconCircle } from "@/components/ui/app";
 import { Tabs } from "@/components/ui/nav";
 import { SearchInput, Select } from "@/components/ui/forms";
+import { Items, JobItem } from "@/components/ui/rows";
 import { filterJobs, jobChips } from "@/lib/core/jobs-list.js";
 import { readCode } from "@/lib/core/counter.js";
 
+// Chips run to the edge of a phone screen.
+const EDGE = "-mx-4 !max-w-[100vw] px-4 sm:mx-0 sm:!max-w-full sm:px-0";
 const Price = ({ r }) => (r.total === null ? "No price yet" : naira(r.total));
 const Due = ({ r }) =>
   r.dueLabel ? (
     <span className={r.late ? "font-medium text-danger-fg" : ""}>{r.late ? `Late, ${r.dueLabel}` : r.dueLabel}</span>
   ) : null;
 
-/** Every job in one list, filtered by step. Rows on phones, a table when there is room to compare. */
-export default function JobsView({ rows, divisions, initial = {}, canCreate, canHandOver }) {
+/**
+ * Every job in one list, filtered by step. Rows on phones, a table when there is room to compare. `paying`: the jobs
+ * with something left to pay, whatever their step; choosing one opens its payment sheet.
+ */
+export default function JobsView({ rows, divisions, initial = {}, canCreate, canHandOver, paying = false }) {
   const path = usePathname();
   const [q, setQ] = useState(initial.q || ""),
     [step, setStep] = useState(initial.step || ""),
     [division, setDivision] = useState(initial.division || "");
   const used = useMemo(() => new Set(rows.map((r) => r.division)), [rows]);
   const inDivision = useMemo(() => filterDivision(rows, division), [rows, division]);
-  const shown = useMemo(() => filterJobs(rows, { q, step, division }), [rows, q, step, division]);
+  const shown = useMemo(() => {
+    const found = filterJobs(rows, { q, step, division });
+    if (!paying || q) return found;
+    return rows.filter((r) => !division || r.division === division);
+  }, [rows, q, step, division, paying]);
+  const href = (r) => `/admin/jobs/${r.id}${paying ? "?pay=1" : ""}`;
   // The step stays in the address, so going back from a job returns to the same list.
   const pick = (id) => {
     setStep(id);
@@ -37,9 +47,9 @@ export default function JobsView({ rows, divisions, initial = {}, canCreate, can
   const empty = (
     <EmptyState
       icon="briefcase"
-      title={rows.length ? "No jobs here" : "No jobs yet"}
+      title={rows.length ? "No jobs here" : paying ? "Nobody owes anything" : "No jobs yet"}
       action={
-        !rows.length && canCreate ? (
+        !rows.length && canCreate && !paying ? (
           <Button href="/admin/jobs/new" icon="plus">
             New job
           </Button>
@@ -50,15 +60,24 @@ export default function JobsView({ rows, divisions, initial = {}, canCreate, can
         ? "Try the customer’s name, phone number or job number."
         : rows.length
           ? "Jobs show here when they reach this step."
-          : "Walk-in jobs and online requests will show here."}
+          : paying
+            ? "Jobs with something left to pay show here."
+            : "Walk-in jobs and online requests will show here."}
     </EmptyState>
   );
   return (
-    <div className="space-y-4">
-      <div className="flex gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Name, phone, job or code" className="search-pill flex-1" />
+    <div className="space-y-3.5">
+      {/* On computers the search in the page's top line does this, so the box shows only when it is already in use. */}
+      <SearchInput
+        value={q}
+        onChange={setQ}
+        placeholder="Name, phone, job or code"
+        className={`search-pill ${paying || initial.q ? "lg:max-w-md" : "lg:hidden"}`}
+      />
+      <div className="lg:flex lg:items-center lg:gap-3">
+        {!paying && <Tabs tabs={jobChips(inDivision)} value={step} onChange={pick} className={EDGE} />}
         {used.size > 1 && (
-          <div className="w-40 sm:w-52">
+          <div className="hidden w-52 shrink-0 lg:ml-auto lg:block">
             <Select
               value={division}
               onChange={setDivision}
@@ -71,7 +90,6 @@ export default function JobsView({ rows, divisions, initial = {}, canCreate, can
           </div>
         )}
       </div>
-      <Tabs tabs={jobChips(inDivision)} value={step} onChange={pick} />
       {code && (
         <Button href={`/admin/scan?code=${encodeURIComponent(q)}`} variant="soft" icon="qr" size="sm">
           Hand over the job with this code
@@ -81,38 +99,11 @@ export default function JobsView({ rows, divisions, initial = {}, canCreate, can
         empty
       ) : (
         <>
-          <ul className="divide-y divide-line rounded-card bg-card px-2 shadow-sm lg:hidden">
+          <Items label="Jobs" className="lg:hidden">
             {shown.map((r) => (
-              <li key={r.id}>
-                <Link
-                  href={`/admin/jobs/${r.id}`}
-                  className="flex min-h-[72px] items-center gap-3 rounded-row px-2 py-3 text-fg no-underline active:bg-tint"
-                >
-                  <IconCircle icon={r.icon} size={42} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold tracking-[-0.01em]">{r.name}</span>
-                    <span className="line-clamp-2 block text-sm text-muted">
-                      {r.what}
-                      {r.dueLabel && r.step !== "done" && r.step !== "stopped" ? (
-                        <>
-                          {r.what ? ", " : ""}
-                          {r.late ? <Due r={r} /> : `due ${r.dueLabel}`}
-                        </>
-                      ) : null}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block font-semibold tabular-nums">
-                      <Price r={r} />
-                    </span>
-                    <Badge tone={r.tone} dot className="mt-1">
-                      {r.stepLabel}
-                    </Badge>
-                  </span>
-                </Link>
-              </li>
+              <JobItem key={r.id} r={r} href={href(r)} owed={paying} />
             ))}
-          </ul>
+          </Items>
           <div className="hidden overflow-x-auto rounded-card bg-card px-3 pb-2 shadow-sm lg:block">
             <table className="jobs-table">
               <thead>
@@ -129,7 +120,7 @@ export default function JobsView({ rows, divisions, initial = {}, canCreate, can
                 {shown.map((r) => (
                   <tr key={r.id}>
                     <td>
-                      <Link href={`/admin/jobs/${r.id}`} className="job-link font-semibold text-fg no-underline">
+                      <Link href={href(r)} className="job-link font-semibold text-fg no-underline">
                         {r.name}
                       </Link>
                     </td>

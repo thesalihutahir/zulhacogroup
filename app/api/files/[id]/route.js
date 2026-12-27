@@ -6,7 +6,11 @@ import { safeName } from "@/lib/format";
 import { mayUseRegister, REGISTERS } from "@/lib/core/registers.js";
 import { RECORD_SCOPES } from "@/lib/core/capabilities.js";
 
+// Pictures a browser can show safely in a page. Never SVG or HTML, which can carry scripts.
+const PICTURE = /^image\/(png|jpeg|webp|gif|avif)$/;
+
 // Download a file, streamed through the server (no public links). Only files that passed scanning are served.
+// ?view=1 shows a picture in the page (a proof) instead of downloading it.
 export async function GET(req, { params }) {
   const { id } = await params;
   const d = await db().collection("files").doc(id).get();
@@ -32,10 +36,12 @@ export async function GET(req, { params }) {
   if (!ok) return bad("Not authorised", 403);
   const res = await bucket().file(f.path).stream();
   if (!res.ok) return bad("File unavailable", 404);
+  const type = res.headers.get("content-type") || "application/octet-stream",
+    show = new URL(req.url).searchParams.has("view") && PICTURE.test(type);
   return new Response(res.body, {
     headers: {
-      "Content-Type": res.headers.get("content-type") || "application/octet-stream",
-      "Content-Disposition": `attachment; filename="${safeName(f.name)}"`,
+      "Content-Type": type,
+      "Content-Disposition": `${show ? "inline" : "attachment"}; filename="${safeName(f.name)}"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

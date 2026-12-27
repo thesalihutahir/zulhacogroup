@@ -7,7 +7,7 @@ import { StaffUpload } from "./forms";
 import { useAct } from "./useAct";
 import { naira, waLink } from "@/lib/format";
 
-const card = "space-y-4 rounded-card bg-card p-5 shadow-sm";
+const card = "space-y-3.5 rounded-card bg-card p-[18px] shadow-sm lg:p-6";
 const Note = ({ icon = "info", tone = "", children }) => (
   <p className={`flex items-start gap-2 rounded-row p-3 text-sm ${tone || "bg-panel text-muted"}`}>
     <Icon name={icon} size={18} className="mt-0.5 shrink-0" />
@@ -19,10 +19,9 @@ const Note = ({ icon = "info", tone = "", children }) => (
  * What to do now on a job: one clear action for the step it is on. Steps that need nobody (payment arriving,
  * the client approving) only say what the job is waiting for.
  */
-export default function JobNow({ requestId, step, order, owed, proofs, can, invoice, quote = null }) {
+export default function JobNow({ requestId, step, order, owed, proof, client, can, invoice, quote = null }) {
   const { busy, run, router } = useAct();
-  const [note, setNote] = useState(""),
-    [code, setCode] = useState("");
+  const [code, setCode] = useState("");
   const act = (body, msg) => run(() => post(`/api/admin/orders/${order.id}`, body), msg);
 
   // Before a price is sent the quote card below is the action. Once it is sent, the customer's answer is.
@@ -86,53 +85,8 @@ export default function JobNow({ requestId, step, order, owed, proofs, can, invo
         </Note>
       </div>
     );
-  if (step === "design") {
-    const waiting = order.status === "proof_sent";
-    return (
-      <div className={card}>
-        <h3 className="!text-lg">{waiting ? "Waiting for the client to approve the proof" : "Design and proof"}</h3>
-        {waiting ? (
-          <Note icon="clock">
-            The client is looking at the proof. When they approve it, the job moves to production by itself. If they ask
-            for changes, you will see them in the Chat and the job comes back here.
-          </Note>
-        ) : (
-          <Note>
-            Upload the proof, then press Send proof. The client approves it in their account, as many rounds as needed.
-          </Note>
-        )}
-        {can.produce && (
-          <>
-            <StaffUpload requestId={requestId} mode="proof" />
-            {proofs > 0 && <p className="text-sm text-muted">{proofs} proof file(s) shared with the client so far.</p>}
-            <Field label="Message to the client (optional)">
-              {(p) => <Textarea {...p} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />}
-            </Field>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                icon="mail"
-                disabled={busy || !proofs}
-                onClick={async () => {
-                  if (await act({ action: "send_proof", note }, "Proof sent to the client.")) setNote("");
-                }}
-              >
-                {waiting ? "Send the new proof" : "Send proof"}
-              </Button>
-              {!waiting && (
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => act({ action: "start_production", note: "No proof needed." }, "Moved to production.")}
-                >
-                  No proof needed: start production
-                </Button>
-              )}
-            </div>
-          </>
-        )}
-      </div>
-    );
-  }
+  if (step === "design")
+    return <DesignStep {...{ requestId, order, proof, client, canProduce: can.produce, busy, act }} />;
   if (step === "production")
     return (
       <div className={card}>
@@ -214,4 +168,115 @@ export default function JobNow({ requestId, step, order, owed, proofs, can, invo
       </div>
     );
   return null;
+}
+
+/** The proof as a picture (approved 27 Dec 2026): what was sent, when, and the button to send a new one. */
+function DesignStep({ requestId, order, proof, client, canProduce, busy, act }) {
+  const [adding, setAdding] = useState(false),
+    [note, setNote] = useState("");
+  const waiting = order.status === "proof_sent",
+    n = proof.count;
+  return (
+    <div className="rounded-card bg-card p-[18px] shadow-sm lg:p-6">
+      <div className="flex items-center gap-4 lg:items-start lg:gap-6">
+        {n > 0 && <ProofPicture proof={proof} />}
+        <div className="min-w-0 flex-1">
+          <h3 className="!text-[15px] !leading-snug lg:!text-[19px]">
+            {waiting ? `Proof ${n} is with ${client}` : n ? `Proof ${n} is not sent yet` : "Design and proof"}
+          </h3>
+          <p className="mb-3.5 mt-1.5 text-[13px] leading-[1.45] text-muted lg:mb-5">
+            {waiting
+              ? `${proof.sent ? `Sent ${proof.sent}. ` : ""}Printing can start once ${client} approves it.`
+              : n
+                ? `Send it so ${client} can approve it.`
+                : `Add the proof as a picture or PDF. ${client} approves it before printing starts.`}
+          </p>
+          {canProduce && !adding && (
+            <Button
+              variant={waiting ? "outline" : "primary"}
+              className="!min-h-[44px] !px-5 text-sm"
+              onClick={() => setAdding(true)}
+            >
+              {waiting ? "Send new proof" : n ? "Send proof" : "Add the proof"}
+            </Button>
+          )}
+          {proof.reply && (
+            <div className="mt-5 hidden lg:block">
+              <p className="text-[13px] text-muted">
+                {client}, {proof.reply.when}
+              </p>
+              <p className="mt-1 leading-normal">{proof.reply.text}</p>
+            </div>
+          )}
+        </div>
+      </div>
+      {canProduce && adding && (
+        <div className="soft-fields mt-4 space-y-3.5">
+          <StaffUpload requestId={requestId} mode="proof" />
+          <Field label={`Message to ${client}, if needed`}>
+            {(p) => <Textarea {...p} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />}
+          </Field>
+          <Button
+            block
+            icon="mail"
+            disabled={busy || !n}
+            onClick={async () => {
+              if (await act({ action: "send_proof", note }, `Proof sent to ${client}.`)) {
+                setNote("");
+                setAdding(false);
+              }
+            }}
+          >
+            Send proof to {client}
+          </Button>
+        </div>
+      )}
+      {canProduce && !waiting && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="mt-2 !px-0"
+          disabled={busy}
+          onClick={() => act({ action: "start_production", note: "No proof needed." }, "Moved to production.")}
+        >
+          No proof needed, start printing
+        </Button>
+      )}
+    </div>
+  );
+}
+function ProofPicture({ proof }) {
+  const [broken, setBroken] = useState(false);
+  const box =
+    "grid aspect-[4/5] w-[104px] shrink-0 place-items-center overflow-hidden rounded-[18px] bg-tint text-muted ring-1 ring-inset ring-line lg:w-[270px]";
+  if (!proof.picture || broken)
+    return (
+      <a
+        href={proof.file ? `/api/files/${proof.file}` : undefined}
+        aria-label={proof.file ? "Download the proof" : undefined}
+        className={box}
+      >
+        <span className="grid justify-items-center gap-1.5 px-2 text-center text-[12px]">
+          <Icon name="file" size={28} />
+          {proof.file ? "Open the file" : "Being checked"}
+        </span>
+      </a>
+    );
+  return (
+    <a
+      href={`/api/files/${proof.file}?view=1`}
+      target="_blank"
+      rel="noopener"
+      className={box}
+      aria-label="See the proof"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- private file, streamed only to signed-in staff */}
+      <img
+        src={`/api/files/${proof.file}?view=1`}
+        alt="The latest proof"
+        onError={() => setBroken(true)}
+        className="h-full w-full object-cover"
+      />
+    </a>
+  );
 }

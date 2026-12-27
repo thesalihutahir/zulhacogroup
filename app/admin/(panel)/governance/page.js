@@ -1,6 +1,7 @@
 import { requireStaff } from "@/lib/session";
 import { loadGovernance } from "@/lib/governance-page";
 import GovernanceView from "@/components/admin/governance/GovernanceView";
+import PageHead from "@/components/shell/PageHead";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Governance" };
@@ -13,14 +14,7 @@ export default async function Governance() {
   }
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
-          Governance
-        </h1>
-        <p className="text-muted">
-          Deadlines, tax, resolutions, minutes, the company registers and documents, in one place.
-        </p>
-      </div>
+      <PageHead title="Company papers" sub="Deadlines, tax, registers and documents." />
       <GovernanceView
         filings={v.filings}
         resolutions={v.resolutions}

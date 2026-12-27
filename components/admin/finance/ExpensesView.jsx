@@ -13,12 +13,21 @@ import { useAct } from "../useAct";
 const tone = { pending: "warning", approved: "info", rejected: "danger", paid: "success" };
 const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
 
-export default function ExpensesView({ rows, divisions, me, canApprove, canPay, canSubmitIn }) {
+const newExpense = (divisions) => ({
+  division: divisions[0]?.slug || "group",
+  category: EXPENSE_CATEGORIES[0],
+  description: "",
+  amount: "",
+  vendor: "",
+  neededBy: "",
+});
+
+export default function ExpensesView({ rows, divisions, me, canApprove, canPay, canSubmitIn, startNew = false }) {
   const { busy, run } = useAct(),
     dialogs = useDialogs();
   const [tab, setTab] = useState(canApprove ? "pending" : "mine"),
     [q, setQ] = useState(""),
-    [form, setForm] = useState(null),
+    [form, setForm] = useState(() => (startNew ? newExpense(divisions) : null)),
     [pay, setPay] = useState(null);
   const list = useMemo(
     () =>
@@ -155,20 +164,7 @@ export default function ExpensesView({ rows, divisions, me, canApprove, canPay, 
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs tabs={tabs} value={tab} onChange={setTab} />
-        <Button
-          icon="plus"
-          size="sm"
-          onClick={() =>
-            setForm({
-              division: divisions[0]?.slug || "group",
-              category: EXPENSE_CATEGORIES[0],
-              description: "",
-              amount: "",
-              vendor: "",
-              neededBy: "",
-            })
-          }
-        >
+        <Button icon="plus" size="sm" onClick={() => setForm(newExpense(divisions))}>
           New expense
         </Button>
       </div>
@@ -177,7 +173,7 @@ export default function ExpensesView({ rows, divisions, me, canApprove, canPay, 
       <Drawer
         open={!!form}
         onClose={() => setForm(null)}
-        title="Request an expense"
+        title="Add an expense"
         footer={
           <>
             <Button variant="outline" size="sm" onClick={() => setForm(null)}>

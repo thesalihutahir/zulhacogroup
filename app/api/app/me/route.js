@@ -1,7 +1,7 @@
 import { json, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
-import { navItemsFor, hubOf, HUBS } from "@/lib/nav";
+import { navItemsFor, sectionsFor, SECTIONS } from "@/lib/nav";
 import { lensesFor } from "@/lib/dash";
 import { isSystemAccount, roleLabel } from "@/lib/core/roles.js";
 import { photoOf } from "@/lib/core/avatar.js";
@@ -26,7 +26,8 @@ export async function GET() {
   const g = await staffGuard(null, null, { allowEnroll: true });
   if (g.error) return g.error;
   const s = g.staff,
-    settings = await getSettings();
+    settings = await getSettings(),
+    menu = navItemsFor(s, settings.modules, { can, system: isSystemAccount(s) });
   return json({
     uid: s.uid,
     name: s.name || s.email,
@@ -42,14 +43,18 @@ export async function GET() {
     can: Object.fromEntries(APP_CAPS.map((c) => [c, can(s, c)])),
     tasksOn: settings.modules?.tasks !== false,
     lenses: lensesFor(s),
-    menu: navItemsFor(s, settings.modules, { can, system: isSystemAccount(s) }).map((i) => ({
+    menu: menu.map((i) => ({
       href: i.href,
       label: i.label,
+      sub: i.sub || "",
+      group: i.group || "",
       icon: i.icon,
       section: i.section,
-      hub: hubOf(i),
+      hub: i.section,
     })),
-    hubs: HUBS.map(({ id, label, icon, intro }) => ({ id, label, icon, intro })),
+    hubs: SECTIONS.map(({ id, label, icon }) => ({ id, label, icon, intro: "" })),
+    // The side menu: the sections this person may open.
+    sections: sectionsFor(menu),
     divisions: [{ slug: "group", name: "Zulhaco Group" }, ...divisions.map((d) => ({ slug: d.slug, name: d.name }))],
     labels: { request: REQUEST_STATUS, order: ORDER_STATUS },
   });

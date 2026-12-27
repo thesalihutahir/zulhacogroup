@@ -1,6 +1,5 @@
 import { requireStaff } from "@/lib/session";
 import { loadHandOver } from "@/lib/jobs-page";
-import { PageHeader } from "@/components/ui/app";
 import HandOver from "@/components/admin/jobs/HandOver";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +11,6 @@ export default async function HandOverPage({ searchParams }) {
   const q = (await searchParams) || {};
   return (
     <div className="mx-auto max-w-lg">
-      <PageHeader title="Hand over" back="/admin/jobs" backLabel="Jobs" />
       <HandOver
         {...await loadHandOver(staff)}
         initial={{ code: String(q.code || "").slice(0, 120), tab: q.job ? "none" : "", job: String(q.job || "") }}

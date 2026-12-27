@@ -1,15 +1,17 @@
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
+import { menuCounts } from "@/lib/needs";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
 
 export async function GET(req) {
   const g = await staffGuard(null, null, { allowEnroll: true });
   if (g.error) return g.error;
   if (new URL(req.url).searchParams.get("count")) {
-    // light check used by the bell: at most 10 documents are read
-    const n = (
-      await db().collection("inbox").where("uid", "==", g.staff.uid).where("read", "==", false).limit(10).get()
-    ).size;
-    return json({ unread: n });
+    // Light check used by the bell and the side menu: only unread and waiting documents are read.
+    const [n, counts] = await Promise.all([
+      db().collection("inbox").where("uid", "==", g.staff.uid).where("read", "==", false).limit(10).get(),
+      g.staff.mustEnroll ? {} : menuCounts(g.staff),
+    ]);
+    return json({ unread: n.size, counts });
   }
   const rows = (await db().collection("inbox").where("uid", "==", g.staff.uid).limit(80).get()).docs
     .map(snap)

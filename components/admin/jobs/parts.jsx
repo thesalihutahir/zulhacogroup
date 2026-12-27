@@ -17,10 +17,10 @@ export function Lines({ rows, className = "" }) {
   );
 }
 
-/** Two or three choices in one pill. options: [{ value, label }] */
-export function Choice({ value, onChange, options, label }) {
+/** Two or three choices in one pill. options: [{ value, label }]. `card`: white, for use on the page itself. */
+export function Choice({ value, onChange, options, label, card = false }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-full bg-tint p-1">
+    <div role="radiogroup" aria-label={label} className={`flex gap-1 rounded-full p-1 ${card ? "bg-card" : "bg-tint"}`}>
       {options.map((o) => (
         <button
           key={o.value}

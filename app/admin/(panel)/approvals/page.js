@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/session";
 import { loadApprovals } from "@/lib/approvals-page";
 import ApproveQuote from "@/components/admin/ApproveQuote";
+import PageHead from "@/components/shell/PageHead";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Approvals" };
@@ -13,12 +14,7 @@ export default async function Approvals() {
   if (!rows) redirect("/admin?denied=1");
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="!text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">Approvals</h1>
-        <p className="text-muted">
-          Quotes priced below the list, waiting for a director. Every other quote goes straight to the client.
-        </p>
-      </div>
+      <PageHead title="Price cuts" sub="Quotes below the list price, waiting for a director." />
       {rows.length ? (
         <ul className="space-y-2">
           {rows.map((q) => (

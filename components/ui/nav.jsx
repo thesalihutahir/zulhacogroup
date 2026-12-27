@@ -35,7 +35,7 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
           aria-selected={value === t.id}
           tabIndex={value === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
-          className={`relative min-h-[40px] shrink-0 whitespace-nowrap rounded-full px-4 text-base font-medium transition-colors duration-200 ${value === t.id ? "chip-on" : "bg-card text-fg hover:bg-tint"}`}
+          className={`relative min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4 text-base font-medium transition-colors duration-200 ${value === t.id ? "chip-on" : "bg-card text-fg hover:bg-tint"}`}
         >
           {t.label}
           {t.badge ? (

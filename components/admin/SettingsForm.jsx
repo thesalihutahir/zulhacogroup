@@ -199,7 +199,10 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
               />
             )}
           </Field>
-          <Field label="Spending the CFO approves, up to (₦)" hint="The CEO is told. Above this, both directors approve.">
+          <Field
+            label="Spending the CFO approves, up to (₦)"
+            hint="The CEO is told. Above this, both directors approve."
+          >
             {(p) => (
               <TextInput
                 {...p}
@@ -391,72 +394,12 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
           </div>
         )}
       </Section>
-      <Section title="Leave types" locked={!allow.biz} note={BIZ}>
-        <p className="text-sm text-muted">
-          Days per year is optional. Leave it empty to record leave without a balance.
-        </p>
-        {(s.leaveTypes || []).map((t, i) => (
-          <div key={t.id} className="grid gap-3 sm:grid-cols-[1fr_160px_auto]">
-            <TextInput
-              aria-label="Leave type"
-              value={t.label}
-              onChange={(e) =>
-                set(
-                  "leaveTypes",
-                  s.leaveTypes.map((x, n) => (n === i ? { ...x, label: e.target.value } : x))
-                )
-              }
-            />
-            <TextInput
-              aria-label="Days per year"
-              inputMode="numeric"
-              placeholder="Days per year"
-              value={t.daysPerYear ?? ""}
-              onChange={(e) =>
-                set(
-                  "leaveTypes",
-                  s.leaveTypes.map((x, n) => (n === i ? { ...x, daysPerYear: e.target.value } : x))
-                )
-              }
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                set(
-                  "leaveTypes",
-                  s.leaveTypes.filter((_, n) => n !== i)
-                )
-              }
-            >
-              Remove
-            </Button>
-          </div>
-        ))}
-        <Button
-          variant="soft"
-          size="sm"
-          onClick={() =>
-            set("leaveTypes", [
-              ...(s.leaveTypes || []),
-              { id: `type-${Date.now().toString(36)}`, label: "", daysPerYear: null },
-            ])
-          }
-        >
-          Add a leave type
-        </Button>
-      </Section>
       <Section title="Modules" locked={!allow.tech} note={TECH}>
         <p className="text-sm text-muted">Turn a module off to hide it from everyone without losing its data.</p>
         {[
-          ["tasks", "Tasks and checklists"],
-          ["targets", "Targets and KPIs"],
-          ["reports", "Monthly division reports"],
-          ["marketing", "Marketing hub"],
-          ["expenses", "Expenses and budgets"],
+          ["expenses", "Expenses"],
           ["inventory", "Stock and suppliers"],
-          ["people", "Staff directory and leave"],
-          ["recruitment", "Recruitment and careers page"],
+          ["people", "Staff details"],
           ["finance", "Invoices, ledger and reports"],
           ["payroll", "Payroll and payslips"],
         ].map(([k, l]) => (

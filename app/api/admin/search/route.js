@@ -15,7 +15,7 @@ export async function GET(req) {
   const out = [],
     safe = (p) => p.catch(() => []),
     keep = (k, fn) => memo(`search:${me.uid}:${k}`, 60000, async () => (await safe(fn())) || []);
-  const [reqs, ords, invs, custs, people, tasks] = await Promise.all([
+  const [reqs, ords, invs, custs, people] = await Promise.all([
     can(me, "requests:view") ? keep("req", () => listRequests(me, 150)) : [],
     can(me, "orders:view") ? keep("ord", () => listOrders(me, 150)) : [],
     can(me, "invoices:view")
@@ -38,14 +38,6 @@ export async function GET(req) {
         )
       : [],
     can(me, "hr:staff_view") ? keep("ppl", () => listStaff()) : [],
-    safe(
-      db()
-        .collection("tasks")
-        .where("assignedTo", "==", me.uid)
-        .limit(100)
-        .get()
-        .then((s) => s.docs.map(snap))
-    ),
   ]);
   reqs
     .filter((r) =>
@@ -99,17 +91,6 @@ export async function GET(req) {
     .slice(0, 5)
     .forEach((p) =>
       out.push({ type: "Person", title: p.name || p.email, subtitle: p.title || p.email, href: "/admin/people" })
-    );
-  tasks
-    .filter((t) => has([t.title], q))
-    .slice(0, 4)
-    .forEach((t) =>
-      out.push({
-        type: "Task",
-        title: t.title,
-        subtitle: t.dueDate ? `Due ${t.dueDate}` : "My task",
-        href: "/admin/tasks",
-      })
     );
   return json({ results: out });
 }
