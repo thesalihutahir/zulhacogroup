@@ -39,13 +39,13 @@ export function SiteHeader({ path, div, hide = [] }) {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-page/90 backdrop-blur-md safe-t print:hidden">
-        <div className="wrap flex h-[68px] items-center gap-4">
+        <div className="wrap flex h-[68px] items-center gap-3 sm:gap-4">
           <Link
             href={div ? `/divisions/${div}` : "/"}
             aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
             className="flex min-h-[44px] shrink-0 items-center gap-2.5 text-fg no-underline"
           >
-            <WorldLogo world={div || "group"} className="h-10 sm:h-11" label="" />
+            <WorldLogo world={div || "group"} className="h-7 min-[360px]:h-9 min-[380px]:h-10 sm:h-11" label="" />
           </Link>
           <nav aria-label="Main" className="mx-auto hidden lg:block">
             <ul className="flex items-center gap-1">
@@ -72,7 +72,7 @@ export function SiteHeader({ path, div, hide = [] }) {
             </Link>
             <Link
               href={quote}
-              className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary no-underline transition-colors hover:bg-primary-hover sm:min-h-[44px] sm:px-5 sm:text-[15px]"
+              className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-on-primary no-underline transition-colors hover:bg-primary-hover sm:min-h-[44px] sm:px-5 sm:text-[15px]"
             >
               {div === "aid" ? (
                 "Donate"
