@@ -310,23 +310,22 @@ export default function InvoicePanel({ order, invoices, canCreate, canVoid, canP
                 />
               )}
             </Field>
-            <Field label="Method">
+            <Field label="Paid into">
               {(p) => (
                 <Select
                   {...p}
                   value={pf.method}
                   onChange={(v) => setPf({ ...pf, method: v })}
-                  ariaLabel="Method"
+                  ariaLabel="Paid into"
                   options={[
-                    { value: "transfer", label: "Bank transfer" },
+                    { value: "transfer", label: "Moniepoint" },
+                    { value: "jaiz", label: "Jaiz" },
                     { value: "cash", label: "Cash" },
-                    { value: "paystack", label: "Paystack" },
-                    { value: "other", label: "Other" },
                   ]}
                 />
               )}
             </Field>
-            <Field label="Reference (optional)">
+            <Field label={pf.method === "cash" ? "Note (optional)" : "Bank reference"} required={pf.method !== "cash"}>
               {(p) => (
                 <TextInput {...p} value={pf.reference} onChange={(e) => setPf({ ...pf, reference: e.target.value })} />
               )}

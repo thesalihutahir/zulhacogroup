@@ -35,8 +35,7 @@ export async function POST(req) {
     const run = await db().collection("payrollRuns").doc(m.data().runId).get();
     if (!run.exists || !["paying", "approved"].includes(run.data().status)) return reject();
     const line = (run.data().lines || []).find((l) => l.uid === m.data().uid);
-    if (!line || (line.transferRef !== ref && line.payStatus !== "pending" && line.payStatus !== "failed"))
-      return reject();
+    if (!line || line.transferRef !== ref || !["sending", "queued"].includes(line.payStatus)) return reject();
   }
   return approve();
 }

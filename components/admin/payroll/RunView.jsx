@@ -17,8 +17,22 @@ const RTONE = {
   paid: "success",
   cancelled: "danger",
 };
-const LTONE = { pending: "neutral", queued: "primary", paid: "success", failed: "danger", skipped: "neutral" };
-const LLABEL = { pending: "To pay", queued: "Sent to bank", paid: "Paid", failed: "Failed", skipped: "Nothing to pay" };
+const LTONE = {
+  pending: "neutral",
+  sending: "warning",
+  queued: "primary",
+  paid: "success",
+  failed: "danger",
+  skipped: "neutral",
+};
+const LLABEL = {
+  pending: "To pay",
+  sending: "No answer yet",
+  queued: "With Paystack",
+  paid: "Paid",
+  failed: "Failed",
+  skipped: "Nothing to pay",
+};
 const k = (m) => m / 100,
   num = (v) => Number(String(v).replace(/,/g, "")) || 0;
 
@@ -35,12 +49,19 @@ export default function RunView({ run, canPrepare, canApprove, canDisburse, requ
     setOpen(l);
     setAdj((l.adjustments || []).map((a) => ({ ...a, amount: String(a.amount) })));
   };
+  const count = (...st) => run.lines.filter((l) => st.includes(l.payStatus) && l.calc.net > 0).length,
+    toPay = count("pending", "failed"),
+    withPaystack = count("sending", "queued");
   const cur = open && run.lines.find((l) => l.uid === open.uid);
+  const dueNow = run.lines
+    .filter((l) => ["pending", "failed"].includes(l.payStatus))
+    .reduce((s, l) => s + Math.max(0, l.calc.net), 0);
   const payNow = async () => {
     if (
       await dialogs.confirm({
-        title: `Pay ${naira(k(run.totals.net))} through Paystack?`,
-        message: "Each person is paid to their saved bank account. Check the totals first. This cannot be undone.",
+        title: `Pay ${naira(k(dueNow))} through Paystack?`,
+        message:
+          "Only people not yet paid are paid, to their saved bank account. Check the totals first. This cannot be undone.",
         confirmLabel: "Send payments",
       })
     )
@@ -121,14 +142,21 @@ export default function RunView({ run, canPrepare, canApprove, canDisburse, requ
         )}
         {["approved", "paying"].includes(run.status) && canDisburse && (
           <>
-            {paystack && (
+            {paystack && toPay > 0 && (
               <Button icon="wallet" disabled={busy} onClick={payNow}>
                 {run.status === "paying" ? "Retry failed payments" : "Pay with Paystack"}
               </Button>
             )}
-            <Button variant="outline" disabled={busy} onClick={manual}>
-              Mark all as paid
-            </Button>
+            {paystack && withPaystack > 0 && (
+              <Button variant="soft" disabled={busy} onClick={() => call({ action: "run.check" })}>
+                Check with Paystack
+              </Button>
+            )}
+            {toPay > 0 && (
+              <Button variant="outline" disabled={busy} onClick={manual}>
+                Mark all as paid
+              </Button>
+            )}
           </>
         )}
         {["approved", "paying", "paid"].includes(run.status) && (canDisburse || canApprove) && (
@@ -139,7 +167,8 @@ export default function RunView({ run, canPrepare, canApprove, canDisburse, requ
       </div>
       {["approved", "paying"].includes(run.status) && !paystack && (
         <p className="rounded-2xl bg-info-bg p-3 text-sm text-info-fg">
-          Paystack is not connected, so use the bank file and then mark the run as paid.
+          Sending money from here is off until the Paystack transfer key is added. Use the bank file, then mark the run
+          as paid.
         </p>
       )}
       <DataTable
@@ -327,7 +356,7 @@ export default function RunView({ run, canPrepare, canApprove, canDisburse, requ
             )}
             {["approved", "paying"].includes(run.status) &&
               canDisburse &&
-              ["pending", "failed", "queued"].includes(cur.payStatus) &&
+              ["pending", "failed"].includes(cur.payStatus) &&
               cur.calc.net > 0 && (
                 <Button
                   variant="outline"

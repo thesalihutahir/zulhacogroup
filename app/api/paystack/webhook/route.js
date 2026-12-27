@@ -1,8 +1,9 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { handleTransferEvent } from "@/lib/payroll";
-import { settle, getAttempt, refundProcessed } from "@/lib/payments";
+import { settle, getAttempt } from "@/lib/payments";
+import { refundProcessed, refundFailed } from "@/lib/refunds";
+import { postOrFlag } from "@/lib/money-issues";
 import { notifyCapability } from "@/lib/notify";
-import { postJournal } from "@/lib/ledger";
 import { donationReceived, paymentFee } from "@/lib/core/ledger.js";
 import { verifyPaystackWebhook, clientIp, PAYSTACK_IPS } from "@/lib/core/paystack-sig.js";
 
@@ -52,14 +53,7 @@ export async function POST(req) {
       return ok();
     }
     if (ev === "refund.failed") {
-      const s = await db()
-        .collection("refunds")
-        .where("reference", "==", String(d.transaction_reference || ""))
-        .where("status", "==", "pending")
-        .limit(1)
-        .get();
-      if (!s.empty) {
-        await s.docs[0].ref.update({ status: "failed", failedAt: FieldValue.serverTimestamp() });
+      if (await refundFailed(d)) {
         await notifyCapability("payments:refund", null, {
           title: "A refund failed",
           body: `Payment ${d.transaction_reference}`,
@@ -145,6 +139,28 @@ async function chargeSuccess(d) {
     const id = `ZGR-${ref}`,
       ex = await db().collection("donations").doc(id).get();
     if (ex.exists) return;
+    // Books first: the entry can only be posted once, so a repeat after a crash finishes the job instead of skipping it.
+    await postOrFlag(
+      {
+        id: `donation-${ref}`,
+        memo: `Monthly donation ${ref}`,
+        source: { type: "donation", id, ref },
+        lines: donationReceived({ amount: d.amount }),
+        by: "Paystack",
+      },
+      { title: `A monthly donation is not in the books: ${ref}`, division: "aid" }
+    );
+    if (Number(d.fees) > 0)
+      await postOrFlag(
+        {
+          id: `fee-${ref}`,
+          memo: `Paystack fee ${ref}`,
+          source: { type: "paystack_fee", id: ref },
+          lines: paymentFee({ division: "aid", amount: Number(d.fees) }),
+          by: "Paystack",
+        },
+        { title: `Paystack fee not in the books: ${ref}`, division: "aid" }
+      );
     await db()
       .collection("donations")
       .doc(id)
@@ -161,21 +177,6 @@ async function chargeSuccess(d) {
         channel: d.channel || "card",
         createdAt: FieldValue.serverTimestamp(),
         paidAt: FieldValue.serverTimestamp(),
-      });
-    await postJournal({
-      id: `donation-${ref}`,
-      memo: `Monthly donation ${ref}`,
-      source: { type: "donation", id, ref },
-      lines: donationReceived({ amount: d.amount }),
-      by: "Paystack",
-    });
-    if (Number(d.fees) > 0)
-      await postJournal({
-        id: `fee-${ref}`,
-        memo: `Paystack fee ${ref}`,
-        source: { type: "paystack_fee", id: ref },
-        lines: paymentFee({ division: "aid", amount: Number(d.fees) }),
-        by: "Paystack",
       });
   }
 }

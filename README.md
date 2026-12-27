@@ -57,7 +57,7 @@ If you ever switch the primary host, change all three, then redeploy.
 | `RESEND_API_KEY`, `EMAIL_FROM` | For email | Email sending. Without them emails are only logged. |
 | `PAYSTACK_SECRET_KEY` | For payments | Key for customer payments. Best: a **restricted key** (`rk_…`) with only transactions, charges, customers, plans, subscriptions, refunds, disputes and settlements. Otherwise the secret key (`sk_test_…` / `sk_live_…`). Secret. |
 | `PAYSTACK_WEBHOOK_SECRET` | For payments | The webhook signing secret (`whsec_…`) from Paystack, used for the new `Paystack-Signature` header. Until it is set, the older `x-paystack-signature` check is used. Secret. |
-| `PAYSTACK_TRANSFER_KEY` | For payroll | A separate restricted key with only transfer, recipient, bank and balance scopes. Payroll uses it, so the website's payment key cannot send money out. Falls back to `PAYSTACK_SECRET_KEY`. Secret. |
+| `PAYSTACK_TRANSFER_KEY` | For payroll | A separate restricted key with only transfer, recipient, bank and balance scopes. Sending money uses only this key and stays off without it, so the website's payment key cannot send money out. Secret. |
 | `PAYSTACK_APPROVAL_TOKEN` | For payroll | Long random text in the transfer approval address (8.2). Secret. |
 | `PAYSTACK_ENFORCE_IPS` | Optional | `1` to accept webhook and approval calls only from Paystack's published addresses (52.31.139.75, 52.49.173.169, 52.214.14.220). Turn on once you have seen events arrive. |
 | `SCAN_PROVIDER`, `CLOUDMERSIVE_API_KEY` | For uploads | Virus scanning. With provider `none`, uploads stay "pending" and cannot be opened (this is deliberate). |

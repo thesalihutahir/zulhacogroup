@@ -19,7 +19,7 @@ export default async function Payments() {
           bank account.
         </p>
       </div>
-      {!v.paystackOn ? (
+      {!v.paystackOn && !v.issues.length ? (
         <p className="rounded-2xl bg-warning-bg p-4 text-warning-fg">
           Paystack is not configured yet. Add the keys in the hosting settings (see the README).
         </p>
@@ -30,6 +30,7 @@ export default async function Payments() {
           disputes={v.disputes}
           settlements={v.settlements}
           refundable={v.refundable}
+          issues={v.issues}
           canResolve={v.canResolve}
         />
       )}

@@ -3,17 +3,19 @@ import { db, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { ORDER_STATUS } from "@/lib/constants";
 import { audit } from "@/lib/audit";
-import { recordPayment } from "@/lib/finance";
+import { recordPayment, paymentWithReference } from "@/lib/finance";
 import { idempotent } from "@/lib/idempotency";
 import { sigOk } from "@/lib/verify";
 import { afterPayment, moveOrder, sendProof, markReady, closeJob } from "@/lib/jobs";
 
+/** Money people receive by hand. Paystack payments record themselves, so they are never typed in here. */
 const pay = z.object({
   amount: z.number().positive().max(1e10),
-  method: z.enum(["transfer", "cash", "paystack", "other"]),
+  method: z.enum(["transfer", "jaiz", "cash"]),
   reference: z.string().max(100).optional(),
   note: z.string().max(300).optional(),
   invoiceId: z.string().max(80).optional().nullable(),
+  sameReference: z.boolean().optional(),
 });
 
 /**
@@ -31,7 +33,22 @@ async function handlePOST(req, { params }) {
     const g = await staffGuard("payments:record", o.division);
     if (g.error) return g.error;
     const p = pay.safeParse(b);
-    if (!p.success) return bad("Check the payment details");
+    if (!p.success)
+      return bad(
+        ["paystack", "other"].includes(b.method)
+          ? "Choose the account the money came into: Moniepoint, Jaiz or cash. Online payments are recorded by themselves."
+          : "Check the payment details"
+      );
+    if (p.data.method !== "cash") {
+      if (!String(p.data.reference || "").trim())
+        return bad("Write the bank reference from the alert, so Finance can match it to the statement.");
+      const twin = p.data.sameReference ? null : await paymentWithReference(p.data.reference);
+      if (twin)
+        return bad(
+          `This reference is already on a payment of ₦${Number(twin.amount).toLocaleString("en-NG")} for ${twin.ref}. Check it is not the same payment.`,
+          409
+        );
+    }
     try {
       await recordPayment({
         staff: g.staff,
@@ -46,7 +63,7 @@ async function handlePOST(req, { params }) {
       return bad(e.message);
     }
     await afterPayment(id, g.staff.name || g.staff.email);
-    await audit(g.staff, "payment.record", { id, ref: o.ref }, { amount: p.data.amount });
+    await audit(g.staff, "payment.record", { id, ref: o.ref }, { amount: p.data.amount, method: p.data.method });
     return json({ ok: true });
   }
 

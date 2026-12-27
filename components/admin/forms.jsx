@@ -592,31 +592,30 @@ export function OrderActions({ order, canPay }) {
                 />
               )}
             </Field>
-            <Field label="Method">
+            <Field label="Paid into">
               {(x) => (
                 <Select
                   {...x}
                   value={p.method}
                   onChange={(v) => setP({ ...p, method: v })}
-                  ariaLabel="Payment method"
+                  ariaLabel="Paid into"
                   options={[
-                    { value: "transfer", label: "Bank transfer" },
+                    { value: "transfer", label: "Moniepoint" },
+                    { value: "jaiz", label: "Jaiz" },
                     { value: "cash", label: "Cash" },
-                    { value: "paystack", label: "Paystack" },
-                    { value: "other", label: "Other" },
                   ]}
                 />
               )}
             </Field>
           </div>
-          <Field label="Reference (optional)">
+          <Field label={p.method === "cash" ? "Note (optional)" : "Bank reference"} required={p.method !== "cash"}>
             {(x) => (
               <TextInput {...x} value={p.reference} onChange={(e) => setP({ ...p, reference: e.target.value })} />
             )}
           </Field>
           <Button
             size="sm"
-            disabled={busy || !num(p.amount)}
+            disabled={busy || !num(p.amount) || (p.method !== "cash" && !p.reference.trim())}
             onClick={async () => {
               if (
                 await call(
