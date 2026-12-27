@@ -21,7 +21,7 @@ export async function POST(req) {
   const reqRef = db().collection("requests").doc(r.id);
   const settings = await getSettings();
   const inbox = [...new Set([settings.divisionEmails?.[r.division], r.assignedEmail, ...(settings.notifyEmails || [])].filter(Boolean))];
-  const ping = async (subject, text) => { if (r.assignedTo) await notifyUser(r.assignedTo, { title: subject, body: text, href: `/admin/requests/${r.id}`, type: "request" }); else await notifyCapability("requests:edit", r.division, { title: subject, body: text, href: `/admin/requests/${r.id}`, type: "request" }); return sendEmail({ to: inbox, event: "customer.action", subject, html: wrap(subject, `<p>${esc(text)}</p>${button(`${siteUrl()}/admin/requests/${r.id}`, "Open in admin")}`) }); };
+  const ping = async (subject, text) => { if (r.assignedTo) await notifyUser(r.assignedTo, { title: subject, body: text, href: `/admin/jobs/${r.id}`, type: "request" }); else await notifyCapability("requests:edit", r.division, { title: subject, body: text, href: `/admin/jobs/${r.id}`, type: "request" }); return sendEmail({ to: inbox, event: "customer.action", subject, html: wrap(subject, `<p>${esc(text)}</p>${button(`${siteUrl()}/admin/jobs/${r.id}`, "Open in admin")}`) }); };
 
   if (b.action === "message") {
     const body = String(b.message || "").trim().slice(0, 4000);
@@ -31,7 +31,7 @@ export async function POST(req) {
     // The production person on the job hears it too (proof changes are often sent as messages).
     const os = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();
     const prod = os.empty ? null : os.docs[0].data().assignedTo;
-    if (prod && prod !== r.assignedTo) await notifyUser(prod, { title: `Customer message on ${r.ref}`, body, href: `/admin/requests/${r.id}`, type: "request" });
+    if (prod && prod !== r.assignedTo) await notifyUser(prod, { title: `Customer message on ${r.ref}`, body, href: `/admin/jobs/${r.id}`, type: "request" });
     return json({ ok: true });
   }
   if (b.action === "accept_quote" || b.action === "reject_quote") {
@@ -84,7 +84,7 @@ export async function POST(req) {
       notify: false,
     });
     const note = ok ? "Proof approved by the client. The job is now in production." : `Changes requested: ${changes}`;
-    if (o.assignedTo) await notifyUser(o.assignedTo, { title: `${ok ? "Proof approved" : "Changes requested"} on ${r.ref}`, body: note, href: `/admin/requests/${r.id}`, type: "request" });
+    if (o.assignedTo) await notifyUser(o.assignedTo, { title: `${ok ? "Proof approved" : "Changes requested"} on ${r.ref}`, body: note, href: `/admin/jobs/${r.id}`, type: "request" });
     await ping(`${ok ? "Proof approved" : "Changes requested"} on ${r.ref}`, note);
     return json({ ok: true });
   }

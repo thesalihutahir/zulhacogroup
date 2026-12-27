@@ -4,7 +4,7 @@ import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { fromMinor } from "@/lib/core/ledger.js";
 import { invoiceDoc, receiptDoc, creditDoc } from "@/lib/doc-parts";
-import { verifyUrl, shortCode } from "@/lib/verify";
+import { verifyUrl, shortCode, collectText } from "@/lib/verify";
 import DocumentLayout from "@/components/docs/DocumentLayout";
 import PrintButton from "@/components/docs/PrintButton";
 import PayInvoiceButton from "@/components/docs/PayInvoiceButton";
@@ -100,6 +100,7 @@ export default async function InvoicePage({ params, searchParams }) {
           {...receiptDoc(inv, payments, settings, out, {
             url: verifyUrl("r", inv.number),
             code: shortCode("r", inv.number),
+            collect: collectText(inv.ref),
           })}
         />
       ) : (

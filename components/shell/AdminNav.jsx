@@ -105,7 +105,7 @@ function HubChips({ items, path }) {
 }
 
 /** Admin navigation (approved redesign): hubs instead of one long list.
- *  Phone: logo with round search and bell buttons on top, the floating pill nav bar below (Home, Requests, New, Orders, Profile). Every page is on the Home menu and in search.
+ *  Phone: logo with round search and bell buttons on top, the floating pill nav bar below (Home, Jobs, New job, Customers, Profile). Every page is on the Home menu and in search.
  *  Tablet: floating icon rail of hubs + page chips. Desktop: floating rail + a side panel listing the hub's pages. */
 export default function AdminNav({ items, me, canCreate = false, children }) {
   const path = usePathname() || "/admin";
@@ -124,9 +124,9 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
   const byHref = (h) => items.find((i) => i.href === h);
   const phoneTabs = [
     { href: "/admin", label: "Home", icon: "home", exact: true },
-    byHref("/admin/requests"),
-    canCreate ? { href: "/admin/requests/new", label: "New", icon: "plus", main: true } : null,
-    byHref("/admin/orders"),
+    byHref("/admin/jobs"),
+    canCreate ? { href: "/admin/jobs/new", label: "New job", icon: "plus", main: true } : null,
+    byHref("/admin/customers"),
   ].filter(Boolean);
   const hubActive = (h) => (h.id === "today" ? path === "/admin" : hubId === h.id);
 
@@ -227,7 +227,7 @@ export default function AdminNav({ items, me, canCreate = false, children }) {
             label: i.label === "Dashboard" ? "Home" : i.label,
             icon: i.main ? "plus" : i.icon,
             main: i.main,
-            active: !i.main && on(path, i.href, i.exact) && path !== "/admin/requests/new",
+            active: !i.main && on(path, i.href, i.exact) && path !== "/admin/jobs/new",
           })),
           {
             key: "profile",

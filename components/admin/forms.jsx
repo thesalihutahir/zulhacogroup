@@ -168,7 +168,7 @@ export function StaffUpload({ requestId, mode = "file", onDone }) {
   );
 }
 
-const emptyLine = { description: "", qty: "1", unitPrice: "0" };
+const emptyLine = { description: "", qty: "1", unitPrice: "" };
 /** What the line's price asks for: a director below the list price, both directors and a reason below the lowest. */
 const lineNeed = (l) => overrideNeeded({ ...l, unitPrice: num(l.unitPrice) });
 const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
@@ -180,11 +180,12 @@ export function QuoteEditor({
   isDirector = false,
   priceList = [],
   pricingRules = {},
+  what = "",
 }) {
   const { busy, run, router } = useAct(),
     dialogs = useDialogs();
   const [qid, setQid] = useState(null),
-    [lines, setLines] = useState([{ ...emptyLine }]),
+    [lines, setLines] = useState([{ ...emptyLine, description: quotes.length ? "" : what }]),
     [notes, setNotes] = useState(""),
     [days, setDays] = useState(String(pricingRulesOf(pricingRules).quoteValidDays)),
     [reason, setReason] = useState(""),
@@ -239,7 +240,7 @@ export function QuoteEditor({
             <p className="text-sm text-muted">
               By {q.createdByName}
               {got ? ` · approved by ${q.approvals.map((a) => a.name).join(", ")}` : ""}
-              {q.status === "sent" ? " · waiting for the client to accept" : ""}
+              {q.status === "sent" ? " · waiting for the customer to accept" : ""}
             </p>
             {q.overrideNeed && q.overrideNeed !== "none" && (
               <p className="text-sm text-warning-fg">
@@ -290,35 +291,13 @@ export function QuoteEditor({
                   Approve price and send
                 </Button>
               )}
-              {q.status === "sent" && canCreate && (
-                <Button
-                  size="sm"
-                  variant="soft"
-                  disabled={busy}
-                  onClick={async () => {
-                    const n = await dialogs.prompt({
-                      title: "The client said yes",
-                      label: "How did the client accept? (The bill is sent to them at once.)",
-                      placeholder: "Phone call, WhatsApp, in person…",
-                      confirmLabel: "Mark accepted",
-                    });
-                    if (n !== null)
-                      run(
-                        () => post("/api/admin/quotes", { action: "mark_accepted", quoteId: q.id, note: n }),
-                        "Marked as accepted."
-                      );
-                  }}
-                >
-                  Mark accepted (offline)
-                </Button>
-              )}
               {q.status === "accepted" && !hasOrder && (
                 <Button
                   size="sm"
                   disabled={busy}
                   onClick={async () => {
                     const r = await run(() => post("/api/admin/orders", { quoteId: q.id }), "Order created.");
-                    if (r?.id) router.push(`/admin/orders/${r.id}`);
+                    if (r?.id) router.push(`/admin/jobs/${requestId}`);
                   }}
                 >
                   Create order
@@ -329,42 +308,52 @@ export function QuoteEditor({
         );
       })}
       {canCreate && (
-        <div className={card}>
-          <h3 className="!text-lg">{qid ? "Edit draft" : "New quote"}</h3>
-          <div className="space-y-3">
+        <div className={`${card} soft-fields`}>
+          <h3 className="!text-lg">{qid ? "Edit the price" : quotes.length ? "New price" : "Give the price"}</h3>
+          <div className="space-y-4">
             {lines.map((l, i) => (
-              <div key={i} className="grid gap-2 rounded-2xl bg-panel/50 p-3 sm:grid-cols-[1fr_90px_140px_auto]">
-                <TextInput
-                  aria-label="Description"
-                  placeholder="Description"
-                  value={l.description}
-                  onChange={(e) => setL(i, "description", e.target.value)}
-                />
-                <TextInput
-                  aria-label="Quantity"
-                  inputMode="decimal"
-                  placeholder="Qty"
-                  value={l.qty}
-                  onChange={(e) => setL(i, "qty", e.target.value)}
-                />
-                <TextInput
-                  aria-label="Unit price"
-                  inputMode="decimal"
-                  placeholder="Unit price ₦"
-                  value={l.unitPrice}
-                  onChange={(e) => setL(i, "unitPrice", e.target.value)}
-                />
+              <div
+                key={i}
+                className="grid grid-cols-[1fr_1.4fr_auto] items-end gap-3 border-b border-line pb-4 last:border-0 last:pb-0 sm:grid-cols-[1fr_100px_150px_auto]"
+              >
+                <Field label="What" className="col-span-3 sm:col-span-1">
+                  {(p) => (
+                    <TextInput {...p} value={l.description} onChange={(e) => setL(i, "description", e.target.value)} />
+                  )}
+                </Field>
+                <Field label="How many">
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      inputMode="decimal"
+                      value={l.qty}
+                      onChange={(e) => setL(i, "qty", e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field label="Price each (₦)">
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={l.unitPrice}
+                      onChange={(e) => setL(i, "unitPrice", e.target.value)}
+                    />
+                  )}
+                </Field>
                 <Button
                   variant="ghost"
                   size="sm"
                   aria-label="Remove line"
+                  className="!h-[52px]"
                   disabled={lines.length === 1}
                   onClick={() => setLines((p) => p.filter((_, n) => n !== i))}
                 >
                   <Icon name="trash" size={16} />
                 </Button>
                 {needs[i] !== "none" && (
-                  <p className="text-xs text-warning-fg sm:col-span-4">
+                  <p className="col-span-3 text-sm text-warning-fg sm:col-span-4">
                     {needs[i] === "both"
                       ? `Below the lowest price (${naira(l.floorUnitPrice)} each): both directors must approve, with a reason.`
                       : `Below the list price (${naira(l.listUnitPrice)} each): a director must approve.`}
@@ -378,6 +367,7 @@ export function QuoteEditor({
               <Button
                 size="sm"
                 icon="coins"
+                variant="soft"
                 onClick={() => setPick({ id: "", qty: "", opts: [], extra: { urgent: false, design: "" } })}
               >
                 Price from list
@@ -483,7 +473,6 @@ export function QuoteEditor({
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button
-              size="sm"
               variant="soft"
               disabled={busy}
               onClick={async () => {
@@ -493,7 +482,6 @@ export function QuoteEditor({
               Save draft
             </Button>
             <Button
-              size="sm"
               disabled={busy}
               onClick={async () => {
                 if (
@@ -502,7 +490,7 @@ export function QuoteEditor({
                   reset();
               }}
             >
-              Send to client
+              Send to customer
             </Button>
           </div>
         </div>
@@ -511,14 +499,13 @@ export function QuoteEditor({
   );
 }
 
-export function OrderActions({ order, canPay }) {
+export function OrderActions({ order }) {
   const { busy, run } = useAct();
   const flow = ORDER_FLOW[order.division] || ORDER_FLOW.core,
     all = [...new Set([...flow, "on_hold", "cancelled"])];
   const [s, setS] = useState(order.status),
     [note, setNote] = useState(""),
     [notify, setNotify] = useState(true);
-  const [p, setP] = useState({ amount: "", method: "transfer", reference: "" });
   const [d, setD] = useState({
     dueDate: order.dueDate || "",
     method: order.delivery?.method || "delivery",
@@ -578,58 +565,6 @@ export function OrderActions({ order, canPay }) {
           Save
         </Button>
       </div>
-      {canPay && (
-        <div className={card}>
-          <h3 className="!text-lg">Record a payment</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Amount (₦)">
-              {(x) => (
-                <TextInput
-                  {...x}
-                  inputMode="decimal"
-                  value={p.amount}
-                  onChange={(e) => setP({ ...p, amount: e.target.value })}
-                />
-              )}
-            </Field>
-            <Field label="Paid into">
-              {(x) => (
-                <Select
-                  {...x}
-                  value={p.method}
-                  onChange={(v) => setP({ ...p, method: v })}
-                  ariaLabel="Paid into"
-                  options={[
-                    { value: "transfer", label: "Moniepoint" },
-                    { value: "jaiz", label: "Jaiz" },
-                    { value: "cash", label: "Cash" },
-                  ]}
-                />
-              )}
-            </Field>
-          </div>
-          <Field label={p.method === "cash" ? "Note (optional)" : "Bank reference"} required={p.method !== "cash"}>
-            {(x) => (
-              <TextInput {...x} value={p.reference} onChange={(e) => setP({ ...p, reference: e.target.value })} />
-            )}
-          </Field>
-          <Button
-            size="sm"
-            disabled={busy || !num(p.amount) || (p.method !== "cash" && !p.reference.trim())}
-            onClick={async () => {
-              if (
-                await call(
-                  { action: "payment", amount: num(p.amount), method: p.method, reference: p.reference },
-                  "Payment recorded."
-                )
-              )
-                setP({ ...p, amount: "", reference: "" });
-            }}
-          >
-            Record payment
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

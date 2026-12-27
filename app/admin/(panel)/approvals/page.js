@@ -27,7 +27,7 @@ export default async function Approvals() {
                 <div className="min-w-0">
                   <p className="font-semibold">
                     {q.canOpen ? (
-                      <Link href={`/admin/requests/${q.requestId}`} className="underline">
+                      <Link href={`/admin/jobs/${q.requestId}`} className="underline">
                         {q.ref}
                       </Link>
                     ) : (

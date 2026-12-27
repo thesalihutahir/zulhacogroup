@@ -29,7 +29,7 @@ export async function GET(req) {
         subject: `${label}: no response yet on ${r.ref}`,
         html: wrap(
           label,
-          `<p>${esc(r.ref)} (${esc(r.divisionLabel || r.division)}) from ${esc(r.contact?.name)} has had no response for ${Math.round(mins)} working minutes. Target: ${s.responseTargetMinutes} minutes.</p>${button(`${siteUrl()}/admin/requests/${r.id}`, "Respond now")}`
+          `<p>${esc(r.ref)} (${esc(r.divisionLabel || r.division)}) from ${esc(r.contact?.name)} has had no response for ${Math.round(mins)} working minutes. Target: ${s.responseTargetMinutes} minutes.</p>${button(`${siteUrl()}/admin/jobs/${r.id}`, "Respond now")}`
         ),
       });
     if (mins >= s.responseTargetMinutes && !r.sla?.overdue) {

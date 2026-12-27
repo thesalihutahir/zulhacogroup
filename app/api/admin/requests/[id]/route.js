@@ -54,7 +54,7 @@ async function handlePOST(req, { params }) {
       await notifyUser(b.uid, {
         title: `Request ${r.ref} was assigned to you`,
         body: r.contact?.name || "",
-        href: `/admin/requests/${id}`,
+        href: `/admin/jobs/${id}`,
         type: "request",
       });
     await audit(staff, "request.assign", { id, ref: r.ref }, { to: name });

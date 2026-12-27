@@ -1,62 +1,22 @@
 import { z } from "zod";
-import { pushToCustomer } from "@/lib/push";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/api";
+import { json, bad, readJson, staffGuard, loadRequest } from "@/lib/api";
 import { evaluateApproval, roleOfApprover, overrideStatus, strictest, needsDirector } from "@/lib/core/approvals.js";
-import { billAccepted } from "@/lib/orders";
+import { quoteItem, checkLines, quoteTotal, createQuote, deliver, acceptForCustomer } from "@/lib/quotes";
 import { notifyUser } from "@/lib/notify";
-import { price, pricingRules, overrideNeeded } from "@/lib/core/pricing.js";
+import { pricingRules } from "@/lib/core/pricing.js";
 import { getSettings } from "@/lib/settings";
-import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
-import { esc, naira } from "@/lib/format";
 
-const item = z.object({
-  description: z.string().min(1).max(300),
-  qty: z.number().positive().max(1e6),
-  unitPrice: z.number().min(-1e9).max(1e9),
-  // A line priced from the price list: the server works out its list and lowest price again from these.
-  priceItemId: z.string().max(60).optional(),
-  options: z.array(z.number().int().min(0).max(19)).max(20).optional(),
-  urgent: z.boolean().optional(),
-  kind: z.enum(["job", "design"]).optional(),
-});
 const save = z.object({
   requestId: z.string(),
   quoteId: z.string().optional(),
-  items: z.array(item).min(1).max(40),
+  items: z.array(quoteItem).min(1).max(40),
   notes: z.string().max(3000).optional(),
   validDays: z.number().int().min(1).max(90).optional(),
   overrideReason: z.string().max(500).optional(),
 });
 
-/** Add each list-priced line's list and lowest unit price, worked out here (never trusted from the browser). */
-async function checkLines(items, rules) {
-  const ids = [...new Set(items.map((i) => i.priceItemId).filter(Boolean))];
-  const docs = Object.fromEntries(
-    (await Promise.all(ids.map((id) => db().collection("priceItems").doc(id).get())))
-      .filter((d) => d.exists)
-      .map((d) => [d.id, d.data()])
-  );
-  return items.map((l) => {
-    const out = { description: l.description, qty: l.qty, unitPrice: l.unitPrice };
-    if (l.kind === "design") {
-      out.kind = "design";
-      out.listUnitPrice = out.floorUnitPrice = rules.designMin;
-    } else if (l.priceItemId && docs[l.priceItemId]) {
-      const p = price(docs[l.priceItemId], l.qty, { options: l.options || [], urgent: !!l.urgent, rules });
-      Object.assign(out, {
-        priceItemId: l.priceItemId,
-        options: l.options || [],
-        urgent: !!l.urgent,
-        listUnitPrice: p.unitPrice,
-        floorUnitPrice: p.floorUnit,
-      });
-    }
-    if (out.listUnitPrice !== undefined) out.override = overrideNeeded(out);
-    return out;
-  });
-}
 const activeDirectors = async () =>
   (await db().collection("staff").where("director", "==", true).get()).docs.filter((d) => d.data().active !== false)
     .length;
@@ -67,49 +27,6 @@ async function notifyDirectors(payload, excludeUid) {
     s.docs.filter((d) => d.data().active !== false && d.id !== excludeUid).map((d) => notifyUser(d.id, payload))
   );
 }
-
-/** Send a quote to the client: older sent versions are replaced, the request is marked Quoted, the client is told. */
-async function deliver(q, r, staff) {
-  const now = Date.now();
-  const old = await db().collection("quotes").where("requestId", "==", r.id).get();
-  const batch = db().batch();
-  old.docs.forEach((d) => {
-    if (d.id !== q.id && d.data().status === "sent") batch.update(d.ref, { status: "superseded" });
-  });
-  batch.update(db().collection("quotes").doc(q.id), {
-    status: "sent",
-    sentBy: staff.uid,
-    sentByName: staff.name || staff.email,
-    sentAt: FieldValue.serverTimestamp(),
-    validUntil: now + q.validDays * 86400000,
-  });
-  batch.update(db().collection("requests").doc(r.id), {
-    status: "quoted",
-    ...(r.firstResponseAt ? {} : { firstResponseAt: FieldValue.serverTimestamp(), firstResponseMs: now }),
-    history: FieldValue.arrayUnion({
-      at: now,
-      by: staff.name || staff.email,
-      to: "quoted",
-      note: `Quote v${q.version} sent (${naira(q.total)})`,
-    }),
-  });
-  await batch.commit();
-  await sendEmail({
-    to: r.customerEmail,
-    event: "quote.sent",
-    subject: `Your quote for ${r.ref}`,
-    html: wrap(
-      "Your quote is ready",
-      `<p>Total: <strong>${naira(q.total)}</strong>${q.notes ? `<br>${esc(q.notes)}` : ""}</p>${button(trackUrl(r), "Review and accept your quote")}`
-    ),
-  });
-  await pushToCustomer(r.customerEmail, {
-    title: "Your quote is ready",
-    body: `${r.ref}: ${naira(q.total)}. Tap to review it.`,
-    href: `/account/jobs/${encodeURIComponent(r.ref)}`,
-  });
-}
-const total = (items) => Math.round(items.reduce((s, i) => s + i.qty * i.unitPrice, 0) * 100) / 100;
 
 export async function POST(req) {
   const b = await readJson(req);
@@ -132,7 +49,7 @@ export async function POST(req) {
     const items = await checkLines(p.data.items, rules);
     const overrideNeed = strictest(items.map((i) => i.override || "none"));
     const validDays = p.data.validDays || rules.quoteValidDays;
-    const t = total(items);
+    const t = quoteTotal(items);
     if (t < 0) return bad("Total cannot be negative");
     const fields = {
       items,
@@ -151,19 +68,9 @@ export async function POST(req) {
         return bad("Only drafts can be edited. Create a new version instead.");
       await qref.update({ ...fields, approvals: [], updatedAt: FieldValue.serverTimestamp() });
     } else {
-      const prev = await db().collection("quotes").where("requestId", "==", r.id).get();
-      qref = db().collection("quotes").doc();
-      await qref.set({
-        requestId: r.id,
-        ref: r.ref,
-        division: r.division,
-        customerEmail: r.customerEmail,
-        version: prev.size + 1,
-        ...fields,
-        createdBy: g.staff.uid,
-        createdByName: g.staff.name || g.staff.email,
-        createdAt: FieldValue.serverTimestamp(),
-      });
+      qref = db()
+        .collection("quotes")
+        .doc((await createQuote(r, g.staff, fields)).id);
     }
     if (b.action === "save") {
       await audit(g.staff, "quote.save", { id: qref.id, ref: r.ref }, { total: t });
@@ -252,29 +159,7 @@ export async function POST(req) {
     const g = await staffGuard("quotes:create", r.division);
     if (g.error) return g.error;
     if (q.status !== "sent") return bad("Only a sent quote can be accepted.");
-    await qd.ref.update({
-      status: "accepted",
-      respondedAt: FieldValue.serverTimestamp(),
-      acceptedVia: `staff:${g.staff.name || g.staff.email}`,
-      acceptedNote: String(b.note || "").slice(0, 300),
-    });
-    await db()
-      .collection("requests")
-      .doc(r.id)
-      .update({
-        status: "accepted",
-        history: FieldValue.arrayUnion({
-          at: now,
-          by: g.staff.name || g.staff.email,
-          to: "accepted",
-          note: `Quote v${q.version} accepted on customer's behalf. ${String(b.note || "").slice(0, 200)}`,
-        }),
-      });
-    const { invoice } = await billAccepted({
-      quote: q,
-      request: { ...r, status: "accepted" },
-      by: g.staff.name || g.staff.email,
-    });
+    const { invoice } = await acceptForCustomer(q, r, g.staff, b.note);
     await audit(g.staff, "quote.mark_accepted", { id: q.id, ref: r.ref });
     return json({ ok: true, invoice: invoice?.number || null });
   }

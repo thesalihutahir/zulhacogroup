@@ -76,8 +76,8 @@ export default async function Dashboard({ searchParams }) {
         sub={date}
         action={
           can(staff, "requests:create") && (
-            <Button href="/admin/requests/new" icon="plus" size="sm">
-              New request
+            <Button href="/admin/jobs/new" icon="plus" size="sm">
+              New job
             </Button>
           )
         }

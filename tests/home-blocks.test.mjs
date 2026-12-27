@@ -38,7 +38,7 @@ test("queue: unassigned and mine, with the same labels as the website", () => {
       ["Overdue", 0],
     ]
   );
-  assert.equal(b.panels[0].body.rows[0].href, "/admin/requests/a");
+  assert.equal(b.panels[0].body.rows[0].href, "/admin/jobs/a");
   assert.equal(b.panels[0].body.rows[0].text, "Ada · Prints");
   assert.equal(b.panels[1].body.rows[0].right.badge.label, "Contacted");
 });

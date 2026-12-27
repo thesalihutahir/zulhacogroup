@@ -192,6 +192,40 @@
   .field-label {
     @apply mb-1 block text-sm text-muted;
   }
+  /* Work screens (27 Dec 2026): filled fields without a border, so a form reads as one calm card. */
+  .soft-fields .input {
+    @apply min-h-[52px] rounded-2xl border-transparent bg-tint px-4 focus:border-link;
+  }
+  .soft-fields .field-label {
+    @apply mb-1.5 font-medium text-fg;
+  }
+  .soft-fields .input[aria-invalid="true"] {
+    @apply border-danger-fg;
+  }
+  .search-pill .input {
+    @apply rounded-full border-transparent shadow-sm focus:border-link;
+  }
+  .jobs-table {
+    @apply w-full border-separate border-spacing-0 text-left;
+  }
+  .jobs-table th {
+    @apply border-b border-line px-3 pb-3 pt-4 text-sm font-medium text-muted;
+  }
+  .jobs-table td {
+    @apply border-b border-line px-3 py-4;
+  }
+  .jobs-table tbody tr {
+    @apply relative transition-colors duration-150 hover:bg-tint;
+  }
+  .jobs-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  /* The whole row opens the job. */
+  .job-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
   .badge {
     @apply inline-block rounded-full bg-panel px-3 py-0.5 text-xs text-fg;
   }

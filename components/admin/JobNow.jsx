@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { post } from "@/lib/api-client";
-import { naira } from "@/lib/format";
 import { Button, Icon } from "@/components/ui/core";
 import { Field, TextInput, Textarea } from "@/components/ui/forms";
 import { StaffUpload } from "./forms";
 import { useAct } from "./useAct";
+import { naira, waLink } from "@/lib/format";
 
 const card = "space-y-4 rounded-card bg-card p-5 shadow-sm";
 const Note = ({ icon = "info", tone = "", children }) => (
@@ -19,23 +19,71 @@ const Note = ({ icon = "info", tone = "", children }) => (
  * What to do now on a job: one clear action for the step it is on. Steps that need nobody (payment arriving,
  * the client approving) only say what the job is waiting for.
  */
-export default function JobNow({ requestId, step, order, owed, proofs, can, invoice }) {
-  const { busy, run } = useAct();
+export default function JobNow({ requestId, step, order, owed, proofs, can, invoice, quote = null }) {
+  const { busy, run, router } = useAct();
   const [note, setNote] = useState(""),
     [code, setCode] = useState("");
   const act = (body, msg) => run(() => post(`/api/admin/orders/${order.id}`, body), msg);
 
-  if (step === "quote") return null; // the quote card below is the action
+  // Before a price is sent the quote card below is the action. Once it is sent, the customer's answer is.
+  if (step === "request" || step === "quote") {
+    if (!quote) return null;
+    return (
+      <div className={card}>
+        <div>
+          <h3 className="!text-lg">Waiting for the customer’s answer</h3>
+          <p className="mt-1 text-muted">
+            The price is {naira(quote.total)}. They can accept it on their link or in their account, or tell you here.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {can.quote && (
+            <Button
+              icon={can.pay ? "wallet" : "check"}
+              disabled={busy}
+              onClick={async () => {
+                const r = await run(
+                  () =>
+                    post("/api/admin/quotes", {
+                      action: "mark_accepted",
+                      quoteId: quote.id,
+                      note: "Agreed with staff.",
+                    }),
+                  "Price agreed."
+                );
+                if (r && can.pay) router.push(`/admin/jobs/${requestId}?pay=1`);
+              }}
+            >
+              {can.pay ? "They agreed: take payment" : "They agreed"}
+            </Button>
+          )}
+          {quote.link && (
+            <Button
+              variant="outline"
+              icon="whatsapp"
+              href={waLink(
+                quote.phone,
+                `Hello ${quote.name}, your price from Zulhaco for ${quote.what} is ${naira(quote.total)}. See it here: ${quote.link}`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Send on WhatsApp
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
   if (step === "payment")
     return (
       <div className={card}>
         <h3 className="!text-lg">Waiting for payment</h3>
         <Note icon="wallet">
           {invoice
-            ? `The client has invoice ${invoice.number} for ${naira(invoice.total)}. A card or online transfer moves the job to Design by itself.`
-            : "The client has accepted. A payment moves the job to Design by itself."}
+            ? `The customer has invoice ${invoice.number} for ${naira(invoice.total)}. A card or online transfer moves the job to Design by itself.`
+            : "The customer has agreed. A payment moves the job to Design by itself."}
         </Note>
-        {can.pay && <Note>Paid in cash or to the bank directly? Record it under Money, and the job moves on.</Note>}
       </div>
     );
   if (step === "design") {
@@ -114,15 +162,18 @@ export default function JobNow({ requestId, step, order, owed, proofs, can, invo
             amount is recorded as owed for Finance.
           </Note>
         )}
-        {can.produce && (
-          <>
-            <Field label="The client's collection code" hint="The 8 letters and numbers under their QR code">
+        {can.handover && (
+          <div className="soft-fields space-y-4">
+            <Field
+              label="The customer’s collection code"
+              hint="The 8 letters and numbers on the receipt or in their account"
+            >
               {(p) => (
                 <TextInput
                   {...p}
                   autoCapitalize="characters"
                   value={code}
-                  placeholder="AB12CD34"
+                  placeholder="K7M4 PX2R"
                   onChange={(e) => setCode(e.target.value)}
                 />
               )}
@@ -130,16 +181,19 @@ export default function JobNow({ requestId, step, order, owed, proofs, can, invo
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 icon="check"
-                disabled={busy || code.trim().length < 8}
+                disabled={busy || code.replace(/\s/g, "").length < 8}
                 onClick={() => act({ action: "close", code }, "Handed over. The job is closed.")}
               >
                 Hand over and close
               </Button>
               <Button href="/admin/scan" variant="outline" icon="qr">
-                Scan instead
+                Scan
+              </Button>
+              <Button href={`/admin/scan?job=${requestId}`} variant="ghost">
+                No code
               </Button>
             </div>
-          </>
+          </div>
         )}
         <Note>Delivered outside Kaduna? The client confirms it in their account and the job closes by itself.</Note>
       </div>

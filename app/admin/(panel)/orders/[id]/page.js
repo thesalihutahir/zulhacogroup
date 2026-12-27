@@ -10,5 +10,5 @@ export default async function OrderPage({ params }) {
   const { id } = await params;
   const d = await db().collection("orders").doc(id).get();
   if (!d.exists) notFound();
-  redirect(`/admin/requests/${d.data().requestId}`);
+  redirect(`/admin/jobs/${d.data().requestId}`);
 }

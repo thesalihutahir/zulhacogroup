@@ -175,7 +175,7 @@ export async function POST(req) {
     await notifyCapability("requests:edit", b.division, {
       title: `New request ${ref}`,
       body: `${b.contact.name} · ${label}`,
-      href: `/admin/requests/${rq.id}`,
+      href: `/admin/jobs/${rq.id}`,
       type: "request",
     });
   await sendEmail({
@@ -184,7 +184,7 @@ export async function POST(req) {
     subject: `New request ${ref} (${label})`,
     html: wrap(
       "New request",
-      `<p><strong>${esc(ref)}</strong> · ${esc(label)}<br>${esc(b.contact.name)} · ${esc(b.contact.phone)}</p>${button(`${siteUrl()}/admin/requests/${rq.id}`, "Open in admin")}`
+      `<p><strong>${esc(ref)}</strong> · ${esc(label)}<br>${esc(b.contact.name)} · ${esc(b.contact.phone)}</p>${button(`${siteUrl()}/admin/jobs/${rq.id}`, "Open in admin")}`
     ),
   });
 

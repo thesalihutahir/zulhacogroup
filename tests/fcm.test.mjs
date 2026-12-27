@@ -5,10 +5,10 @@ import { fcmMessage, fcmTokenGone, okFcmToken, FCM_CHANNELS } from "../lib/core/
 const T = "dGVzdC10b2tlbi0xMjM0NTY3ODkw:APA91bH-abc_def";
 
 test("FCM message carries the link and the right sound channel", () => {
-  const m = fcmMessage(T, { title: "New request", body: "ZP-0042", href: "/admin/requests/abc" }).message;
+  const m = fcmMessage(T, { title: "New request", body: "ZP-0042", href: "/admin/jobs/abc" }).message;
   assert.equal(m.token, T);
   assert.deepEqual(m.notification, { title: "New request", body: "ZP-0042" });
-  assert.equal(m.data.href, "/admin/requests/abc");
+  assert.equal(m.data.href, "/admin/jobs/abc");
   assert.equal(m.android.notification.channel_id, FCM_CHANNELS.notify);
   assert.equal(m.android.notification.sound, FCM_CHANNELS.notify);
   const money = fcmMessage(T, { title: "Payment received", sound: "payment" }).message;

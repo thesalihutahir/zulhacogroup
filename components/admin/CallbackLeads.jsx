@@ -27,8 +27,7 @@ export default function CallbackLeads({ leads, names }) {
           </Badge>
         </h2>
         <p className="text-sm text-muted">
-          From the website. Call or message them, then record what they need as a request. Unhandled ones are deleted
-          after 30 days.
+          From the website. Call or message them, then make it a job. Unhandled ones are deleted after 30 days.
         </p>
       </div>
       <ul className="divide-y divide-line">
@@ -66,8 +65,8 @@ export default function CallbackLeads({ leads, names }) {
                   Call
                 </Button>
               )}
-              <Button size="sm" href={`/admin/requests/new?lead=${l.id}`} icon="plus">
-                Record as request
+              <Button size="sm" href={`/admin/jobs/new?lead=${l.id}`} icon="plus">
+                Make it a job
               </Button>
               <Button
                 size="sm"

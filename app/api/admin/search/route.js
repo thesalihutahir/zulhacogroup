@@ -54,21 +54,22 @@ export async function GET(req) {
     .slice(0, 6)
     .forEach((r) =>
       out.push({
-        type: "Request",
-        title: r.ref,
-        subtitle: `${r.contact?.name || ""} · ${r.serviceTitle || r.divisionLabel}`,
-        href: `/admin/requests/${r.id}`,
+        type: "Job",
+        title: r.contact?.name || r.ref,
+        subtitle: `${r.ref}, ${r.summary || r.serviceTitle || r.divisionLabel}`,
+        href: `/admin/jobs/${r.id}`,
       })
     );
+  // A job is found once: orders only add the ones whose request this person can't see (production staff).
   ords
-    .filter((o) => has([o.ref, o.customer?.name, o.customer?.phone], q))
+    .filter((o) => !reqs.some((r) => r.id === o.requestId) && has([o.ref, o.customer?.name, o.customer?.phone], q))
     .slice(0, 5)
     .forEach((o) =>
       out.push({
-        type: "Order",
-        title: o.ref,
-        subtitle: `${o.customer?.name || ""} · ${o.divisionLabel}`,
-        href: `/admin/orders/${o.id}`,
+        type: "Job",
+        title: o.customer?.name || o.ref,
+        subtitle: `${o.ref}, ${o.summary || o.divisionLabel}`,
+        href: `/admin/jobs/${o.requestId || o.id}`,
       })
     );
   invs
