@@ -5,6 +5,8 @@ import { REQUEST_STATUS, ARTWORK_STATUS, QUOTE_STATUS } from "@/lib/constants";
 import { statusTone } from "@/lib/status";
 import { requestRow } from "@/lib/core/app-shape.js";
 import { pricingRules } from "@/lib/core/pricing.js";
+import { shortDay } from "@/lib/core/jobs-list.js";
+import { naira } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +29,10 @@ export async function GET(_req, { params }) {
   const details = [
     ...answers,
     ...(r.artworkStatus ? [{ label: "Artwork", value: ARTWORK_STATUS[r.artworkStatus] || r.artworkStatus }] : []),
-    ...(order?.dueDate || r.deadline ? [{ label: "Needed by", value: order?.dueDate || r.deadline }] : []),
+    ...(order?.dueDate || r.deadline ? [{ label: "Needed by", value: shortDay(order?.dueDate || r.deadline) }] : []),
     {
-      label: "Delivery",
-      value: `${(order?.delivery?.method || r.delivery) === "collection" ? "Collection" : "Delivery"}${
+      label: "How they get it",
+      value: `${(order?.delivery?.method || r.delivery) === "collection" ? "They collect it" : "We deliver it"}${
         order?.delivery?.address ? ` · ${order.delivery.address}` : ""
       }`,
     },
@@ -91,6 +93,17 @@ export async function GET(_req, { params }) {
         order ? ` · Production: ${order.productionAssigned ? order.assignedName : "after payment"}` : ""
       }`,
       owed: p.owed,
+      what: order?.summary || r.summary || r.serviceTitle || r.divisionLabel || "",
+      dueLabel: shortDay(order?.dueDate || r.deadline || ""),
+      assisted: !!r.assisted,
+      startAmount: order && !order.paid ? p.startAmount : 0,
+      // The price the customer is deciding on, with the WhatsApp message that carries its link
+      quoteOut: p.quoteOut && {
+        id: p.quoteOut.id,
+        total: p.quoteOut.total,
+        phone: p.quoteOut.phone,
+        message: `Hello ${p.quoteOut.name}, your price from Zulhaco for ${p.quoteOut.what} is ${naira(p.quoteOut.total)}. See it here: ${p.quoteOut.link}`,
+      },
       proofs: p.proofs.length,
       can: may,
       order: order

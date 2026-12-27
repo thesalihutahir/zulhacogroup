@@ -255,3 +255,28 @@ test("handover: scanned, typed, by receipt, or phone number with a reason; the d
   assert.deepEqual([o.closedHow, o.closedNote, !!o.debt], ["phone", "Lost the receipt", false]);
   await balanced();
 });
+
+test("the app gets the same New job and Hand over data as the website, without our costs", async () => {
+  const newJob = await import("../../app/api/app/jobs/new/route.js"),
+    handover = await import("../../app/api/app/handover/route.js"),
+    page = await import("../../app/api/app/requests/[id]/route.js");
+  const get = async (h, params) => {
+    const r = await h(new Request("http://x/api"), { params: Promise.resolve(params || {}) });
+    return { status: r.status, ...(await r.json()) };
+  };
+  await as("ada");
+  const n = await get(newJob.GET);
+  assert.deepEqual([n.status, n.canPrice, n.canPay], [200, true, true]);
+  assert.equal(n.priceList[0].name, "A5 flyers");
+  assert.equal(n.priceList[0].materialPerUnit, undefined);
+  assert.equal((await get(handover.GET)).canPay, true);
+  const s = await sell(),
+    j = (await get(page.GET, { id: s.id })).job;
+  assert.deepEqual([j.what, j.dueLabel, j.owed, j.can.pay, j.quoteOut], ["2 Banner", "Wed 30 Dec", 90000, true, null]);
+  assert.ok(j.startAmount > 0);
+  const q = await sell({ next: "quote" }),
+    k = (await get(page.GET, { id: q.id })).job;
+  assert.match(k.quoteOut.message, /₦90,000\. See it here: http/);
+  await as("creative");
+  assert.equal((await get(newJob.GET)).status, 403);
+});

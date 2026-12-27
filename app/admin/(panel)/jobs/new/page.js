@@ -1,7 +1,5 @@
 import { requireStaff } from "@/lib/session";
-import { can } from "@/lib/rbac";
-import { loadNewRequest } from "@/lib/new-request-page";
-import { loadPricing } from "@/lib/pricing-page";
+import { loadNewJob } from "@/lib/jobs-page";
 import { PageHeader } from "@/components/ui/app";
 import NewJob from "@/components/admin/jobs/NewJob";
 
@@ -12,23 +10,13 @@ export const metadata = { title: "New job" };
 export default async function NewJobPage({ searchParams }) {
   const staff = await requireStaff("requests:create");
   const q = (await searchParams) || {};
-  const [{ divisions, lead }, pricing] = await Promise.all([
-    loadNewRequest(staff, String(q.lead || "")),
-    loadPricing(staff),
-  ]);
+  const { divisions, ...data } = await loadNewJob(staff, String(q.lead || ""));
   // Prints first; ?division= (from a division's page) wins.
   const first = divisions.find((d) => d.slug === q.division);
   return (
     <div>
       <PageHeader title="New job" back="/admin/jobs" backLabel="Jobs" />
-      <NewJob
-        divisions={first ? [first, ...divisions.filter((d) => d !== first)] : divisions}
-        priceList={(pricing?.items || []).filter((x) => x.active !== false)}
-        rules={pricing?.rules || {}}
-        lead={lead}
-        canPrice={can(staff, "quotes:create")}
-        canPay={can(staff, "payments:take") || can(staff, "payments:record")}
-      />
+      <NewJob divisions={first ? [first, ...divisions.filter((d) => d !== first)] : divisions} {...data} />
     </div>
   );
 }
