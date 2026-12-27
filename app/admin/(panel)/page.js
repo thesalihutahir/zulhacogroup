@@ -197,6 +197,15 @@ function Desk({ h }) {
         ))}
         {!h.jobs.length && !h.leads && <Item icon="check" tone="success" title="Nobody is waiting" />}
       </Items>
+      <Head title="Cash box" />
+      <Items label="Cash box">
+        <Item
+          href="/admin/money/cash"
+          icon="coins"
+          title={`${naira(h.cashBox)} in the box`}
+          sub="Count it before you close"
+        />
+      </Items>
     </>
   );
 }

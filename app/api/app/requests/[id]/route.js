@@ -116,7 +116,9 @@ export async function GET(_req, { params }) {
         id: p.quoteOut.id,
         total: p.quoteOut.total,
         phone: p.quoteOut.phone,
-        message: `Hello ${p.quoteOut.name}, your price from Zulhaco for ${p.quoteOut.what} is ${naira(p.quoteOut.total)}. See it here: ${p.quoteOut.link}`,
+        message: p.quoteOut.link
+          ? `Hello ${p.quoteOut.name}, your price from Zulhaco for ${p.quoteOut.what} is ${naira(p.quoteOut.total)}. See it here: ${p.quoteOut.link}`
+          : "",
       },
       proofs: p.proofs.length,
       proof: proofForApp(p),

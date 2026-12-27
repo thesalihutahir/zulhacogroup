@@ -331,3 +331,54 @@ test("the app's Home, customers and money show what the website shows, to the sa
   await as("creative");
   assert.equal((await get(money.GET)).status, 403);
 });
+
+test("the front desk counts the cash box; Finance looks at a difference, and the books do not move", async () => {
+  const cash = await import("../../app/api/admin/cash-count/route.js");
+  const { loadCashBox } = await import("../../lib/cash.js");
+  const { loadNeeds } = await import("../../lib/needs.js");
+  const { getStaff } = await import("../../lib/session.js");
+  await person("fin", "accountant", []);
+  await as("ada");
+  const box = (await loadCashBox({ ...(await getStaff()) })).books;
+  assert.equal((await call(cash.POST, { counted: box - 500 })).status, 400); // a difference needs a reason
+  const r = await call(cash.POST, { counted: box - 500, reason: "Gave change" });
+  assert.equal(r.diff, -500);
+  assert.equal((await call(cash.POST, { counted: box })).diff, 0);
+  assert.equal((await loadCashBox(await getStaff())).books, box);
+  assert.equal((await call(cash.POST, { action: "sorted", id: r.id, answer: "Change given" })).status, 403);
+  await as("creative");
+  assert.equal((await call(cash.POST, { counted: 1 })).status, 403);
+  await as("fin");
+  const fin = { ...(await getStaff()) };
+  assert.ok((await loadNeeds(fin)).some((n) => n.kind === "cash" && /500 short/.test(n.title)));
+  assert.equal((await call(cash.POST, { action: "sorted", id: r.id, answer: "Change given" })).status, 200);
+  assert.equal((await call(cash.POST, { action: "sorted", id: r.id, answer: "Again" })).status, 400);
+  assert.ok(!(await loadNeeds(fin)).some((n) => n.kind === "cash"));
+});
+
+test("one person's switches: saved only when they differ, and never beyond the giver", async () => {
+  const users = await import("../../app/api/admin/users/route.js");
+  const real = globalThis.fetch;
+  globalThis.fetch = (url, o) =>
+    String(url).includes("identitytoolkit")
+      ? Promise.resolve(new Response(JSON.stringify({ users: [{ localId: "coo", email: "coo@x.com" }] })))
+      : real(url, o);
+  await person("coo", "coo", []);
+  await person("boss", "ceo", []);
+  await as("boss");
+  const body = (o) => ({
+    email: "coo@x.com",
+    name: "coo",
+    assignments: [{ roleId: "coo", divisions: [] }],
+    switches: { jobs: true, prices: true },
+    ...o,
+  });
+  const r = await call(users.POST, body());
+  if (r.status !== 200) assert.fail(JSON.stringify(r));
+  const saved = async () => (await db().collection("staff").doc("coo").get()).data();
+  assert.deepEqual((await saved()).switches, { prices: true });
+  assert.equal((await call(users.POST, body({ switches: { prices: false } }))).status, 200);
+  assert.deepEqual((await saved()).switches, {});
+  await as("coo");
+  assert.equal((await call(users.POST, body({ switches: { approve: true } }))).status, 403); // not their own access
+});

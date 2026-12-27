@@ -30,8 +30,8 @@ export default function TestDataPanel({ status = {}, preview = {} }) {
       {!status.seededAt ? (
         <div className="space-y-3">
           <p className="text-muted">
-            Adds a sign-in for every role (Staff for each division) and two test clients, then fake requests, quotes,
-            orders, invoices, payments and tasks. No email is sent and no money moves. Takes about a minute.
+            Adds a sign-in for each company position and two test clients, then fake requests, quotes, orders, invoices
+            and payments. No email is sent and no money moves. Takes about a minute.
           </p>
           <Button
             icon="plus"

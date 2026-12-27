@@ -1,7 +1,7 @@
 // Test logins and fake data on the TEST Firebase project, from the command line (for development).
 // On the live site the Super Admin does the same from System health → Test data, with no computer needed.
 //
-//   npm run testdata -- seed     a sign-in for every role (Staff for each division), two test clients, and fake
+//   npm run testdata -- seed     a sign-in for each company position, two test clients, and fake
 //                                requests, quotes, orders, invoices, payments and tasks
 //   npm run testdata -- purge    removes every business record, every client and every test login
 //   npm run testdata -- reset    purge, then seed

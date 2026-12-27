@@ -17,7 +17,7 @@ async function handlePOST(req, { params }) {
   const b = await readJson(req),
     now = Date.now();
   let g = await staffGuard("requests:edit", r.division);
-  // Production (Creative, Operations) may chat with the client and leave notes on jobs they work on.
+  // Production may chat with the client and leave notes on jobs they work on.
   if (g.error && (b?.action === "note" || b?.action === "message")) {
     const g2 = await staffGuard("orders:edit", r.division);
     if (!g2.error) g = g2;

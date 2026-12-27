@@ -9,6 +9,8 @@ import {
   normalizeStaff,
   ALL_DIVISIONS,
   can,
+  canSwitch,
+  ownSwitches,
   hasRole,
   isSuper,
 } from "@/lib/core/roles.js";
@@ -22,6 +24,8 @@ const schema = z.object({
   assignments: z.array(assignment).min(1).max(12),
   active: z.boolean().default(true),
   director: z.boolean().optional(),
+  // What this person may do beyond, or short of, their positions (Settings > Staff and positions).
+  switches: z.record(z.string(), z.boolean()).optional(),
 });
 
 export async function POST(req) {
@@ -34,7 +38,7 @@ export async function POST(req) {
   const u = p.data,
     email = u.email.toLowerCase();
   for (const a of u.assignments) {
-    if (!map[a.roleId]) return bad(`Unknown role: ${a.roleId}`);
+    if (!map[a.roleId]) return bad(`Unknown position: ${a.roleId}`);
     if (a.divisions.some((d) => d !== "*" && !ALL_DIVISIONS.includes(d))) return bad("Unknown division.");
     if (map[a.roleId].scope === "division" && !a.divisions.length)
       return bad(`${map[a.roleId].name} needs at least one division.`);
@@ -70,13 +74,22 @@ export async function POST(req) {
     if (!c.ok) return bad(c.reason, 403);
   }
   if (target) {
-    // you cannot strip a role you could not have granted
+    // you cannot take away a position you could not have given (positions that no longer exist can go)
     const keep = new Set(u.assignments.map((a) => a.roleId));
     for (const a of target.assignments)
-      if (!keep.has(a.roleId)) {
+      if (!keep.has(a.roleId) && map[a.roleId]) {
         const c = canAssignRole(me, a.roleId, a.divisions, target, map, opts);
-        if (!c.ok) return bad("You cannot remove a role above your level: " + c.reason, 403);
+        if (!c.ok) return bad("You cannot take away a position above your level: " + c.reason, 403);
       }
+  }
+  // Single permissions: only the ones that differ from the positions are kept, and only changes are checked.
+  const before = target?.switches || {},
+    switches = u.switches ? ownSwitches(u.assignments, u.switches, map) : ownSwitches(u.assignments, before, map);
+  for (const id of new Set([...Object.keys(before), ...Object.keys(switches)])) {
+    if (switches[id] === before[id]) continue;
+    const on = switches[id] ?? !before[id];
+    const c = canSwitch(me, id, on, u.assignments, map, opts);
+    if (!c.ok) return bad(c.reason, 403);
   }
   if (user && user.uid === me.uid && !u.active) return bad("You cannot deactivate yourself.");
   // Only the owner account or a director may mark someone as a company director (it opens the share registers).
@@ -102,6 +115,7 @@ export async function POST(req) {
         name: u.name,
         title: u.title,
         assignments: u.assignments,
+        switches,
         roles: null,
         divisions: null,
         active: u.active,
@@ -115,7 +129,7 @@ export async function POST(req) {
     me,
     isNew ? "user.create" : "user.update",
     { id: user.uid, label: u.name || email },
-    { email, roles: u.assignments.map((a) => a.roleId), ...(directorChange ? { director: u.director } : {}) }
+    { email, roles: u.assignments.map((a) => a.roleId), switches, ...(directorChange ? { director: u.director } : {}) }
   );
   return json({ ok: true, resetLink });
 }
