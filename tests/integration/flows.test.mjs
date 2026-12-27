@@ -165,7 +165,7 @@ test("payments recorded at the same moment are both kept, and can never overpay 
 });
 
 test("an online payment interrupted after it was applied is finished, not doubled, on the next check", async () => {
-  const Pay = await import("../../lib/payments.js");
+  const Pay = { ...(await import("../../lib/payments.js")), ...(await import("../../lib/refunds.js")) };
   await db()
     .collection("orders")
     .doc("o3")
@@ -395,7 +395,7 @@ test("privacy: export gathers everything; erasure anonymises but keeps invoices"
 });
 
 test("new online payments: settle exactly once, fee booked, mismatch held, donation recorded, refund posts a credit note", async () => {
-  const Pay = await import("../../lib/payments.js");
+  const Pay = { ...(await import("../../lib/payments.js")), ...(await import("../../lib/refunds.js")) };
   await db()
     .collection("orders")
     .doc("o9")

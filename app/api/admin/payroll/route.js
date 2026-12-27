@@ -9,9 +9,10 @@ import {
   buildLine,
   postApproval,
   createPayslips,
-  updateRunLine,
   sendTransfers,
-  paystackReady,
+  checkTransfers,
+  markPaidByHand,
+  transfersReady,
 } from "@/lib/payroll";
 import { normalizeStaff, isSystemAccount } from "@/lib/core/roles.js";
 import { protectedUid } from "@/lib/roles-store";
@@ -192,34 +193,51 @@ export async function POST(req) {
     if (e) return e;
     try {
       if (b.method === "paystack") {
-        if (!paystackReady())
-          return bad("Paystack is not configured. Use the bank file, or add the Paystack secret key.");
-        const n = await sendTransfers(run, who);
-        await audit(me, "payroll.disburse", { id: run.id }, { method: "paystack", lines: n });
-        return json({ ok: true, message: `${n} transfer(s) sent to Paystack. Statuses update as banks confirm.` });
+        if (!transfersReady())
+          return bad("Sending money is off until the separate Paystack transfer key is added. Use the bank file.");
+        const r = await sendTransfers(run, who);
+        await audit(me, "payroll.disburse", { id: run.id }, { method: "paystack", lines: r.queued });
+        const msg = [
+          r.queued ? `${r.queued} payment(s) handed to Paystack. Each shows Paid only when the bank confirms.` : "",
+          r.refused.length ? `Paystack refused ${r.refused.length}: ${r.reason}` : "",
+          r.unclear.length
+            ? `No answer yet for ${r.unclear.join(", ")}. Check with Paystack in a few minutes before doing anything else.`
+            : "",
+        ].filter(Boolean);
+        return r.queued ? json({ ok: true, message: msg.join(" ") }) : bad(msg.join(" "), 502);
       }
-      for (const l of run.lines.filter((x) => ["pending", "failed", "queued"].includes(x.payStatus) && x.calc.net > 0))
-        await updateRunLine(
-          run.id,
-          l.uid,
-          { payStatus: "paid", paidAt: Date.now(), manualRef: String(b.reference || "").slice(0, 100) },
-          who
-        );
+      const open = run.lines.filter((x) => ["pending", "failed"].includes(x.payStatus) && x.calc.net > 0),
+        held = run.lines.filter((x) => ["sending", "queued"].includes(x.payStatus)).length;
+      if (!open.length) return bad("Every payment left is with Paystack. Check with Paystack first.");
+      for (const l of open) await markPaidByHand(run.id, l.uid, b.reference, who);
       await audit(me, "payroll.disburse", { id: run.id }, { method: "manual" });
-      return json({ ok: true, message: "Marked as paid." });
+      return json({
+        ok: true,
+        message: held ? `Marked as paid. ${held} still with Paystack were left alone.` : "Marked as paid.",
+      });
     } catch (x) {
       return bad(x.message);
     }
   }
+  if (b.action === "run.check") {
+    const e = need("payroll:disburse") || lock(["approved", "paying"]);
+    if (e) return e;
+    if (!transfersReady()) return bad("The Paystack transfer key has not been added.", 503);
+    const r = await checkTransfers(run.id, who),
+      n = (st) => r.run.lines.filter((l) => l.payStatus === st).length;
+    return json({
+      ok: true,
+      message: `Paid: ${n("paid")}. With Paystack: ${n("queued") + n("sending")}. Failed: ${n("failed")}.${r.unclear.length ? ` No answer for ${r.unclear.join(", ")}.` : ""}`,
+    });
+  }
   if (b.action === "run.markPaid") {
     const e = need("payroll:disburse") || lock(["approved", "paying"]);
     if (e) return e;
-    await updateRunLine(
-      run.id,
-      String(b.uid),
-      { payStatus: "paid", paidAt: Date.now(), manualRef: String(b.reference || "").slice(0, 100) },
-      who
-    );
+    try {
+      await markPaidByHand(run.id, String(b.uid), b.reference, who);
+    } catch (x) {
+      return bad(x.message);
+    }
     await audit(me, "payroll.markPaid", { id: run.id }, { uid: b.uid });
     return json({ ok: true });
   }

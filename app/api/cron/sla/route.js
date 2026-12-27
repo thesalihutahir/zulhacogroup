@@ -6,6 +6,7 @@ import { businessMinutesBetween } from "@/lib/hours";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { esc } from "@/lib/format";
 import { checkAttempt } from "@/lib/payments";
+import { checkMoney } from "@/lib/money-check";
 
 export const maxDuration = 60;
 // Called every ~5 minutes by a scheduler (GitHub Actions, cron-job.org or Cloudflare) with: Authorization: Bearer $CRON_SECRET
@@ -55,10 +56,14 @@ export async function GET(req) {
   } catch (e) {
     console.error("cron payments", e.message);
   }
+  const money = await checkMoney().catch((e) => {
+    console.error("cron money", e.message);
+    return null;
+  });
   await db()
     .collection("system")
     .doc("health")
-    .set({ sla: { at: Date.now(), checked: snapDocs.size, warned, overdue, payments } }, { merge: true })
+    .set({ sla: { at: Date.now(), checked: snapDocs.size, warned, overdue, payments, money } }, { merge: true })
     .catch(() => {});
   return json({ checked: snapDocs.size, warned, overdue, payments });
 }
