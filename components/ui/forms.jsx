@@ -179,7 +179,7 @@ function Listbox({ options, value, multi, onPick, searchable, close }) {
             aria-selected={isSel(o)}
             onMouseEnter={() => setActive(i)}
             onClick={() => onPick(o, close)}
-            className={`flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm sm:min-h-[38px] ${i === active ? "bg-panel" : ""} ${isSel(o) ? "text-link" : ""}`}
+            className={`flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm sm:min-h-[38px] ${o.hint ? "py-2" : ""} ${i === active ? "bg-panel" : ""} ${isSel(o) ? "text-link" : ""}`}
           >
             <span>
               <span className="block">{o.label}</span>
@@ -249,6 +249,7 @@ export function MultiSelect({
   options,
   placeholder = "Select…",
   searchable = false,
+  plain = false, // the choices as one line of text instead of chips
   disabled,
   id,
   ariaLabel,
@@ -272,13 +273,15 @@ export function MultiSelect({
           className="input flex items-center justify-between gap-2 text-left"
         >
           <span className={`flex min-w-0 flex-wrap gap-1 ${labels.length ? "" : "text-muted/70"}`}>
-            {labels.length
-              ? labels.map((l) => (
-                  <span key={l} className="rounded-full bg-panel px-2 py-0.5 text-xs">
-                    {l}
-                  </span>
-                ))
-              : placeholder}
+            {labels.length && plain
+              ? labels.join(", ")
+              : labels.length
+                ? labels.map((l) => (
+                    <span key={l} className="rounded-full bg-panel px-2 py-0.5 text-xs">
+                      {l}
+                    </span>
+                  ))
+                : placeholder}
           </span>
           <Icon name="down" size={18} className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} />
         </button>

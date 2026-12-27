@@ -7,7 +7,7 @@ import { postJournal } from "@/lib/ledger";
 import * as L from "@/lib/core/ledger.js";
 import { checkAttempt } from "@/lib/payments";
 import { ps, paystackOn } from "@/lib/paystack";
-import { requestRefund, approveRefund, declineRefund, checkRefund, canRefund } from "@/lib/refunds";
+import { requestRefund, approveRefund, declineRefund, checkRefund, seesRefund } from "@/lib/refunds";
 import { retryIssue, closeIssue } from "@/lib/money-issues";
 import { notifyDirectors } from "@/lib/notify";
 import { idempotent } from "@/lib/idempotency";
@@ -122,7 +122,7 @@ async function handlePOST(req) {
   }
   if (b.action === "refund.check") {
     const d = await db().collection("refunds").doc(b.id).get();
-    if (!d.exists || !canRefund(me, d.data().division)) return bad("Not found", 404);
+    if (!d.exists || !seesRefund(me, d.data().division)) return bad("Not found", 404);
     try {
       const st = await checkRefund(b.id);
       const say = {

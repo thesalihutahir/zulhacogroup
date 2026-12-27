@@ -10,8 +10,8 @@ import { FullPage, Modal } from "@/components/ui/overlay";
 import { Field, TextInput, Select, Checkbox } from "@/components/ui/forms";
 import { Choice, Done, Lines } from "./parts";
 
-const num = (v) => Number(String(v).replace(/[^\d.]/g, "")) || 0;
-const show = (v) => {
+export const num = (v) => Number(String(v).replace(/[^\d.]/g, "")) || 0;
+export const show = (v) => {
   const [a, b] = String(v)
     .replace(/[^\d.]/g, "")
     .split(".");
@@ -105,10 +105,7 @@ export default function TakePayment({ job, open, onClose }) {
         <p className="-mt-1 text-muted">
           {[job.name, job.what].filter(Boolean).join(", ")}. Owes {naira(job.owed)}.
         </p>
-        <Field
-          label="Amount received"
-          error={tooMuch ? `That is more than they owe. The most is ${naira(job.owed)}.` : ""}
-        >
+        <Field label="Amount" error={tooMuch ? `That is more than they owe. The most is ${naira(job.owed)}.` : ""}>
           {(p) => (
             <div className="relative">
               <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[1.75rem] font-bold">
@@ -162,7 +159,7 @@ export default function TakePayment({ job, open, onClose }) {
         )}
         {!cash && (
           <Field
-            label={f.how === "pos" ? "Number on the POS slip (RRN)" : "Reference on the bank alert"}
+            label={f.how === "pos" ? "Number on the POS slip (RRN)" : "Reference"}
             hint={used === null ? "Not used before." : used ? "" : "Finance uses it to match the bank statement."}
             error={used ? `Already used: ${naira(used.amount)} for ${used.ref}.` : ""}
           >

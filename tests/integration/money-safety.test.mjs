@@ -237,8 +237,8 @@ test("a refund needs two people and is sent once", async () => {
   await assert.rejects(() => R.approveRefund({ staff: ceo, id: a.id }), /already been dealt with/);
   assert.equal(posts, 1);
   // two part refunds on one payment: each message closes its own
-  const b = await R.requestRefund({ staff: ceo, paymentId, amount: 60, reason: "Rest" });
-  await R.approveRefund({ staff: cfo, id: b.id });
+  const b = await R.requestRefund({ staff: cfo, paymentId, amount: 60, reason: "Rest" });
+  await R.approveRefund({ staff: ceo, id: b.id });
   const evt = { transaction_reference: "ZGI-rf-1", refund_reference: b.id, amount: "6000" };
   assert.equal(await R.refundProcessed(evt), "ok");
   assert.equal(await R.refundProcessed(evt), "unknown");

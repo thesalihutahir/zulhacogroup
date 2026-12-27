@@ -11,6 +11,7 @@ const TONE = {
   success: "!bg-success-bg !text-success-fg",
 };
 const line = "flex min-h-[66px] w-full items-center gap-3 px-3 py-3 text-left text-fg no-underline";
+const low = "flex min-h-[48px] w-full items-center gap-3 px-3 py-2 text-left text-fg";
 const press = "rounded-row transition-colors hover:bg-tint/60 active:bg-tint";
 
 /** White card of rows. Children: Item. */
@@ -23,8 +24,8 @@ export const Items = ({ children, label, className = "" }) => (
   </ul>
 );
 
-/** One row (href: a page, file: a download, onClick: a button, none: plain): icon, title, one line under it, and a figure or a status on the right. */
-export function Item({ href, icon, tone, title, sub, value, status, statusTone, children, file, onClick }) {
+/** One row (href: a page, file: a download, onClick: a button, none: plain; `compact`: a lower plain row, for a list of switches): icon, title, one line under it, and a figure or a status on the right. */
+export function Item({ href, icon, tone, title, sub, value, status, statusTone, children, file, onClick, compact }) {
   const body = (
     <>
       {icon && <IconCircle icon={icon} size={42} className={TONE[tone] || ""} />}
@@ -62,7 +63,7 @@ export function Item({ href, icon, tone, title, sub, value, status, statusTone, 
           {body}
         </button>
       ) : (
-        <div className={line}>{body}</div>
+        <div className={compact ? low : line}>{body}</div>
       )}
     </li>
   );
