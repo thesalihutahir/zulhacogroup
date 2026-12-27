@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/core";
+import WorldLogo from "@/components/shell/WorldLogo";
 
 export const metadata = { title: "Page not found" };
 export default function NotFound() {
   return (
     <main className="grid min-h-screen place-items-center px-5 py-16 text-center">
       <div className="max-w-md">
-        <img src="/brand/logo-group.svg" alt="Zulhaco Group" className="mx-auto mb-8 h-14 w-auto" />
+        <WorldLogo className="mx-auto mb-8 h-14" />
         <p className="mb-1 text-sm text-muted">Error 404</p>
         <h1 className="mb-3 !text-[clamp(1.625rem,5.5vw,2.75rem)]">We can’t find that page.</h1>
         <p className="mb-8 text-muted">The link may be old or mistyped. Try one of these instead.</p>

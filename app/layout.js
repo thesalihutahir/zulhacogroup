@@ -12,10 +12,13 @@ export const metadata = {
   twitter: { card: "summary_large_image" },
   icons: {
     apple: "/icons/apple-touch-icon.png",
-    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    icon: [
+      { url: "/icons/tab-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
   },
 };
-export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FFFBFC" };
+export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FAFAFA" };
 
 export default function RootLayout({ children }) {
   return (

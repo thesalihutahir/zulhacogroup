@@ -98,7 +98,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
     <>
       <Band tone="dark" className="!pb-12 !pt-10 sm:!pt-16" inner="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <WorldLogo world={slug} className="h-12 sm:h-14" label="" />
+          <WorldLogo world={slug} onBand className="h-14 sm:h-16" label="" />
           {/* Taglines only where the founders approved one; otherwise the division's name leads. */}
           {(d.tagline || cfg.headline) && <p className="mt-6 text-sm font-medium text-on-band/70">{d.name}</p>}
           <h1

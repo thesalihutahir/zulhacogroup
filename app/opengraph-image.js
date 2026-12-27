@@ -23,20 +23,20 @@ export default async function OpenGraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 72,
-        background: "#0C1D32",
-        color: "#FFFBFC",
+        background: "#1C1C1C",
+        color: "#FAFAFA",
       }}
     >
-      <img src={logoSrc} width={132} height={128} alt="" />
+      <img src={logoSrc} width={411} height={104} alt="" />
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 84, lineHeight: 1.04, letterSpacing: -2.5 }}>
           {lines.map((l) => (
             <span key={l}>{l}</span>
           ))}
         </div>
-        <div style={{ fontSize: 30, color: "#D9E2E9" }}>{names.join("  ·  ")}</div>
+        <div style={{ fontSize: 30, color: "#D9D9D9" }}>{names.join("  ·  ")}</div>
       </div>
-      <div style={{ height: 10, width: 160, borderRadius: 5, background: "#007AAD" }} />
+      <div style={{ height: 10, width: 160, borderRadius: 5, background: "#7BA6C2" }} />
     </div>,
     size
   );
