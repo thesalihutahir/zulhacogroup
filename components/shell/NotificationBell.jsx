@@ -88,9 +88,7 @@ export function InboxList({ inbox, onGo }) {
                 {[n.body, ago(n.at)].filter(Boolean).join(". ")}
               </span>
             </span>
-            {!n.read && (
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" role="img" aria-label="Unread" />
-            )}
+            {!n.read && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-mark" role="img" aria-label="Unread" />}
           </button>
         </li>
       ))}

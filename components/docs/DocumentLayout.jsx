@@ -89,11 +89,8 @@ export async function DocSheet({
           </aside>
           <div className="doc-headcol">
             <div className="doc-brand">
-              <img src={`/brand/logo-${w}.svg`} alt="" className="doc-logo" />
-              <div>
-                <p className="doc-brandname">{d.name}</p>
-                <p className="doc-soft">{d.company}</p>
-              </div>
+              <img src={`/brand/logo-${w}.svg`} alt={d.name} className="doc-logo" />
+              <p className="doc-soft">{d.company}</p>
             </div>
             <div>
               <h2 className={`doc-title ${d.titleSize}`}>{title}</h2>

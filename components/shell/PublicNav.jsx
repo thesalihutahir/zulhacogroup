@@ -29,7 +29,7 @@ function MoreList({ hide, contact, onPick }) {
                 data-world={d.slug}
                 className="flex min-h-[64px] items-center gap-2 rounded-row bg-band px-3 text-on-band no-underline"
               >
-                <WorldLogo world={d.slug} className="h-7" label="" />
+                <WorldLogo shape="symbol" className="h-5" label="" />
                 <span className="font-semibold">{DIVISION_SHORT[d.slug]}</span>
               </Link>
             </li>
@@ -105,7 +105,7 @@ function PanelLink({ href, label, icon, active, world, onClick }) {
         aria-current={active ? "page" : undefined}
         className={`flex min-h-[44px] items-center gap-3 rounded-full px-3.5 text-base no-underline transition-colors ${active ? "chip-on font-medium" : "text-fg hover:bg-tint"}`}
       >
-        {world ? <WorldLogo world={world} className="h-5" label="" /> : <Icon name={icon} size={18} />}
+        {world ? <WorldLogo shape="symbol" className="h-3" label="" /> : <Icon name={icon} size={18} />}
         {label}
       </Link>
     </li>
@@ -241,8 +241,7 @@ export default function PublicNav({ hide = [], contact, children }) {
             className="flex min-h-[44px] items-center gap-2.5 text-fg no-underline"
             aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
           >
-            <WorldLogo world={div || "group"} className="h-9" label="" />
-            {div && <span className="text-base font-semibold tracking-tight">{DIVISION_SHORT[div]}</span>}
+            <WorldLogo world={div || "group"} className="h-10" label="" />
           </Link>
           {div && (
             <Link
@@ -288,7 +287,7 @@ export default function PublicNav({ hide = [], contact, children }) {
           aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
           className="mb-3 grid place-items-center text-current no-underline"
         >
-          <WorldLogo world={div || "group"} className="h-9" label="" />
+          <WorldLogo world={div || "group"} shape="stacked" onBand className="h-12" label="" />
         </Link>
         {tabs.map(([icon, label, href, isMain]) =>
           isMain ? (

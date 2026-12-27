@@ -386,40 +386,40 @@
    (app/tokens.css, light theme): --deep / --accent / --soft / --tint per division, the system's success green and
    error red. --mark / --on-mark fill the side panel and tell one kind of document from another. */
 .doc {
-  --deep: 12 29 50;
-  --accent: 0 122 173;
+  --deep: 28 28 28;
+  --accent: 58 108 142;
   --on-accent: 255 255 255;
-  --soft: 217 226 233;
-  --tint: 244 244 246;
+  --soft: 217 217 217;
+  --tint: 243 243 243;
   --mark: var(--deep);
   --on-mark: 255 255 255;
-  --muted: 56 69 86;
+  --muted: 79 79 79;
   position: relative;
   overflow: hidden;
   color: rgb(var(--deep));
   background: rgb(var(--tint));
   border-radius: 20px;
   box-shadow:
-    0 1px 2px rgb(12 29 50 / 0.08),
-    0 8px 24px rgb(12 29 50 / 0.08);
+    0 1px 2px rgb(28 28 28 / 0.08),
+    0 8px 24px rgb(28 28 28 / 0.08);
   font-size: 13.5px;
   line-height: 1.5;
   color-scheme: light;
   font-variant-numeric: tabular-nums;
 }
 .doc[data-doc="prints"] {
-  --deep: 6 79 85;
-  --accent: 16 130 135;
-  --soft: 208 233 244;
-  --tint: 241 248 252;
-  --muted: 51 111 116;
+  --deep: 0 58 79;
+  --accent: 0 124 146;
+  --soft: 215 252 255;
+  --tint: 242 254 255;
+  --muted: 51 97 111;
 }
 .doc[data-doc="multimedia"] {
   --deep: 24 54 48;
-  --accent: 229 198 144;
+  --accent: 221 176 106;
   --on-accent: 24 54 48;
-  --soft: 242 238 231;
-  --tint: 248 246 242;
+  --soft: 195 207 188;
+  --tint: 248 244 236;
   --muted: 61 84 76;
 }
 .doc[data-doc="apparel"] {
@@ -491,7 +491,7 @@
   border-radius: 6px;
   position: relative;
   z-index: 1;
-  box-shadow: 0 1px 3px rgb(12 29 50 / 0.18);
+  box-shadow: 0 1px 3px rgb(28 28 28 / 0.18);
 }
 .doc-qr span,
 .doc-qr svg {
@@ -561,17 +561,13 @@
   min-width: 0;
 }
 .doc-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
 }
 .doc-logo {
   height: 44px;
   width: auto;
-}
-.doc-brandname {
-  font-weight: 600;
-  font-size: 15px;
 }
 .doc-brand .doc-soft {
   font-size: 11.5px;
@@ -609,7 +605,7 @@
   padding: 0 10px;
 }
 .doc-boxes > div + div {
-  border-left: 1px solid rgb(12 29 50 / 0.14);
+  border-left: 1px solid rgb(28 28 28 / 0.14);
 }
 .doc-boxes dt {
   font-size: 12px;
@@ -676,7 +672,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid rgb(12 29 50 / 0.12);
+  border: 1px solid rgb(28 28 28 / 0.12);
   border-radius: 12px;
   overflow: hidden;
   background: #fff;
@@ -696,7 +692,7 @@
 }
 .doc-table td {
   padding: 10px 12px;
-  border-top: 1px solid rgb(12 29 50 / 0.08);
+  border-top: 1px solid rgb(28 28 28 / 0.08);
   vertical-align: top;
 }
 .doc-table tbody tr:nth-child(even) td {
@@ -903,7 +899,7 @@
   .doc-table.stack tr {
     display: block;
     padding: 10px 14px;
-    border-top: 1px solid rgb(12 29 50 / 0.08);
+    border-top: 1px solid rgb(28 28 28 / 0.08);
   }
   .doc-table.stack tbody tr:first-child {
     border-top: 0;
@@ -1099,7 +1095,7 @@
   }
 }
 
-/* 23 Dec 2026 design: the selected chip (tabs, segmented links, filter chips) is navy in light mode and
+/* 23 Dec 2026 design: the selected chip (tabs, segmented links, filter chips) is charcoal (or the division's deep colour) in light mode and
    near-white in dark mode; its count bubble is a tint of the chip's own text colour. */
 .chip-on {
   background: rgb(var(--c-band));
@@ -1113,7 +1109,7 @@
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
-/* 23 Dec 2026 design: navigation lives on a navy (or the division's deep colour) pill. The current place is a
+/* 23 Dec 2026 design: navigation lives on a charcoal (or the division's deep colour) pill. The current place is a
    light pill holding its icon and name; the rest are icons in a soft on-colour. Dark mode uses the card colour. */
 .nav-surface {
   background: rgb(var(--c-band));
@@ -1124,6 +1120,12 @@
   box-shadow:
     0 10px 30px rgb(0 0 0 / 0.5),
     inset 0 0 0 1px rgb(var(--c-line));
+}
+/* On the deep colour a button in the same deep colour would vanish, so it takes the palette's light accent. */
+.nav-surface,
+.admin-side {
+  --c-primary: var(--c-band-accent);
+  --c-on-primary: var(--c-deep);
 }
 .nav-idle {
   color: rgb(var(--c-on-band) / 0.68);

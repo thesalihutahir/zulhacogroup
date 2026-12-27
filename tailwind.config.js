@@ -17,6 +17,7 @@ module.exports = {
         primary: v("primary"),
         "on-primary": v("on-primary"),
         "primary-hover": v("primary-hover"),
+        mark: v("mark"),
         link: v("link"),
         accent: v("accent"),
         deep: v("deep"),
@@ -35,6 +36,8 @@ module.exports = {
         aqua: v("tint"),
         cta: v("primary"),
       },
+      // Text and icons in "primary" are highlights, not buttons: they take the mark colour.
+      textColor: { primary: v("mark") },
       // Type scale tuned for phones (compared with Moniepoint, Dec 2026): 14px body, 12.5px secondary text.
       fontSize: {
         xs: ["11.5px", { lineHeight: "16px" }],
