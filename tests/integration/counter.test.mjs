@@ -292,3 +292,42 @@ test("a new customer is added once, and only by people who may start a job", asy
   await as("creative");
   assert.equal((await call(customers.POST, { name: "Someone Else", phone: "08067770100" })).status, 403);
 });
+
+test("the app's Home, customers and money show what the website shows, to the same people", async () => {
+  const home = await import("../../app/api/app/home/route.js"),
+    list = await import("../../app/api/app/customers/route.js"),
+    one = await import("../../app/api/app/customers/[id]/route.js"),
+    money = await import("../../app/api/app/money/route.js"),
+    newJob = await import("../../app/api/app/jobs/new/route.js"),
+    page = await import("../../app/api/app/requests/[id]/route.js");
+  const get = async (h, url = "http://x/api", params) => {
+    const r = await h(new Request(url), { params: Promise.resolve(params || {}) });
+    return { status: r.status, ...(await r.json()) };
+  };
+  await as("ada");
+  const h = await get(home.GET, "http://x/api?v=2");
+  assert.match(h.hello, /, ada$/);
+  assert.equal(h.totals ?? null, null); // the front desk does not see the bank balances
+  assert.equal(h.canCreate, true);
+  const l = await get(list.GET, "http://x/api?v=2"),
+    amina = l.rows.find((r) => r.name === "Amina Bello");
+  assert.ok(amina.jobs > 0);
+  const c = await get(one.GET, undefined, { id: amina.id });
+  assert.equal(c.customer.name, "Amina Bello");
+  assert.equal((await get(one.GET, undefined, { id: "nobody" })).status, 404);
+  assert.equal((await get(newJob.GET, `http://x/api?customer=${amina.id}`)).customer.name, "Amina Bello");
+  const s = await sell();
+  assert.equal((await get(page.GET, undefined, { id: s.id })).job.proof.count, 0);
+
+  await person("cfo", "cfo", ["group"]);
+  await as("cfo");
+  const m = await get(money.GET);
+  assert.equal(m.status, 200);
+  assert.ok(m.pages.length > 3 && m.totals.places.length > 0);
+  assert.equal(
+    m.totals.places.reduce((n, p) => n + p.amount, 0),
+    m.totals.total
+  );
+  await as("creative");
+  assert.equal((await get(money.GET)).status, 403);
+});

@@ -11,8 +11,9 @@ export async function GET(req) {
   const g = await staffGuard(null);
   if (g.error) return g.error;
   if (!can(g.staff, "requests:create")) return bad("You cannot add jobs", 403);
-  const lead = new URL(req.url).searchParams.get("lead") || "";
-  const { rules, priceList, ...d } = await loadNewJob(g.staff, lead.slice(0, 64));
+  const q = new URL(req.url).searchParams,
+    id = (k) => (q.get(k) || "").slice(0, 128);
+  const { rules, priceList, ...d } = await loadNewJob(g.staff, id("lead"), id("customer"));
   const { designMin, urgentPct } = pricingRules(rules);
   return json({
     ...d,

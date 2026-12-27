@@ -4,6 +4,7 @@ import { lensesFor, loadDashData } from "@/lib/dash";
 import { getSettings } from "@/lib/settings";
 import { navItemsFor } from "@/lib/nav";
 import { isSystemAccount } from "@/lib/core/roles.js";
+import { loadHome } from "@/lib/home-page";
 import { homeBlocks, arranged } from "@/lib/core/home-blocks.js";
 import { db } from "@/lib/firebase-admin";
 import { DIV, figureForApp, panelsForApp } from "@/lib/app-blocks";
@@ -18,12 +19,21 @@ const FIGURES_TITLE = {
   system: "System",
 };
 
-/** The Android app's Home: the same dashboards as the website's Home (lib/core/home-blocks.js), as data. */
+const greeting = () => {
+  const hour = new Date(Date.now() + 3600000).getUTCHours(); // Lagos
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+};
+
+/** The Android app's Home. ?v=2: the same Home as the website (lib/home-page.js). Without it: the dashboards that
+ *  app builds before 40 draw; this goes once nobody has one of those. */
 export async function GET(req) {
   const g = await staffGuard(null);
   if (g.error) return g.error;
   const staff = g.staff;
-  const view = new URL(req.url).searchParams.get("view");
+  const query = new URL(req.url).searchParams,
+    first = (staff.name || "").split(" ")[0] || "there";
+  if (query.get("v") === "2") return json({ hello: `${greeting()}, ${first}`, ...(await loadHome(staff)) });
+  const view = query.get("view");
   const lenses = lensesFor(staff);
   const current = lenses.find((l) => l.id === view)?.id || lenses[0].id;
   const [data, settings, mine] = await Promise.all([
@@ -45,9 +55,8 @@ export async function GET(req) {
     layout.menu,
     (i) => i.href
   );
-  const hour = new Date(Date.now() + 3600000).getUTCHours();
   return json({
-    hello: `${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, ${(staff.name || "").split(" ")[0] || "there"}`,
+    hello: `${greeting()}, ${first}`,
     date: new Date(Date.now() + 3600000).toLocaleDateString("en-GB", {
       weekday: "long",
       day: "numeric",

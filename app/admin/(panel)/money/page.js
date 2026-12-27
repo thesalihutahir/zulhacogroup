@@ -1,11 +1,6 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/session";
-import { can } from "@/lib/rbac";
-import { isSystemAccount } from "@/lib/core/roles.js";
-import { getSettings } from "@/lib/settings";
-import { navItemsFor } from "@/lib/nav";
-import { loadNeeds } from "@/lib/needs";
-import { loadTotals, loadMovements } from "@/lib/money-page";
+import { loadMoneyPage } from "@/lib/money-page";
 import { naira } from "@/lib/format";
 import PageHead from "@/components/shell/PageHead";
 import { Badge, Button, Icon } from "@/components/ui/core";
@@ -18,32 +13,13 @@ export const metadata = { title: "Money" };
 /** Money (approved 27 Dec 2026): the total first, then every money page. People who may not see the total get the rows. */
 export default async function MoneyPage() {
   const staff = await requireStaff();
-  const settings = await getSettings();
-  const pages = navItemsFor(staff, settings.modules, { can, system: isSystemAccount(staff) }).filter(
-    (i) => i.section === "money"
-  );
-  if (!pages.length) redirect("/admin?denied=1");
-  const [totals, moves, needs] = await Promise.all([loadTotals(staff), loadMovements(staff), loadNeeds(staff)]);
-  // What is waiting on each page, shown on its row.
-  const wait = {
-    "/admin/finance/expenses": needs.find((n) => n.kind === "expense"),
-    "/admin/payroll": needs.find((n) => n.kind === "payroll"),
-    "/admin/finance/records": needs.find((n) => n.kind === "bank"),
-    "/admin/finance/payments": needs.find((n) => n.kind === "issue" || n.kind === "refund"),
-    "/admin/approvals": needs.find((n) => n.kind === "price"),
-  };
-  const spend = pages.some((p) => p.href === "/admin/finance/expenses");
+  const d = await loadMoneyPage(staff);
+  if (!d) redirect("/admin?denied=1");
+  const { totals, moves, pages, canSpend: spend } = d;
   const rows = (
     <Items label="Money pages">
       {pages.map((p) => (
-        <Item
-          key={p.href}
-          href={p.href}
-          icon={p.icon}
-          title={p.label}
-          sub={wait[p.href]?.title || p.sub}
-          tone={wait[p.href] ? "warning" : ""}
-        />
+        <Item key={p.href} href={p.href} icon={p.icon} title={p.label} sub={p.sub} tone={p.waiting ? "warning" : ""} />
       ))}
     </Items>
   );
@@ -95,9 +71,9 @@ export default async function MoneyPage() {
                   className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full bg-card px-4 text-sm font-medium text-fg no-underline transition-colors hover:bg-tint"
                 >
                   {p.label}
-                  {wait[p.href] && (
+                  {p.waiting > 0 && (
                     <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-warning-bg px-1.5 text-xs font-semibold tabular-nums text-warning-fg">
-                      {wait[p.href].n}
+                      {p.waiting}
                       <span className="sr-only"> waiting</span>
                     </span>
                   )}
