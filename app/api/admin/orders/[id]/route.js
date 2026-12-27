@@ -3,7 +3,7 @@ import { db, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { ORDER_STATUS } from "@/lib/constants";
 import { audit } from "@/lib/audit";
-import { recordPayment, paymentWithReference } from "@/lib/finance";
+import { recordPayment, referenceKey } from "@/lib/finance";
 import { idempotent } from "@/lib/idempotency";
 import { sigOk } from "@/lib/verify";
 import { afterPayment, moveOrder, sendProof, markReady, closeJob } from "@/lib/jobs";
@@ -39,16 +39,9 @@ async function handlePOST(req, { params }) {
           ? "Choose the account the money came into: Moniepoint, Jaiz or cash. Online payments are recorded by themselves."
           : "Check the payment details"
       );
-    if (p.data.method !== "cash") {
-      if (!String(p.data.reference || "").trim())
-        return bad("Write the bank reference from the alert, so Finance can match it to the statement.");
-      const twin = p.data.sameReference ? null : await paymentWithReference(p.data.reference);
-      if (twin)
-        return bad(
-          `This reference is already on a payment of ₦${Number(twin.amount).toLocaleString("en-NG")} for ${twin.ref}. Check it is not the same payment.`,
-          409
-        );
-    }
+    const bank = p.data.method !== "cash";
+    if (bank && !referenceKey(p.data.reference))
+      return bad("Write the bank reference from the alert, so Finance can match it to the statement.");
     try {
       await recordPayment({
         staff: g.staff,
@@ -58,9 +51,10 @@ async function handlePOST(req, { params }) {
         method: p.data.method,
         reference: p.data.reference,
         note: p.data.note,
+        onceOnly: bank && !p.data.sameReference,
       });
     } catch (e) {
-      return bad(e.message);
+      return bad(e.message, e.code === "reference_used" ? 409 : 400);
     }
     await afterPayment(id, g.staff.name || g.staff.email);
     await audit(g.staff, "payment.record", { id, ref: o.ref }, { amount: p.data.amount, method: p.data.method });

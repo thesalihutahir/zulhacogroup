@@ -9,7 +9,7 @@ process.env.PAYSTACK_SECRET_KEY = "sk_test_payments";
 process.env.PAYSTACK_TRANSFER_KEY = "sk_test_transfers";
 const { db, snap } = await import("../../lib/firebase-admin.js");
 const { loadBalances } = await import("../../lib/ledger.js");
-const { issueInvoice, recordPayment, paymentWithReference } = await import("../../lib/finance.js");
+const { issueInvoice, recordPayment } = await import("../../lib/finance.js");
 const P = await import("../../lib/payroll.js");
 const R = await import("../../lib/refunds.js");
 const I = await import("../../lib/money-issues.js");
@@ -293,10 +293,17 @@ test("a refunded deposit comes off customer deposits, not sales", async () => {
   assert.equal(await bal("2100"), dep);
 });
 
-test("the same bank reference is recognised however it is typed", async () => {
+test("one bank reference pays once, however it is typed and even at the same moment", async () => {
   await db().collection("orders").doc("BR1").set({ ref: "BR1", division: "prints", total: 100, paid: 0 });
-  await recordPayment({ staff: cfo, orderId: "BR1", amount: 20, method: "transfer", reference: "MP-2026 0001a" });
-  assert.equal((await paymentWithReference("mp20260001A")).ref, "BR1");
-  assert.equal(await paymentWithReference(""), null);
-  assert.equal(await paymentWithReference("other"), null);
+  const give = (reference, onceOnly = true) =>
+    recordPayment({ staff: cfo, orderId: "BR1", amount: 20, method: "transfer", reference, onceOnly });
+  const two = await Promise.allSettled([give("MP-2026 0001a"), give("mp20260001A")]);
+  assert.deepEqual(two.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
+  assert.equal(two.find((r) => r.status === "rejected").reason.code, "reference_used");
+  const paid = async () => snap(await db().collection("orders").doc("BR1").get()).paid;
+  assert.equal(await paid(), 20);
+  await give("MP20260001A", false); // a person confirmed that one transfer covers two payments
+  await give("another");
+  assert.equal(await paid(), 60);
+  await balanced();
 });
