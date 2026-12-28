@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import {
+  adminUrl,
   askUrl,
   divisionOfHost,
-  divisionRedirects,
+  addressRedirects,
   divisionRewrites,
   divisionUrl,
   isOurHost,
@@ -19,7 +20,7 @@ const S = "https://zulhacogroup.com";
 function visit(url) {
   const u = new URL(url);
   const hit = (r) => new RegExp(`^${r.has[0].value}$`).test(u.hostname) && match(r.source)(u.pathname);
-  for (const r of divisionRedirects(S)) {
+  for (const r of addressRedirects(S)) {
     const m = hit(r);
     if (!m) continue;
     const to = new URL(r.destination);
@@ -43,14 +44,13 @@ test("the old addresses of division pages lead to the new ones", () => {
   assert.equal(visit(`${S}/divisions/prints/contact`), "to https://prints.zulhacogroup.com/contact");
   assert.equal(visit(`${S}/divisions/multimedia`), "to https://multimedia.zulhacogroup.com/");
 });
-test("account, paying, printed codes and the admin stay on the main address", () => {
+test("account, paying and printed codes stay on the main address", () => {
   for (const p of [
     "/account",
     "/account/login",
     "/request-quote",
     "/invoice/INV-1/pay",
     "/v/r/INV-1/K7M4PX2R",
-    "/admin/jobs/1",
     "/services",
     "/donate",
     "/contact/more",
@@ -59,6 +59,22 @@ test("account, paying, printed codes and the admin stay on the main address", ()
     assert.equal(visit(`${S}${p}`), "as is");
   }
 });
+test("the admin has its own address, and old links lead to it", () => {
+  const A = "https://admin.zulhacogroup.com";
+  assert.equal(visit(`${S}/admin`), `to ${A}/admin`);
+  assert.equal(visit(`${S}/admin/orders/ab12/label`), `to ${A}/admin/orders/ab12/label`);
+  assert.equal(visit("https://prints.zulhacogroup.com/admin/jobs"), `to ${S}/admin/jobs`);
+  assert.equal(visit(`${A}/`), `to ${A}/admin`);
+  for (const p of ["/admin", "/admin/login", "/admin/customers/a.b@x.ng", "/api/admin/jobs", "/admin-sw.js"])
+    assert.equal(visit(A + p), "as is");
+  for (const p of ["/account", "/v/o/ZG-1/K7M4PX2R", "/invoice/INV-1", "/services", "/administration"])
+    assert.equal(visit(A + p), `to ${S}${p}`);
+  for (const p of ["/admin-sw.js", "/admin.webmanifest", "/api/admin/jobs", "/api/paystack/webhook"])
+    assert.equal(visit(S + p), "as is");
+  assert.equal(adminUrl("/admin/jobs/1", S), `${A}/admin/jobs/1`);
+  assert.equal(adminUrl("/admin/jobs/1", "https://zulhacogroup.vercel.app"), "/admin/jobs/1");
+  assert.equal(isOurHost("admin.zulhacogroup.com", S), true);
+});
 test("files and form calls are answered on every address", () => {
   for (const p of ["/api/requests", "/_next/static/a.js", "/images/a.webp", "/robots.txt", "/sitemap.xml"])
     assert.equal(visit(`https://prints.zulhacogroup.com${p}`), "as is");
@@ -66,7 +82,7 @@ test("files and form calls are answered on every address", () => {
 test("other hosts are left alone", () => {
   assert.equal(visit("https://zulhacogroup.vercel.app/divisions/prints"), "as is");
   assert.equal(visit("https://prints-zulhacogroup.com/account"), "as is");
-  assert.deepEqual(divisionRedirects("https://zulhacogroup.vercel.app"), []);
+  assert.deepEqual(addressRedirects("https://zulhacogroup.vercel.app"), []);
   assert.deepEqual(divisionRewrites("https://zulhacogroup.vercel.app"), []);
 });
 test("links", () => {

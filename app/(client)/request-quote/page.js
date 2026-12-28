@@ -5,7 +5,7 @@ import { loadRequestByRef } from "@/lib/api";
 import { accountHolder } from "@/lib/account-data";
 import { db, snap } from "@/lib/firebase-admin";
 import { openDivisions, requestLink } from "@/lib/core/quote-divisions.js";
-import { divisionUrl } from "@/lib/core/division-address.js";
+import { adminUrl, divisionUrl } from "@/lib/core/division-address.js";
 import { asksQuantity, choicesFor, itemKey } from "@/lib/core/request-form.js";
 import { waLink } from "@/lib/format";
 import PageHead from "@/components/shell/PageHead";
@@ -34,7 +34,7 @@ export default async function RequestQuote({ searchParams }) {
         <EmptyState
           icon="users"
           title="You are signed in as staff"
-          action={<Button href={`/admin/jobs/new${asked ? `?division=${asked}` : ""}`}>New job</Button>}
+          action={<Button href={adminUrl(`/admin/jobs/new${asked ? `?division=${asked}` : ""}`)}>New job</Button>}
         >
           Record a customer’s job in the admin, so it carries their details and your name.
         </EmptyState>

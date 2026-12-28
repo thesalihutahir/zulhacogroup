@@ -32,8 +32,9 @@ The code runs on both. Both can share the same Firebase project, so they see the
 **Each division has its own address:** `prints.`, `multimedia.`, `apparel.` and `aid.zulhacogroup.com`, all served by the same Worker (its Custom Domains in Cloudflare).
 
 - The rules are in `lib/core/division-address.js` (read by `next.config.js`). A division's address shows the pages in `app/(division)/divisions/[slug]/`: home, services, our work and contact. Old `/divisions/...` and `/services/...` links are redirected there.
-- Sign-in, the request form, quotes, invoices, paying, donating, printed codes (`/v/...`) and the admin stay on the main address. Asked for on a division's address, they redirect to it. So Firebase, Paystack and the Android app know one address only.
+- Sign-in, the request form, quotes, invoices, paying, donating, and printed codes (`/v/...`) stay on the main address. Asked for on a division's address, they redirect to it. So Firebase, Paystack and the Android app know one address only.
 - In links use `divisionUrl()` and `mainUrl()`. The addresses are built from `NEXT_PUBLIC_SITE_URL`, so `npm run dev` gives `prints.localhost:3000`. On `*.vercel.app` and `*.workers.dev` they are off and the pages stay under `/divisions/...`.
+- The staff admin is at `admin.zulhacogroup.com` (same Worker, pages under `/admin/...`; the bare address opens Home). `/admin/...` on the main address leads there. `/api` answers on every address: the Android app, Paystack and the scheduled jobs keep calling the main one. In emails and on public pages link to it with `adminUrl()`; job labels keep the main address so older app versions can scan them.
 - A new division needs: its slug in `lib/world.js` and `lib/site.json`, and its Custom Domain on the Worker **before** the deploy.
 
 If you ever switch the primary host, change all three, then redeploy.

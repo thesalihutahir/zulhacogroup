@@ -3,16 +3,27 @@
 //  - admin pages load fresh when online and fall back to their last saved copy when not;
 //  - actions taken offline are kept by the page's outbox (IndexedDB) and sent on reconnect.
 // Saved pages are this signed-in person's data: they are wiped on sign-out and never shared between accounts.
-importScripts("/push-handlers.js");
+// The admin moved to admin.zulhacogroup.com (28 December 2026). The copy of this file a browser kept for the old address
+// removes itself, with its saved pages and its notifications, so nobody is notified twice.
+const MOVED = location.hostname === "zulhacogroup.com";
+if (!MOVED) importScripts("/push-handlers.js");
 const V = "zga-v2";
 const SHELL = `${V}-shell`, PAGES = `${V}-pages`;
 const OFFLINE = "/admin-offline.html";
 const NET_TIMEOUT = 6000;
 
 self.addEventListener("install", (e) => {
+  if (MOVED) return self.skipWaiting();
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll([OFFLINE, "/fonts/Inter-Variable.woff2", "/icons/icon-192.png"])).then(() => self.skipWaiting()));
 });
+async function retire() {
+  const sub = await self.registration.pushManager?.getSubscription().catch(() => null);
+  await sub?.unsubscribe().catch(() => {});
+  await Promise.all((await caches.keys()).filter((k) => k.startsWith("zga-")).map((k) => caches.delete(k)));
+  await self.registration.unregister();
+}
 self.addEventListener("activate", (e) => {
+  if (MOVED) return e.waitUntil(retire());
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("zga-") && !k.startsWith(V)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("message", (e) => {
@@ -37,6 +48,7 @@ async function networkFirst(req, fallbackUrl) {
 }
 
 self.addEventListener("fetch", (e) => {
+  if (MOVED) return;
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
   // Never store sign-in, session, payment or webhook traffic.

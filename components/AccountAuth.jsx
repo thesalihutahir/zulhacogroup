@@ -16,6 +16,7 @@ import {
   signInWithEmailLink,
   signOut,
 } from "firebase/auth";
+import { mainUrl } from "@/lib/core/division-address.js";
 import { fbAuth } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
 import { rememberSignedIn } from "@/lib/signed-in";
@@ -537,7 +538,8 @@ export function ChangePassword({ email, staff = false }) {
     setBusy(true);
     try {
       await sendPasswordResetEmail(fbAuth(staff ? "staff" : undefined), email, {
-        url: `${window.location.origin}${staff ? "/admin/login" : "/account/login"}`,
+        // Always the main address, which Firebase knows; the staff sign-in page leads on to the admin's own.
+        url: new URL(mainUrl(staff ? "/admin/login" : "/account/login"), window.location.origin).href,
       });
       setSent(true);
     } catch (e) {
