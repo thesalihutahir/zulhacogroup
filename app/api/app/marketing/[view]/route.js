@@ -40,7 +40,7 @@ export async function GET(req, { params }) {
       type: "svg",
       margin: 2,
       errorCorrectionLevel: "M",
-      color: { dark: "#0C1D32", light: "#FFFFFF" },
+      color: { dark: "#1C1C1C", light: "#FFFFFF" },
     });
     return json({ svg, fileName: `qr-${c.code}.svg` });
   }

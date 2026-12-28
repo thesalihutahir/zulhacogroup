@@ -8,12 +8,12 @@ replaces: zulhaco-minimal-app (2026-12-19)
 
 Approved by the founders on 23 December 2026 (it replaces the 19 December look). The client account (after sign-in),
 the staff admin and the Android admin app are one product and look the same: soft white cards on the panel colour,
-big bold titles, round icon buttons, pill chips and a floating navy pill nav bar. Approved mockups: project files
+big bold titles, round icon buttons, pill chips and a floating charcoal pill nav bar. Approved mockups: project files
 `redesign-2026-12/`. Read this before any UI work.
 
 The public pages are a normal company website, not an app (founders, 23 Dec 2026; mockups
 `redesign-2026-12/public-v2/`): a sticky header (logo, Home · Services · About · Our work · Contact, Sign in, Request a
-quote; a menu on phones), a navy footer with company details, and open full-width sections (`components/site/web.jsx`:
+quote; a menu on phones), a charcoal footer with company details, and open full-width sections (`components/site/web.jsx`:
 `Band`, `Heading`) separated by colour and thin lines, not cards. No pill nav bar on public pages. The homepage says
 what the company does and leads to `/services`, which sends visitors to the four divisions. Forms and the quote
 wizard may keep a card surface.
@@ -22,6 +22,10 @@ wizard may keep a card surface.
 
 - **Colours:** only the approved Zulhaco colour system in `app/tokens.css` (Group, Prints, Multimedia, Apparel, Aid,
   each light and dark). Never add a hex value in a component; use the Tailwind roles below.
+- **Group colours (27 Dec 2026):** charcoal with a soft blue. Buttons are charcoal (`bg-primary`); the blue marks icons,
+  figures and links (`text-primary` and `mark`, `link`). On the deep colour use the light blue (`--c-band-accent`).
+- **Logo:** `components/shell/WorldLogo.jsx`. Horizontal by default, `shape="stacked"` in narrow places,
+  `shape="symbol"` below about 28px, `onBand` on the deep colour. Printed documents use `public/brand/logo-*.svg`.
 - **Font:** Inter only, self-hosted. **Icons:** Phosphor fill only (`lib/icons.js`).
 - **Division worlds:** entering a division recolours everything (`data-world`).
 - **No charts** until the founders ask for one. Show figures with a unit and one plain comparison line.
@@ -37,7 +41,7 @@ wizard may keep a card surface.
 | Row | `rounded-row` (20px) | List items |
 | Hero card | `bg-band text-on-band rounded-hero` (28px) | At most one per screen: the most important thing (main figure in 40px bold) |
 | Nav surface | `.nav-surface`, current item `.nav-on`, others `.nav-idle` | The floating pill nav bar and the rail |
-| Selected chip | `.chip-on` (navy; near-white in dark mode) | Tabs, segmented links, filter and hub chips |
+| Selected chip | `.chip-on` (charcoal; near-white in dark mode) | Tabs, segmented links, filter and hub chips |
 | Primary action | `bg-primary text-on-primary`, full pill | One per screen area |
 | Icon tile | `bg-tint text-primary`, rounded square (a third of its size) | Icon holders in rows and tiles |
 | Round button | 44px `bg-card shadow-sm` circle | Search, bell, back, menu at the top of a screen |
@@ -56,7 +60,7 @@ No kicker/eyebrow labels above headings.
 - Public website: see above (`components/shell/SiteChrome.jsx`). Everything below is the signed-in app.
 - Phone: logo with round buttons on top, then the big title; the floating pill nav bar (`components/shell/PillNav.jsx`)
   16px from the screen edges. The current tab is a light pill with icon and name, the others icons only, the main
-  action a round primary button. Tablet and desktop: a navy pill rail; the current section is a light pill.
+  action a round primary button. Tablet and desktop: a charcoal pill rail; the current section is a light pill.
   One shell component per audience in `components/shell`. The Android app (`lib/ui/kit.dart`) mirrors these sizes.
 - Lists are rows on phones; desktop admin may use a table when comparing columns matters.
 - Quick tasks open in a bottom sheet (phone) or popover/side panel (desktop), never clipped by the viewport.

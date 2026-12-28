@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/core";
 
-/** The floating pill nav bar on phones (23 Dec 2026 design, same as the Android app): a navy pill 16px from the
+/** The floating pill nav bar on phones (23 Dec 2026 design, same as the Android app): a charcoal pill 16px from the
  *  screen edges. The current tab is a light pill with its icon and name; the others show their icon only (their
  *  name stays for screen readers); the main action is a round primary button.
  *  items: [{ key, href?, onClick?, label, icon, main?, active?, render? }] — `render(cls, active)` draws a custom tab. */

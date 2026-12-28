@@ -12,8 +12,8 @@ export default function GlobalError({ reset }) {
           margin: 0,
           textAlign: "center",
           padding: 24,
-          background: "#FFFBFC",
-          color: "#0C1D32",
+          background: "#FAFAFA",
+          color: "#1C1C1C",
         }}
       >
         <div>
@@ -24,7 +24,7 @@ export default function GlobalError({ reset }) {
             style={{
               padding: "12px 24px",
               borderRadius: 14,
-              border: "2px solid #0C1D32",
+              border: "2px solid #1C1C1C",
               background: "transparent",
               fontSize: 16,
             }}

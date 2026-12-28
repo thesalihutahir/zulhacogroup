@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import MfaChallenge from "@/components/security/MfaChallenge";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import WorldLogo from "@/components/shell/WorldLogo";
 
 export const metadata = { title: "Two-factor sign-in", robots: { index: false, follow: false } };
 export default async function TwoFactor() {
@@ -14,7 +15,7 @@ export default async function TwoFactor() {
         <ThemeToggle compact />
       </div>
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <img src="/brand/logo-group.svg" alt="Zulhaco Group" className="h-14 w-auto" />
+        <WorldLogo className="h-14" />
         <MfaChallenge />
       </div>
     </main>
