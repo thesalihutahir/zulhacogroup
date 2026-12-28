@@ -1,4 +1,5 @@
 import { json, bad, staffGuard } from "@/lib/api";
+import { KINDS } from "@/lib/verify";
 import { checkCode } from "@/lib/verify-page";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,6 @@ export async function GET(req) {
   const kind = u.get("kind") || "",
     key = (u.get("key") || "").slice(0, 120),
     sig = (u.get("sig") || "").slice(0, 120);
-  if (!["r", "c", "p", "o"].includes(kind)) return bad("Unknown code", 400);
+  if (!Object.hasOwn(KINDS, kind)) return bad("Unknown code", 400);
   return json(await checkCode(kind, key, sig, g.staff));
 }

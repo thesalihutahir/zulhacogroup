@@ -222,6 +222,15 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 - **Technical Lead** and **Technical Support** are built-in roles for the 2–3 technical staff (they are employees, so they appear in the directory and payroll).
 - Settings are split: technical (modules, two-factor rule) and business (bank details, VAT, deposits, quote approval limit, donations switch, leave types, online payments). Business settings need the CEO or CFO.
 
+### 8.5 Papers (PDFs)
+
+Every paper a person can download, print or share is one PDF drawn on the server: `GET /api/papers/<kind>/<id>` (`lib/papers`). The website and the Android app both open that address, so the two are always the same file.
+
+- `pdf.js` writes the PDF, `layout.js` holds the approved design and the page breaks, `make.js` says what each paper shows, `load.js` finds the data and checks who may open it.
+- Sizes: A4 for documents, A4 on its side for lists, A5 for payslips (A4 when there are too many lines), and 80 mm roll paper for counter slips, payment slips and job labels.
+- Page breaks: a table's heading is repeated on each page, a row is never cut in half unless it is taller than a page, and the last rows always stay with the totals. `tests/papers.test.mjs` checks this for up to 90 rows.
+- No paper shows the directors' names (28 December 2026), except the company registers, which are lists of them.
+
 ## 9. Known limits
 
 - Calls to Paystack, Resend, the virus scanner and Firebase's sign-in services were written from the providers' documentation and are **not yet verified against live services**. Test with small amounts first.
