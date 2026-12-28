@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { campaignLinks, calendarItems, broadcastTone } from "../lib/core/marketing-view.js";
 
 test("campaign links carry the code and a channel source", () => {
-  const l = campaignLinks("https://x.ng", { code: "eid-24", channel: "Flyer or print" });
+  const l = campaignLinks("https://x.ng/", { code: "eid-24", channel: "Flyer or print" });
   assert.equal(l.link, "https://x.ng/?c=eid-24&utm_source=flyer-or-print&utm_campaign=eid-24");
   assert.equal(l.flyer, "https://x.ng/?c=eid-24&utm_source=flyer&utm_medium=print&utm_campaign=eid-24");
 });

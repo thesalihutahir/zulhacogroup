@@ -7,6 +7,7 @@ import { getSettings } from "@/lib/settings";
 import { Button, Icon } from "@/components/ui/core";
 import { Band, Heading, MoreLink, DivisionMark } from "@/components/site/web";
 import { waLink } from "@/lib/format";
+import { divisionUrl } from "@/lib/core/division-address.js";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -86,7 +87,7 @@ export default async function Home() {
               <div className="min-w-0">
                 <h3 className="!text-lg !font-bold !tracking-[-0.02em]">{d.name}</h3>
                 <p className="mt-1 text-[15px] leading-relaxed text-muted">{d.summary}</p>
-                <MoreLink href={`/divisions/${d.slug}`} className="mt-2.5">
+                <MoreLink href={divisionUrl(d.slug)} className="mt-2.5">
                   Learn more
                 </MoreLink>
               </div>

@@ -5,6 +5,7 @@ import { loadRequestByRef } from "@/lib/api";
 import { accountHolder } from "@/lib/account-data";
 import { db, snap } from "@/lib/firebase-admin";
 import { openDivisions, requestLink } from "@/lib/core/quote-divisions.js";
+import { divisionUrl } from "@/lib/core/division-address.js";
 import { asksQuantity, choicesFor, itemKey } from "@/lib/core/request-form.js";
 import { waLink } from "@/lib/format";
 import PageHead from "@/components/shell/PageHead";
@@ -23,7 +24,7 @@ export default async function RequestQuote({ searchParams }) {
   const q = await searchParams,
     asked = NAME[q?.division] ? q.division : "";
   const [sess, me, settings] = await Promise.all([getStaffSession(), accountHolder(), getSettings()]);
-  const home = me ? "/account" : asked ? `/divisions/${asked}` : "/";
+  const home = me ? "/account" : asked ? divisionUrl(asked) : "/";
 
   // Staff signed in on the public site: customers who visit or call are recorded in the admin.
   if (sess && !me)
@@ -51,7 +52,9 @@ export default async function RequestQuote({ searchParams }) {
           title={asked ? `${NAME[asked]} is not taking requests online yet` : "We are not taking requests online today"}
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button href={requestLink(settings, asked || null).href}>Contact us</Button>
+              <Button href={asked ? divisionUrl(asked, "/contact") : requestLink(settings, null).href}>
+                Contact us
+              </Button>
               {wa && (
                 <Button href={wa} variant="outline" icon="whatsapp">
                   WhatsApp

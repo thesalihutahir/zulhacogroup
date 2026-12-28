@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { post } from "@/lib/api-client";
 import { naira, fmtWhen } from "@/lib/format";
 import { play } from "@/lib/sound";
+import { isOurHost } from "@/lib/core/division-address.js";
 import { NO_CODE_REASONS, readCode } from "@/lib/core/counter.js";
 import { Button } from "@/components/ui/core";
 import { Field, TextInput, Select } from "@/components/ui/forms";
@@ -19,7 +20,8 @@ const card = "soft-fields space-y-4 rounded-card bg-card p-5 shadow-sm";
 function ownPage(text) {
   try {
     const u = new URL(text, window.location.origin);
-    return u.origin === window.location.origin && /^\/(v|admin|invoice|quote|account)\//.test(u.pathname)
+    return (u.origin === window.location.origin || isOurHost(u.hostname)) &&
+      /^\/(v|admin|invoice|quote|account)\//.test(u.pathname)
       ? u.pathname + u.search
       : null;
   } catch {

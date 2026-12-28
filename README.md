@@ -29,6 +29,13 @@ The code runs on both. Both can share the same Firebase project, so they see the
 - The GitHub scheduled jobs call one `SITE_URL`.
 - `NEXT_PUBLIC_SITE_URL` decides the links in emails (tracking, invoices, sign-in).
 
+**Each division has its own address:** `prints.`, `multimedia.`, `apparel.` and `aid.zulhacogroup.com`, all served by the same Worker (its Custom Domains in Cloudflare).
+
+- The rules are in `lib/core/division-address.js` (read by `next.config.js`). A division's address shows the pages in `app/(division)/divisions/[slug]/`: home, services, our work and contact. Old `/divisions/...` and `/services/...` links are redirected there.
+- Sign-in, the request form, quotes, invoices, paying, donating, printed codes (`/v/...`) and the admin stay on the main address. Asked for on a division's address, they redirect to it. So Firebase, Paystack and the Android app know one address only.
+- In links use `divisionUrl()` and `mainUrl()`. The addresses are built from `NEXT_PUBLIC_SITE_URL`, so `npm run dev` gives `prints.localhost:3000`. On `*.vercel.app` and `*.workers.dev` they are off and the pages stay under `/divisions/...`.
+- A new division needs: its slug in `lib/world.js` and `lib/site.json`, and its Custom Domain on the Worker **before** the deploy.
+
 If you ever switch the primary host, change all three, then redeploy.
 
 **Live updates need Cloudflare.** Open pages and chats hear about changes at once through the `LIVE` Durable Object (`live/`, set up in `wrangler.jsonc`; `npx @opennextjs/cloudflare deploy` creates it). On Vercel and in `next dev` the same pages check for changes every few seconds instead. Rooms carry only "something changed" and "is typing", never contents: each page then reloads what its own sign-in may see.

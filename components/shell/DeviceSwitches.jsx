@@ -4,6 +4,7 @@ import { Switch } from "@/components/ui/forms";
 import { Item, Items } from "@/components/ui/rows";
 import { applyTheme } from "@/components/theme/ThemeToggle";
 import { play, setSoundOn, soundOn } from "@/lib/sound";
+import { writeNote } from "@/lib/shared-note";
 
 /** Two choices kept on this phone or computer only. */
 export default function DeviceSwitches() {
@@ -32,9 +33,7 @@ export default function DeviceSwitches() {
           checked={dark}
           onChange={(on) => {
             setDark(on);
-            try {
-              localStorage.setItem("zg-theme", on ? "dark" : "light");
-            } catch {}
+            writeNote("zg-theme", on ? "dark" : "light");
             applyTheme(on ? "dark" : "light");
             play("tap", { voice: "admin" });
           }}

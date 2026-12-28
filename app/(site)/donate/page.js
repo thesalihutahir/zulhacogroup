@@ -1,3 +1,4 @@
+import { divisionUrl } from "@/lib/core/division-address.js";
 import DonateForm from "@/components/DonateForm";
 import { getSettings } from "@/lib/settings";
 import site from "@/lib/site.json";
@@ -15,7 +16,7 @@ export default async function Donate() {
   return (
     <div data-world="aid" className="wrap max-w-xl pb-16 pt-10 sm:pb-24 sm:pt-14">
       <Link
-        href="/divisions/aid"
+        href={divisionUrl("aid")}
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-link no-underline hover:underline"
       >
         <Icon name="left" size={14} />

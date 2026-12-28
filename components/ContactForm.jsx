@@ -4,6 +4,7 @@ import { post } from "@/lib/api-client";
 import { getAttribution } from "@/lib/attribution";
 import { Button, Icon } from "@/components/ui/core";
 import { Field, TextInput, Textarea, Select, Checkbox } from "@/components/ui/forms";
+import { mainUrl } from "@/lib/core/division-address.js";
 import { useToast } from "@/components/ui/feedback";
 
 const DEPTS = [
@@ -14,14 +15,14 @@ const DEPTS = [
   ["Zulhaco Aid", "Zulhaco Aid"],
 ].map(([value, label]) => ({ value, label }));
 
-export default function ContactForm() {
+export default function ContactForm({ department = "" }) {
   const toast = useToast();
   const [s, setS] = useState({
     name: "",
     phone: "",
     email: "",
     message: "",
-    department: "",
+    department,
     consent: false,
     optin: false,
     hp: "",
@@ -136,7 +137,7 @@ export default function ContactForm() {
           label={
             <span className="text-sm">
               I agree that Zulhaco may use these details to reply, as described in the{" "}
-              <a className="underline" href="/privacy">
+              <a className="underline" href={mainUrl("/privacy")}>
                 Privacy Policy
               </a>
               .

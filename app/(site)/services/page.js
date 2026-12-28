@@ -6,6 +6,7 @@ import { Button, Icon } from "@/components/ui/core";
 import { HERO_OF } from "@/lib/images";
 import { Band, Heading, DivisionMark } from "@/components/site/web";
 import { DIVISION_SHORT } from "@/lib/world";
+import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
 
 export const metadata = {
   title: "Our services",
@@ -38,7 +39,11 @@ export default async function Services() {
       </Band>
 
       {site.divisions.map((d, i) => {
-        const ask = d.slug === "aid" ? { label: "Support our work", href: "/donate" } : requestLink(settings, d.slug);
+        const link = requestLink(settings, d.slug);
+        const ask =
+          d.slug === "aid"
+            ? { label: "Support our work", href: "/donate" }
+            : { label: link.label, href: link.open ? link.href : askUrl(d.slug, link) };
         return (
           <section key={d.slug} id={d.slug} data-world={d.slug} className="scroll-mt-20 bg-page">
             <div
@@ -61,7 +66,7 @@ export default async function Services() {
                 </ul>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Button href={ask.href}>{ask.label}</Button>
-                  <Button href={`/divisions/${d.slug}`} variant="outline">
+                  <Button href={divisionUrl(d.slug)} variant="outline">
                     Visit {DIVISION_SHORT[d.slug]}
                     <Icon name="right" size={16} />
                   </Button>

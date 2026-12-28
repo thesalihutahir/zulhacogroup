@@ -9,6 +9,7 @@ import { DIVISION_ICON } from "@/components/site/web";
 import { DIVISION_SHORT } from "@/lib/world";
 import { LEGAL_LINKS, isActive } from "@/lib/app-nav";
 import { seemsSignedIn } from "@/lib/signed-in";
+import { askUrl, divisionUrl, mainUrl } from "@/lib/core/division-address.js";
 import site from "@/lib/site.json";
 
 /* The public website's own chrome (approved 23 Dec 2026): a normal website header with links, a phone menu and a
@@ -22,6 +23,14 @@ export const SITE_LINKS = [
   ["/portfolio", "Our work"],
   ["/contact", "Contact"],
 ];
+/** On a division's own address the menu is about the division, with a way back to the group. */
+const divisionLinks = (d, hide) => [
+  ["/", "Home", divisionUrl(d)],
+  ["/#services", "Services", divisionUrl(d, "/#services")],
+  ...(hide.includes("/portfolio") ? [] : [["/portfolio", "Our work", divisionUrl(d, "/portfolio")]]),
+  ["/contact", "Contact", divisionUrl(d, "/contact")],
+  ["/group", "Zulhaco Group", mainUrl("/")],
+];
 const COMPANY_LINKS = [
   ["/about", "About"],
   ["/portfolio", "Our work"],
@@ -31,22 +40,27 @@ const COMPANY_LINKS = [
 ];
 const shown = (hide) => (l) => !hide.some((x) => l[0].startsWith(x));
 const current = (path, href) =>
-  href === "/services" ? path === "/services" || path.startsWith("/divisions") : isActive(path, href);
+  href === "/#services"
+    ? path.startsWith("/services/")
+    : href === "/services"
+      ? path === "/services" || path.startsWith("/divisions")
+      : isActive(path, href);
 
-export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
+export function SiteHeader({ path, div, home = false, hide = [], quote: quotes = {} }) {
   const [menu, setMenu] = useState(false),
     [mine, setMine] = useState(false);
   useEffect(() => setMine(seemsSignedIn()), [path]);
   useEffect(() => setMenu(false), [path]);
-  const links = SITE_LINKS.filter(shown(hide));
+  const links = home ? divisionLinks(div, hide) : SITE_LINKS.filter(shown(hide)).map(([h, l]) => [h, l, h]);
+  const main = home ? mainUrl : (p) => p;
   const ask = quotes[div || "group"] || { open: true, href: "/request-quote" },
-    quote = div === "aid" ? "/donate" : ask.href;
+    quote = div === "aid" ? main("/donate") : home ? askUrl(div, ask) : ask.href;
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-page/90 backdrop-blur-md safe-t print:hidden">
         <div className="wrap flex h-[68px] items-center gap-3 sm:h-[76px] sm:gap-4">
           <Link
-            href={div ? `/divisions/${div}` : "/"}
+            href={div ? divisionUrl(div) : "/"}
             aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
             className="flex min-h-[44px] shrink-0 items-center gap-2.5 text-fg no-underline"
           >
@@ -60,10 +74,10 @@ export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
           </Link>
           <nav aria-label="Main" className="mx-auto hidden lg:block">
             <ul className="flex items-center gap-1">
-              {links.map(([h, l]) => (
+              {links.map(([h, l, to]) => (
                 <li key={h}>
                   <Link
-                    href={h}
+                    href={to}
                     aria-current={current(path, h) ? "page" : undefined}
                     className={`rounded-full px-3.5 py-2 text-[15px] font-medium no-underline transition-colors hover:text-fg ${current(path, h) ? "text-fg" : "text-muted"}`}
                   >
@@ -75,7 +89,7 @@ export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
           </nav>
           <div className="ml-auto flex items-center gap-2 lg:ml-0">
             <Link
-              href="/account"
+              href={main("/account")}
               className="hidden min-h-[44px] items-center gap-2 rounded-full border-2 border-line px-4 text-[15px] font-semibold text-fg no-underline transition-colors hover:border-fg/40 sm:inline-flex"
             >
               <Icon name="user" size={18} />
@@ -111,10 +125,10 @@ export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
       <Modal open={menu} onClose={() => setMenu(false)} title="Menu" size="sm">
         <nav aria-label="Menu" className="grid gap-5">
           <ul className="grid">
-            {links.map(([h, l]) => (
+            {links.map(([h, l, to]) => (
               <li key={h}>
                 <Link
-                  href={h}
+                  href={to}
                   onClick={() => setMenu(false)}
                   aria-current={current(path, h) ? "page" : undefined}
                   className={`flex min-h-[52px] items-center justify-between border-b border-line/70 text-lg no-underline ${current(path, h) ? "font-semibold text-fg" : "text-fg"}`}
@@ -131,7 +145,7 @@ export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
               {site.divisions.map((d) => (
                 <li key={d.slug}>
                   <Link
-                    href={`/divisions/${d.slug}`}
+                    href={divisionUrl(d.slug)}
                     onClick={() => setMenu(false)}
                     data-world={d.slug}
                     className="flex min-h-[52px] items-center gap-2 rounded-row bg-band px-3 text-on-band no-underline"
@@ -144,7 +158,7 @@ export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
             </ul>
           </div>
           <Link
-            href="/account"
+            href={main("/account")}
             onClick={() => setMenu(false)}
             className="flex min-h-[50px] items-center justify-center gap-2 rounded-full border-2 border-line font-semibold text-fg no-underline"
           >
@@ -161,8 +175,9 @@ export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
   );
 }
 
-export function SiteFooter({ hide = [], hours = [], phones = [], email }) {
+export function SiteFooter({ home = false, hide = [], hours = [], phones = [], email }) {
   const c = site.company;
+  const main = home ? mainUrl : (p) => p;
   return (
     <footer data-world="group" className="mt-auto bg-band text-on-band/80 print:hidden">
       <div className="wrap pb-8 pt-12 sm:pt-16">
@@ -177,9 +192,12 @@ export function SiteFooter({ hide = [], hours = [], phones = [], email }) {
           </div>
           <FooterList
             title="Services"
-            links={site.divisions.map((d) => [`/divisions/${d.slug}`, DIVISION_SHORT[d.slug]])}
+            links={site.divisions.map((d) => [divisionUrl(d.slug), DIVISION_SHORT[d.slug]])}
           />
-          <FooterList title="Company" links={COMPANY_LINKS.filter(shown(hide))} />
+          <FooterList
+            title="Company"
+            links={COMPANY_LINKS.filter(shown(home ? [] : hide)).map(([h, l]) => [main(h), l])}
+          />
           <div>
             <h2 className="mb-3 !text-sm !font-semibold !tracking-normal text-on-band">Talk to us</h2>
             <ul className="grid gap-2 text-[15px]">
@@ -211,7 +229,7 @@ export function SiteFooter({ hide = [], hours = [], phones = [], email }) {
           </span>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
             {LEGAL_LINKS.map(([h, l]) => (
-              <Link key={h} href={h} className="text-on-band/60 no-underline hover:text-on-band">
+              <Link key={h} href={main(h)} className="text-on-band/60 no-underline hover:text-on-band">
                 {l}
               </Link>
             ))}
@@ -227,7 +245,7 @@ function FooterList({ title, links }) {
     <div>
       <h2 className="mb-3 !text-sm !font-semibold !tracking-normal text-on-band">{title}</h2>
       <ul className="grid gap-2 text-[15px]">
-        {links.map(([h, l]) => (
+        {links.map(([h, l, to]) => (
           <li key={h}>
             <Link href={h} className="text-on-band/80 no-underline hover:text-on-band">
               {l}
