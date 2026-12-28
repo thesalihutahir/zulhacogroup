@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { homeBlocks, arranged } from "../lib/core/home-blocks.js";
+import { homeBlocks, systemBlocks, arranged } from "../lib/core/home-blocks.js";
 
 const DIV = { prints: "Prints", group: "General" };
 const settings = {
@@ -59,4 +59,15 @@ test("arranged keeps the person's order and puts new items last", () => {
     ["C", "A", "B"]
   );
   assert.equal(arranged(items, null), items);
+});
+
+test("an email that failed days ago no longer makes System health red", () => {
+  const now = Date.UTC(2026, 11, 29),
+    at = (hours) => ({ at: now - hours * 3600000, status: "failed 1 of 2" }),
+    count = (notifications) =>
+      systemBlocks({ sys: { health: {}, pendingFiles: 0, notifications, activity: [] }, settings: {} }, now).figures.at(
+        -1
+      );
+  assert.equal(count([at(1), at(30)]).value, 1);
+  assert.equal(count([at(30)]).tone, "");
 });

@@ -88,7 +88,12 @@ async function handlePOST(req) {
     }
     if (b.action === "send") {
       const t = await sendTransfer(me, b, b);
-      await audit(me, "transfer.send_alone", { id: t.id, label: t.to.accountName }, { amount: t.amountKobo / 100 });
+      await audit(
+        me,
+        "transfer.send_alone",
+        { id: t.id, label: t.to.accountName },
+        { amount: t.amountKobo / 100, status: t.status }
+      );
       return done(t);
     }
     if (b.action === "review") return json(await reviewTransfer(me, b));

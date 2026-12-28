@@ -40,3 +40,16 @@ test("older entries without names still read well", () => {
 test("unknown actions fall back to readable words", () => {
   assert.equal(describeActivity({ actor, action: "widget.do_thing" }), "Salihu Tahir: widget do thing");
 });
+test("money Paystack refused is not written as sent", () => {
+  const alone = (action, ref, detail) => describeActivity({ actor, action, ref, detail });
+  assert.equal(
+    alone("payment.refund_alone", { ref: "ZG-PR-2026-0005" }, { amount: 900, reason: "Test", status: "failed" }),
+    "Salihu Tahir tried to refund ₦900 on ZG-PR-2026-0005, but Paystack refused it"
+  );
+  assert.equal(
+    alone("payment.refund_alone", { ref: "ZG-PR-2026-0005" }, { amount: 900, reason: "Test", status: "pending" }),
+    "Salihu Tahir refunded ₦900 on ZG-PR-2026-0005 without a second person (Test)"
+  );
+  assert.match(alone("transfer.send_alone", { label: "Ada" }, { amount: 450, status: "failed" }), /tried to send ₦450/);
+  assert.match(alone("transfer.send_alone", { label: "Ada" }, { amount: 450 }), / sent ₦450/);
+});
