@@ -178,7 +178,8 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
           })}
         </Items>
         <Hint className="mt-3 px-1">
-          Whatever is on: nobody deletes a finished money record, and nobody approves their own transfer or refund.
+          Whatever is on: nobody deletes a finished money record, and only the CEO and the CFO can send a transfer or
+          refund alone.
         </Hint>
         {person && (
           <>

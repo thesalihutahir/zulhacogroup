@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/core";
 import { Modal } from "@/components/ui/overlay";
 import { Field, PasswordInput } from "@/components/ui/forms";
 
-/** The CEO or CFO sends money alone: their password again.
+/** The CEO or CFO sends or refunds money alone: their password again.
  *  `onDone({ idToken })` sends it; what it throws is shown here. */
-export default function ProveBox({ open, title, text, email, onClose, onDone }) {
+export default function ProveBox({ open, title, text, email, action = "Send now", onClose, onDone }) {
   const [pw, setPw] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -40,6 +40,7 @@ export default function ProveBox({ open, title, text, email, onClose, onDone }) 
         );
       }
       await onDone({ idToken });
+      setPw(""); // the box may be used again on the same page
     } catch (e) {
       setError(e.message);
     }
@@ -57,7 +58,7 @@ export default function ProveBox({ open, title, text, email, onClose, onDone }) 
             Not now
           </Button>
           <Button className="flex-[1.25] whitespace-nowrap !px-3" loading={busy} disabled={busy || !ready} onClick={go}>
-            Send now
+            {action}
           </Button>
         </>
       }

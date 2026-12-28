@@ -19,15 +19,16 @@ const { normalizeStaff } = await import("../../lib/core/roles.js");
 const { loadNeeds } = await import("../../lib/needs.js");
 const { approveTransfer, getTransfer, checkTransfer } = await import("../../lib/transfers.js");
 const { approvalToken, loadTransfer, loadSend, loadSendSetup } = await import("../../lib/transfers-page.js");
-const { loadPaystack, comparePaystack } = await import("../../lib/paystack-page.js");
+const { loadPaystack, loadRefund, comparePaystack } = await import("../../lib/paystack-page.js");
 const api = await import("../../app/api/admin/transfers/route.js");
 const phone = await import("../../app/api/admin/trusted-phone/route.js");
+const desk = await import("../../app/api/admin/payments/route.js");
 const hook = await import("../../app/api/paystack/webhook/route.js");
 const gate = await import("../../app/api/paystack/transfer-approval/route.js");
 
 const google = globalThis.fetch;
 const res = (status, body) => new Response(JSON.stringify(body), { status });
-const pay = { balance: 50000000, sent: [], answer: "pending", verify: {}, recipients: 0 };
+const pay = { balance: 50000000, sent: [], answer: "pending", verify: {}, recipients: 0, refunds: [] };
 globalThis.fetch = async (url, opts = {}) => {
   const u = new URL(String(url?.url || url));
   if (u.host !== "api.paystack.co") return google(url, opts);
@@ -67,6 +68,10 @@ globalThis.fetch = async (url, opts = {}) => {
   if (u.pathname.startsWith("/transfer/verify/")) {
     const v = pay.verify[u.pathname.split("/").pop()];
     return v ? ok(v) : res(404, { status: false, message: "Transfer not found" });
+  }
+  if (u.pathname === "/refund" && opts.method === "POST") {
+    pay.refunds.push(JSON.parse(opts.body));
+    return ok({ id: pay.refunds.length });
   }
   if (["/transaction", "/settlement", "/transfer", "/transferrecipient", "/refund"].includes(u.pathname)) return ok([]);
   if (u.pathname === "/dedicated_account") return ok([]);
@@ -450,4 +455,63 @@ test("the bank is suggested from the number; a live key keeps only banks that kn
   process.env.PAYSTACK_TRANSFER_KEY = "sk_test_sending";
   pay.holders = null;
   assert.equal((await as("ada", { action: "banks", accountNumber: "7030000002" })).status, 403);
+});
+
+test("the CEO and the CFO refund alone with their password; Finance still needs a second person", async () => {
+  await db()
+    .collection("orders")
+    .doc("RF9")
+    .set({ ref: "RF9", division: "prints", customer: { name: "Amina" } });
+  await db()
+    .collection("payments")
+    .doc("ps-RF9")
+    .set({ orderId: "RF9", ref: "RF9", method: "paystack", reference: "ZGI-rf-9", amount: 1000, at: Date.now() });
+  const refund = async (uid, body) => {
+    globalThis.__cookie = await signSession({ uid, email: `${uid}@x.com`, staff: true, mfa: "ok" }, 3600);
+    const r = await desk.POST(new Request("http://x/api", { method: "POST", body: JSON.stringify(body) }), {});
+    return { status: r.status, ...(await r.json()) };
+  };
+  const want = { action: "refund.send", paymentId: "ps-RF9", amount: 400, reason: "Test" };
+  const rows = async () => (await db().collection("refunds").get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+  assert.equal((await loadRefund(ceo, "ps-RF9")).alone, true);
+  assert.equal((await loadRefund(finance, "ps-RF9")).alone, false);
+
+  assert.equal((await refund("abdul", want)).code, "need_password");
+  assert.equal((await refund("abdul", { ...want, idToken: typed("salihu") })).code, "bad_password");
+  assert.equal((await refund("hauwa", { ...want, idToken: typed("hauwa") })).status, 403);
+  assert.deepEqual([pay.refunds.length, (await rows()).length], [0, 0], "nothing was sent or saved");
+
+  const r = await refund("abdul", { ...want, idToken: typed("abdul") });
+  assert.equal(r.status, 200, r.error);
+  assert.deepEqual([pay.refunds.length, pay.refunds[0].amount], [1, 40000]);
+  assert.equal((await rows())[0].status, "pending");
+  const told = (await db().collection("inbox").get()).docs.map((d) => d.data());
+  assert.deepEqual(
+    told.filter((x) => /refunding/.test(x.title)).map((x) => [x.uid, x.title]),
+    [["salihu", "abdul is refunding ₦400"]]
+  );
+
+  // One they asked for earlier, before this was allowed: finished with the password.
+  assert.equal((await refund("salihu", { ...want, action: "refund", amount: 300 })).status, 200);
+  const waiting = (await rows()).find((x) => x.status === "awaiting_approval");
+  const row = (await loadPaystack(cfo)).needs.find((x) => x.id === waiting.id);
+  assert.deepEqual(
+    row.actions.map((a) => [a.label, !!a.prove]),
+    [
+      ["Refund now", true],
+      ["Withdraw", false],
+    ]
+  );
+  const finish = { action: "refund.approve", id: waiting.id };
+  assert.equal((await refund("salihu", finish)).code, "need_password");
+  assert.equal(pay.refunds.length, 1);
+  assert.equal((await refund("salihu", { ...finish, idToken: typed("salihu") })).status, 200);
+  assert.equal(pay.refunds.length, 2);
+  assert.equal((await refund("salihu", { ...finish, idToken: typed("salihu") })).status, 403, "only once");
+
+  // Finance asks; they cannot say yes themselves.
+  assert.equal((await refund("hauwa", { ...want, action: "refund", amount: 300 })).status, 200);
+  const theirs = (await rows()).find((x) => x.status === "awaiting_approval");
+  assert.equal((await refund("hauwa", { action: "refund.approve", id: theirs.id })).status, 403);
+  assert.equal(pay.refunds.length, 2);
 });

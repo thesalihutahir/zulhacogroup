@@ -8,6 +8,7 @@ import { Head, Item, Items } from "@/components/ui/rows";
 import { useDialogs } from "@/components/ui/feedback";
 import { Choice, Hint, Lines } from "@/components/admin/jobs/parts";
 import { useAct } from "@/components/admin/useAct";
+import ProveBox from "./ProveBox";
 
 const EMPTY = {
   in: ["No online payments yet", "What customers pay on the website shows here."],
@@ -16,14 +17,19 @@ const EMPTY = {
 };
 
 /** Everything under the balance: what needs a person, then the three lists. A row opens its details and its buttons. */
-export default function PaystackDesk({ needs, tabs, silent }) {
+export default function PaystackDesk({ needs, tabs, silent, email }) {
   const { busy, run } = useAct(),
     dialogs = useDialogs();
   const [tab, setTab] = useState(tabs[0].id),
-    [open, setOpen] = useState(null);
+    [open, setOpen] = useState(null),
+    [proving, setProving] = useState(null); // an action of the CEO's or CFO's own that needs their password
   const now = tabs.find((t) => t.id === tab) || tabs[0];
 
   const act = async (a) => {
+    if (a.prove) {
+      setOpen(null);
+      return setProving(a);
+    }
     let body = a.body;
     if (a.confirm) {
       const { label, ...c } = a.confirm;
@@ -133,6 +139,25 @@ export default function PaystackDesk({ needs, tabs, silent }) {
           </>
         )}
       </Drawer>
+      <ProveBox
+        open={!!proving}
+        title={proving?.prove.title}
+        text={proving?.prove.text}
+        email={email}
+        action={proving?.label}
+        onClose={() => setProving(null)}
+        onDone={async (proof) => {
+          try {
+            const r = await post("/api/admin/payments", { ...proving.body, ...proof });
+            play("success", { voice: "admin" });
+            setProving(null);
+            await run(async () => r);
+          } catch (e) {
+            play("error", { voice: "admin" });
+            throw e;
+          }
+        }}
+      />
     </>
   );
 }
