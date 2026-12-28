@@ -22,6 +22,11 @@ export async function leave() {
   await fetch("/api/session?side=staff", { method: "DELETE" });
   try {
     await signOut(fbAuth("staff"));
+    // Staff who signed in before the two sides were separated are still held in the customer app: end that too,
+    // but never a customer's own sign-in.
+    const old = fbAuth();
+    await old.authStateReady();
+    if ((await old.currentUser?.getIdTokenResult())?.claims.staff === true) await signOut(old);
   } catch {}
   window.location.assign("/admin/login");
 }
