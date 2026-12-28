@@ -1,74 +1,84 @@
 "use client";
 import { useState } from "react";
 import { post } from "@/lib/api-client";
-import { Badge, Button } from "@/components/ui/core";
+import { Avatar, Badge, Button } from "@/components/ui/core";
 import AvatarPicker from "@/components/AvatarPicker";
+import { Facts } from "@/components/Facts";
 import { Field, TextInput } from "@/components/ui/forms";
 import { useAct } from "../useAct";
 
+const CARD = "rounded-card bg-card p-[18px] shadow-sm sm:p-6";
+
+/** The top of My Profile: who you are, to read. "Edit my info" turns the photo and the contact details into a form. */
 export default function MyProfile({ me, profile, managerName }) {
   const { busy, run } = useAct();
-  const [f, setF] = useState({
-    phone: profile.phone || "",
-    emergencyName: profile.emergencyName || "",
-    emergencyPhone: profile.emergencyPhone || "",
-  });
+  const [f, setF] = useState(null); // the form while editing, otherwise null
+  const edit = () =>
+    setF({ phone: profile.phone, emergencyName: profile.emergencyName, emergencyPhone: profile.emergencyPhone });
+  const save = async (e) => {
+    e.preventDefault();
+    if (await run(() => post("/api/admin/me", f), "Details saved.")) setF(null);
+  };
+  const input = (k, label, props) => (
+    <Field label={label}>
+      {(p) => <TextInput {...p} {...props} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
+    </Field>
+  );
   return (
-    <div className="max-w-2xl space-y-5">
-      <div className="flex flex-col gap-4 rounded-card bg-card p-5 shadow-sm sm:flex-row sm:items-center">
-        <AvatarPicker name={me.name} src={me.photo} uploaded={me.uploaded} />
-        <div>
-          <p className="text-xl">{me.name}</p>
-          <p className="text-muted">{me.title || "No title set"}</p>
-          <p className="text-sm text-muted">{me.email}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {me.roles.map((r) => (
-              <Badge key={r}>{r}</Badge>
-            ))}
+    <div className="space-y-3">
+      <section className={CARD}>
+        {f ? (
+          <AvatarPicker name={me.name} src={me.photo} uploaded={me.uploaded} />
+        ) : (
+          <div className="flex items-center gap-4">
+            <Avatar name={me.name} src={me.photo} size={72} />
+            <div className="min-w-0">
+              <p className="text-xl font-semibold leading-tight tracking-[-0.02em]">{me.name}</p>
+              {me.title && <p className="mt-0.5 text-muted">{me.title}</p>}
+              <p className="break-words text-sm text-muted">{me.email}</p>
+            </div>
           </div>
+        )}
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {me.roles.map((r) => (
+            <Badge key={r}>{r}</Badge>
+          ))}
         </div>
-      </div>
-      <dl className="divide-y divide-line rounded-card bg-card px-5 text-sm shadow-sm">
-        {[
-          ["Employed since", profile.employmentDateLabel],
-          ["Employment type", profile.employmentType],
-          ["Reports to", managerName],
-        ].map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 py-3.5">
-            <dt className="text-muted">{k}</dt>
-            <dd>{v || "Not set"}</dd>
+        {!f && (
+          <Button size="sm" variant="soft" icon="edit" className="mt-4" onClick={edit}>
+            Edit my info
+          </Button>
+        )}
+      </section>
+      {f ? (
+        <form onSubmit={save} className={`soft-fields space-y-4 ${CARD}`}>
+          {input("phone", "Phone", { type: "tel", autoComplete: "tel" })}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {input("emergencyName", "Emergency contact name")}
+            {input("emergencyPhone", "Emergency contact phone", { type: "tel" })}
           </div>
-        ))}
-      </dl>
-      <div className="space-y-4 rounded-card bg-card p-5 shadow-sm sm:p-7">
-        <h2 className="!text-[1rem] !font-semibold">Your contact details</h2>
-        <Field label="Phone">
-          {(p) => <TextInput {...p} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />}
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Emergency contact name">
-            {(p) => (
-              <TextInput
-                {...p}
-                value={f.emergencyName}
-                onChange={(e) => setF({ ...f, emergencyName: e.target.value })}
-              />
-            )}
-          </Field>
-          <Field label="Emergency contact phone">
-            {(p) => (
-              <TextInput
-                {...p}
-                value={f.emergencyPhone}
-                onChange={(e) => setF({ ...f, emergencyPhone: e.target.value })}
-              />
-            )}
-          </Field>
-        </div>
-        <Button loading={busy} onClick={() => run(() => post("/api/admin/me", f), "Details saved.")}>
-          Save details
-        </Button>
-      </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Button type="submit" loading={busy}>
+              Save
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setF(null)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <section className={CARD}>
+          <Facts
+            rows={[
+              ["Phone", profile.phone],
+              ["Emergency contact", [profile.emergencyName, profile.emergencyPhone].filter(Boolean).join(", ")],
+              ["Employed since", profile.employmentDateLabel],
+              ["Employment type", profile.employmentType],
+              ["Reports to", managerName],
+            ]}
+          />
+        </section>
+      )}
     </div>
   );
 }

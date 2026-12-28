@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { bucket, db, FieldValue } from "@/lib/firebase-admin";
-import { json, bad, readJson, limited, newSalt, trackUrl, siteUrl, sameOrigin } from "@/lib/api";
+import { json, bad, readJson, limited, newSalt, trackUrl, sameOrigin } from "@/lib/api";
 import { getCustomer, getStaffSession } from "@/lib/session";
 import { nextRef } from "@/lib/refs";
 import { getSettings } from "@/lib/settings";
@@ -123,7 +123,9 @@ export async function POST(req) {
     createdMs: now,
     firstResponseAt: null,
     sla: { warned: false, overdue: false },
-    history: [{ at: now, by: "customer", to: "new", note: own ? "Request submitted" : "Request submitted without signing in" }],
+    history: [
+      { at: now, by: "customer", to: "new", note: own ? "Request submitted" : "Request submitted without signing in" },
+    ],
   });
   // The customer's record. A visitor's typed details start a new one but never change one that exists: only its owner,
   // signed in, may do that.
@@ -147,22 +149,23 @@ export async function POST(req) {
     { merge: true }
   );
   for (const f of b.files) {
-    await db().collection("files").add({
-      requestId: rq.id,
-      ref,
-      path: f.path,
-      name: f.name,
-      status: "pending",
-      visibility: "internal",
-      source: "customer",
-      uploadedBy: own ? sess.uid || null : null,
-      attempts: 0,
-      createdAt: FieldValue.serverTimestamp(),
-    });
+    await db()
+      .collection("files")
+      .add({
+        requestId: rq.id,
+        ref,
+        path: f.path,
+        name: f.name,
+        status: "pending",
+        visibility: "internal",
+        source: "customer",
+        uploadedBy: own ? sess.uid || null : null,
+        attempts: 0,
+        createdAt: FieldValue.serverTimestamp(),
+      });
   }
   await audit(null, "request.created", { id: rq.id, ref }, { division: b.division });
 
-  const inbox = [...new Set([settings.divisionEmails?.[b.division], ...(settings.notifyEmails || [])].filter(Boolean))];
   const hoursNote = `We respond within ${settings.responseTargetMinutes} minutes during working hours (${(settings.hoursText || []).join("; ")}).`;
   await sendEmail({
     to: email,
@@ -183,15 +186,6 @@ export async function POST(req) {
       href: `/admin/jobs/${rq.id}`,
       type: "request",
     });
-  await sendEmail({
-    to: inbox,
-    event: "request.staff",
-    subject: `New request ${ref} (${label})`,
-    html: wrap(
-      "New request",
-      `<p><strong>${esc(ref)}</strong> · ${esc(label)}<br>${esc(b.contact.name)} · ${esc(b.contact.phone)}</p>${button(`${siteUrl()}/admin/jobs/${rq.id}`, "Open in admin")}`
-    ),
-  });
 
   // Scan in the background where supported; the scheduled /api/cron/scan job is the safety net.
   if (b.files.length) {

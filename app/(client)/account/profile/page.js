@@ -4,16 +4,15 @@ import { customerId } from "@/lib/customers";
 import { accountWorld } from "@/lib/account-data";
 import { getSettings } from "@/lib/settings";
 import AlertSettings from "@/components/AlertSettings";
-import AvatarPicker from "@/components/AvatarPicker";
 import DataRights from "@/components/DataRights";
 import ProfileForm from "@/components/ProfileForm";
 import { SignInMethod, SignOutEverywhere } from "@/components/AccountAuth";
 import PageHead from "@/components/shell/PageHead";
 import { Screen } from "@/components/client/parts";
 
-export const metadata = { title: "My details", robots: { index: false } };
+export const metadata = { title: "My Profile", robots: { index: false } };
 
-/** The customer's own details, this device's choices, and signing in. Signing out is in the side menu. */
+/** My Profile: the customer's own details, this device's choices, and signing in. Signing out is in the side menu. */
 export default async function Profile() {
   const me = await requireCustomer();
   const [d, settings] = await Promise.all([
@@ -23,12 +22,12 @@ export default async function Profile() {
   const c = d.exists ? snap(d) : {};
   return (
     <Screen world={accountWorld(settings)}>
-      <PageHead title="My details" sub={me.email} back={null} />
+      <PageHead title="My Profile" back={null} />
       <div className="soft-fields space-y-3">
-        <section className="rounded-card bg-card p-[18px] shadow-sm">
-          <AvatarPicker name={c.name || me.email} src={c.photo || c.googlePhoto || null} uploaded={!!c.photo} />
-        </section>
         <ProfileForm
+          email={me.email}
+          photo={c.photo || c.googlePhoto || null}
+          uploaded={!!c.photo}
           initial={{
             name: c.name,
             phone: c.phone,

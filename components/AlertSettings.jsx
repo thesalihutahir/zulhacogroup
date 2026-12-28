@@ -17,8 +17,9 @@ const key = (b64) => {
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 };
 
-/** Sounds and push notifications for this device. admin: the staff app (its worker is /admin-sw.js). */
-export default function AlertSettings({ admin = false }) {
+/** Sounds and push notifications for this device. admin: the staff app (its worker is /admin-sw.js).
+ *  pushOnly: just the notifications switch. */
+export default function AlertSettings({ admin = false, pushOnly = false }) {
   const voice = admin ? "admin" : "site";
   const [sound, setSound] = useState(true);
   const [push, setPush] = useState({ state: "loading" }); // loading | unsupported | off | on | blocked | unavailable
@@ -94,40 +95,45 @@ export default function AlertSettings({ admin = false }) {
           <h2 className="!text-base !font-semibold">Notifications on this device</h2>
           <p className="mt-1 text-sm text-muted">
             {admin
-              ? "New requests, approvals, tasks and payments, even when the admin is closed."
-              : "Your quotes, invoices, messages and when your job is ready, even when the site is closed."}
+              ? "New requests, approvals, payments and reminders, even when the admin is closed."
+              : "Your price, proof, messages and reminders, even when the site is closed."}
           </p>
         </div>
         <Switch
           checked={push.state === "on"}
           disabled={busy || !["on", "off"].includes(push.state)}
           onChange={togglePush}
+          ariaLabel="Notifications on this device"
         />
       </div>
       {(note || error) && <p className="text-sm text-muted">{error || note}</p>}
-      <div className="border-t border-line pt-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="!text-base !font-semibold">Sounds</h2>
-            <p className="mt-1 text-sm text-muted">Short Zulhaco tones for new notifications, payments and messages.</p>
+      {!pushOnly && (
+        <div className="border-t border-line pt-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="!text-base !font-semibold">Sounds</h2>
+              <p className="mt-1 text-sm text-muted">
+                Short Zulhaco tones for new notifications, payments and messages.
+              </p>
+            </div>
+            <Switch checked={sound} onChange={toggleSound} />
           </div>
-          <Switch checked={sound} onChange={toggleSound} />
+          {sound && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {SOUND_NAMES.filter((n) => admin || n !== "scan").map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => play(n, { voice, force: true })}
+                  className="rounded-full bg-panel px-3 py-1.5 text-sm hover:bg-line"
+                >
+                  ▶ {LABEL[n]}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {sound && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {SOUND_NAMES.filter((n) => admin || n !== "scan").map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => play(n, { voice, force: true })}
-                className="rounded-full bg-panel px-3 py-1.5 text-sm hover:bg-line"
-              >
-                ▶ {LABEL[n]}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      )}
     </section>
   );
 }

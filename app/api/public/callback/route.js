@@ -1,10 +1,7 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { json, bad, readJson, limited, sameOrigin, siteUrl } from "@/lib/api";
+import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { validateLead } from "@/lib/core/lead.js";
-import { getSettings } from "@/lib/settings";
 import { notifyCapability } from "@/lib/notify";
-import { sendEmail, wrap, button } from "@/lib/email";
-import { esc } from "@/lib/format";
 
 // "Call me back": a visitor leaves a name, number and one line. Staff turn it into a request from the admin.
 export async function POST(req) {
@@ -15,14 +12,9 @@ export async function POST(req) {
   if (!v.ok) return bad(v.error);
   const lead = v.value, now = Date.now();
   const doc = await db().collection("leads").add({ ...lead, status: "new", createdAt: FieldValue.serverTimestamp(), createdMs: now });
-  const s = await getSettings();
   const division = lead.division === "group" ? null : lead.division;
   const how = lead.contactBy === "whatsapp" ? "WhatsApp" : "a call";
   const title = `Call back ${lead.name} (${how})`;
-  await notifyCapability("requests:create", division, { title, body: lead.need, href: "/admin/jobs#callbacks", type: "request" });
-  await sendEmail({
-    to: [...new Set([division && s.divisionEmails?.[division], ...(s.notifyEmails || [])].filter(Boolean))], event: "lead.new", subject: title,
-    html: wrap("New call-back request", `<p><strong>${esc(lead.name)}</strong> asked for ${esc(how)} on <strong>${esc(lead.phone)}</strong>.</p><p>${esc(lead.need)}</p>${button(`${siteUrl()}/admin/jobs#callbacks`, "Open in admin")}`),
-  });
+  await notifyCapability("requests:create", division, { title, body: `${lead.phone}. ${lead.need}`, href: "/admin/jobs#callbacks", type: "request" });
   return json({ ok: true, id: doc.id });
 }

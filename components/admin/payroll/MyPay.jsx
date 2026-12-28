@@ -1,11 +1,12 @@
 "use client";
-import Link from "next/link";
 import { naira } from "@/lib/format";
 import { csvEscape } from "@/lib/core/payroll.js";
 import { payTotals, payslipStatus } from "@/lib/core/my-pay.js";
-import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
+import { Button } from "@/components/ui/core";
+import { Item, Items } from "@/components/ui/rows";
 
 const k = (m) => m / 100;
+/** My pay, inside My Profile: what was paid this year, then each payslip. Only this person sees it here. */
 export default function MyPay({ slips, name }) {
   const exportCsv = () => {
     const rows = [
@@ -28,57 +29,36 @@ export default function MyPay({ slips, name }) {
   };
   const t = payTotals(slips);
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[
-          ["Paid this year (net)", t.ytd],
-          ["Paid in total (net)", t.total],
-          ["Payslips", null, t.count],
-        ].map(([l, v, n]) => (
-          <div key={l} className="rounded-card bg-card p-5 shadow-sm">
-            <p className="text-sm text-muted">{l}</p>
-            <p className="text-3xl">{v === null ? n : naira(k(v))}</p>
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-end">
+    <>
+      <div className="mb-3 mt-6 flex items-center justify-between gap-3 px-1">
+        <h2 className="!text-[19px] !font-bold !tracking-[-0.025em]">My pay</h2>
         {slips.length > 0 && (
-          <Button variant="outline" size="sm" icon="download" onClick={exportCsv}>
-            Export as CSV
+          <Button variant="ghost" size="sm" icon="download" onClick={exportCsv}>
+            Export
           </Button>
         )}
       </div>
-      <DataTable
-        rows={slips}
-        empty={
-          <EmptyState icon="wallet" title="No payslips yet">
-            Your payslips appear here once a pay run that includes you is approved.
-          </EmptyState>
-        }
-        columns={[
-          {
-            key: "label",
-            label: "Pay run",
-            render: (s) => (
-              <Link href={`/admin/pay/${s.id}`} className="underline">
-                {s.label}
-              </Link>
-            ),
-          },
-          { key: "gross", label: "Gross", render: (s) => naira(k(s.gross)) },
-          { key: "deductions", label: "Deductions", render: (s) => naira(k(s.deductions)) },
-          { key: "net", label: "Net pay", render: (s) => naira(k(s.net)) },
-          {
-            key: "status",
-            label: "Status",
-            render: (s) => (
-              <Badge tone={payslipStatus(s).tone} dot>
-                {payslipStatus(s).text}
-              </Badge>
-            ),
-          },
-        ]}
-      />
-    </div>
+      {slips.length ? (
+        <Items label="My payslips">
+          <Item icon="wallet" title="Paid this year" sub={`${naira(k(t.total))} in total`} value={naira(k(t.ytd))} />
+          {slips.map((s) => (
+            <Item
+              key={s.id}
+              href={`/admin/pay/${s.id}`}
+              icon="receipt"
+              title={s.label}
+              sub={`${naira(k(s.gross))} less ${naira(k(s.deductions))}`}
+              value={naira(k(s.net))}
+              status={payslipStatus(s).text}
+              statusTone={payslipStatus(s).tone}
+            />
+          ))}
+        </Items>
+      ) : (
+        <p className="rounded-card bg-card p-[18px] text-muted shadow-sm">
+          Your payslips show here once a pay run that includes you is approved.
+        </p>
+      )}
+    </>
   );
 }

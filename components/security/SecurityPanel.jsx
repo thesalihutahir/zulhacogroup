@@ -7,15 +7,17 @@ import { Badge, Button, Icon } from "@/components/ui/core";
 import { Field, TextInput } from "@/components/ui/forms";
 import { useToast, useDialogs } from "@/components/ui/feedback";
 import { useAct } from "@/components/admin/useAct";
+import { ChangePassword } from "@/components/AccountAuth";
 
 const Card = ({ title, children }) => (
-  <section className="space-y-4 rounded-card bg-card p-5 shadow-sm sm:p-7">
-    <h2 className="!text-xl">{title}</h2>
+  <section className="space-y-4 rounded-card bg-card p-[18px] shadow-sm sm:p-6">
+    <h3 className="!text-base !font-semibold">{title}</h3>
     {children}
   </section>
 );
 
-export default function SecurityPanel({ enabled, recoveryLeft, enrolledOn, policy, forced }) {
+/** Password, second sign-in step and devices. `email`: shows the password part (left out while the second step is forced). */
+export default function SecurityPanel({ enabled, recoveryLeft, enrolledOn, policy, forced, email }) {
   const router = useRouter(),
     toast = useToast(),
     dialogs = useDialogs(),
@@ -23,7 +25,8 @@ export default function SecurityPanel({ enabled, recoveryLeft, enrolledOn, polic
   const [setup, setSetup] = useState(null),
     [code, setCode] = useState(""),
     [codes, setCodes] = useState(null),
-    [off, setOff] = useState("");
+    [off, setOff] = useState(""),
+    [manage, setManage] = useState(false);
   const start = () =>
     run(async () => {
       const r = await post("/api/admin/security", { action: "totp.start" });
@@ -54,13 +57,18 @@ export default function SecurityPanel({ enabled, recoveryLeft, enrolledOn, polic
     URL.revokeObjectURL(a.href);
   };
   return (
-    <div className="max-w-2xl space-y-5">
+    <div className="max-w-3xl space-y-3">
       {forced && (
         <p className="rounded-2xl bg-warning-bg p-4 text-warning-fg">
           Your role requires two-factor sign-in. Set it up now to continue.
         </p>
       )}
-      <Card title="Two-factor sign-in">
+      {email && (
+        <Card title="Password">
+          <ChangePassword email={email} staff />
+        </Card>
+      )}
+      <Card title="Second step">
         <div className="flex flex-wrap items-center gap-3">
           <Badge tone={enabled ? "success" : "warning"} dot>
             {enabled ? "On" : "Off"}
@@ -158,7 +166,12 @@ export default function SecurityPanel({ enabled, recoveryLeft, enrolledOn, polic
             </div>
           </div>
         )}
-        {enabled && !codes && (
+        {enabled && !codes && !manage && (
+          <Button size="sm" variant="soft" onClick={() => setManage(true)}>
+            {policy ? "New recovery codes" : "Change or turn off"}
+          </Button>
+        )}
+        {enabled && !codes && manage && (
           <div className="space-y-3 border-t border-line pt-4">
             <Field
               label="To turn it off or make new recovery codes, enter a current code"
@@ -188,6 +201,7 @@ export default function SecurityPanel({ enabled, recoveryLeft, enrolledOn, polic
                   if (r?.recoveryCodes) {
                     setCodes(r.recoveryCodes);
                     setOff("");
+                    setManage(false);
                   }
                 }}
               >
@@ -206,6 +220,7 @@ export default function SecurityPanel({ enabled, recoveryLeft, enrolledOn, polic
                       )
                     ) {
                       setOff("");
+                      setManage(false);
                       router.refresh();
                     }
                   }}
@@ -213,6 +228,16 @@ export default function SecurityPanel({ enabled, recoveryLeft, enrolledOn, polic
                   Turn off
                 </Button>
               )}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setManage(false);
+                  setOff("");
+                }}
+              >
+                Cancel
+              </Button>
             </div>
           </div>
         )}

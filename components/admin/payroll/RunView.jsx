@@ -175,7 +175,7 @@ export default function RunView(v) {
       {v.needsSecondStep && (decides || (released && paystack && toPay > 0)) && (
         <p className="mt-3 rounded-card bg-warning-bg p-4 text-warning-fg">
           Before you can approve or pay, turn on your second sign-in step.{" "}
-          <a href="/admin/security" className="font-semibold underline">
+          <a href="/admin/me#security" className="font-semibold underline">
             Turn it on
           </a>
         </p>

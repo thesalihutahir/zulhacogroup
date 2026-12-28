@@ -189,6 +189,9 @@ test("days until a deadline", () => {
   assert.equal(daysUntil("2026-02-27", "2026-03-01"), -2);
 });
 test("reminders fire once per step and never repeat", () => {
+  // Added five days before the date: one reminder, not the 14 and 30 day ones on the next days.
+  assert.equal(dueStep(5, FILING_STEPS, []), 7);
+  assert.equal(dueStep(5, FILING_STEPS, [7]), null);
   assert.equal(dueStep(45, FILING_STEPS), null);
   assert.equal(dueStep(30, FILING_STEPS), 30);
   assert.equal(dueStep(30, FILING_STEPS, [30]), null);

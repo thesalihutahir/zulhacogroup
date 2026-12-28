@@ -1,10 +1,9 @@
 import { cronAuthorized } from "@/lib/cron";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad, siteUrl } from "@/lib/api";
+import { json, bad } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { businessMinutesBetween } from "@/lib/hours";
-import { sendEmail, wrap, button } from "@/lib/email";
-import { esc } from "@/lib/format";
+import { notifyCapability, notifyDirectors, notifyUser } from "@/lib/notify";
 import { checkAttempt } from "@/lib/payments";
 import { sweepTransfers } from "@/lib/pay-accounts";
 import { checkMoney } from "@/lib/money-check";
@@ -22,23 +21,22 @@ export async function GET(req) {
     const r = snap(d);
     if (r.firstResponseAt) continue;
     const mins = businessMinutesBetween(r.createdMs || r.createdAt, now, s.schedule);
-    const to = [...new Set([r.assignedEmail, ...(s.notifyEmails || [])].filter(Boolean))];
-    const mail = (label) =>
-      sendEmail({
-        to,
-        event: "sla",
-        subject: `${label}: no response yet on ${r.ref}`,
-        html: wrap(
-          label,
-          `<p>${esc(r.ref)} (${esc(r.divisionLabel || r.division)}) from ${esc(r.contact?.name)} has had no response for ${Math.round(mins)} working minutes. Target: ${s.responseTargetMinutes} minutes.</p>${button(`${siteUrl()}/admin/jobs/${r.id}`, "Respond now")}`
-        ),
-      });
+    const note = (title) => ({
+      title,
+      body: `${r.ref} from ${r.contact?.name || "a customer"} has waited ${Math.round(mins)} working minutes. The target is ${s.responseTargetMinutes}.`,
+      href: `/admin/jobs/${r.id}`,
+      type: "request",
+    });
+    // First the person it was given to (or everyone who can answer it); once it is late, the directors too.
+    const tell = async (title) =>
+      r.assignedTo ? notifyUser(r.assignedTo, note(title)) : notifyCapability("requests:edit", r.division, note(title));
     if (mins >= s.responseTargetMinutes && !r.sla?.overdue) {
-      await mail("OVERDUE");
+      await tell("Late reply to a customer");
+      await notifyDirectors(note("Late reply to a customer"), { excludeUid: r.assignedTo });
       await d.ref.update({ "sla.overdue": true, "sla.warned": true });
       overdue++;
     } else if (mins >= s.warnAfterMinutes && !r.sla?.warned) {
-      await mail("Reminder");
+      await tell("A customer is waiting for a reply");
       await d.ref.update({ "sla.warned": true });
       warned++;
     }
