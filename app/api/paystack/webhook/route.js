@@ -4,6 +4,7 @@ import { transferEvent } from "@/lib/transfers";
 import { accountPayment } from "@/lib/pay-accounts";
 import { settle, getAttempt } from "@/lib/payments";
 import { refundProcessed, refundFailed } from "@/lib/refunds";
+import { heard } from "@/lib/paystack-health";
 import { postOrFlag } from "@/lib/money-issues";
 import { notifyCapability } from "@/lib/notify";
 import { donationReceived, paymentFee } from "@/lib/core/ledger.js";
@@ -33,6 +34,7 @@ export async function POST(req) {
   }
   const ev = String(evt.event || ""),
     d = evt.data || {};
+  await heard("notice", { mode: d.domain || null });
   try {
     if (ev.startsWith("transfer.")) {
       // A salary belongs to its pay run; everything else is a transfer made at Money > Send money (or outside).

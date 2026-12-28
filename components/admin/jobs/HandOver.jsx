@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/core";
 import { Field, TextInput, Select } from "@/components/ui/forms";
 import { StickyBar } from "@/components/ui/app";
 import PageHead from "@/components/shell/PageHead";
+import ScanCamera from "./ScanCamera";
 import TakePayment from "./TakePayment";
 import { Choice, Done, Hint, Lines } from "./parts";
 
@@ -39,34 +40,45 @@ export default function HandOver({ ready, canPay, me, initial = {} }) {
     [paying, setPaying] = useState(false),
     [done, setDone] = useState(null);
 
-  const find = useCallback(async (text, by) => {
+  /** Looks a code up. Gives what shows its job, or nothing (with the reason on the page) when it was refused. */
+  const lookUp = useCallback(async (text, by) => {
     setBusy(true);
     setError("");
     try {
       const r = await post("/api/admin/handover", { code: text });
       play("scan", { voice: "admin" });
-      setHow(by);
-      setJob(r.job);
+      return () => {
+        setHow(by);
+        setJob(r.job);
+      };
     } catch (e) {
       play("error", { voice: "admin" });
       setError(e.message);
+      return null;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }, []);
+  const find = useCallback(async (text, by) => (await lookUp(text, by))?.(), [lookUp]);
   const first = useRef(initial.code);
   useEffect(() => {
     if (first.current) find(first.current, "code");
     first.current = null;
   }, [find]);
   const scanned = useCallback(
-    (text) => {
+    async (text) => {
       const c = readCode(text);
-      if (c && ["o", "r"].includes(c.kind)) return find(text, "scan");
+      if (c && ["o", "r"].includes(c.kind)) return lookUp(text, "scan");
       const page = ownPage(text);
-      if (page) router.push(page);
-      else setError("That code is not one of ours.");
+      if (page) {
+        setError("");
+        return () => router.push(page);
+      }
+      play("error", { voice: "admin" });
+      setError("That code is not one of ours.");
+      return null;
     },
-    [find, router]
+    [lookUp, router]
   );
 
   const close = async (body) => {
@@ -140,7 +152,7 @@ export default function HandOver({ ready, canPay, me, initial = {} }) {
           { value: "none", label: "No code" },
         ]}
       />
-      {tab === "scan" && !job && <Camera onCode={scanned} onType={() => reset("type")} busy={busy} />}
+      {tab === "scan" && !job && <ScanCamera onCode={scanned} onType={() => reset("type")} />}
       {tab === "type" && !job && <TypeCode busy={busy} onSubmit={(t) => find(t, "code")} start={initial.code} />}
       {tab === "none" && (
         <NoCode
@@ -376,78 +388,5 @@ function NoCode({ ready, start, job, setJob, onClose, onPay, busy }) {
         </>
       )}
     </>
-  );
-}
-
-/** The camera, reading QR codes where the browser can. */
-function Camera({ onCode, onType, busy }) {
-  const video = useRef(null);
-  const [state, setState] = useState("idle"); // idle | on | none | denied
-  useEffect(() => {
-    if (!("BarcodeDetector" in window)) setState("none");
-  }, []);
-  useEffect(() => {
-    if (state !== "on") return;
-    let stream,
-      timer,
-      stopped = false,
-      last = "";
-    (async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        if (stopped) return stream.getTracks().forEach((t) => t.stop());
-        video.current.srcObject = stream;
-        await video.current.play();
-        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
-        const tick = async () => {
-          if (stopped) return;
-          const text = (await detector.detect(video.current).catch(() => []))[0]?.rawValue;
-          // The same code stays in view for a while: it is looked up once.
-          if (text && text !== last) {
-            last = text;
-            onCode(text);
-          }
-          timer = setTimeout(tick, 300);
-        };
-        tick();
-      } catch {
-        setState("denied");
-      }
-    })();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, [state, onCode]);
-  return (
-    <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-card bg-deep p-6 text-center text-on-band">
-      {state === "on" ? (
-        <>
-          <video ref={video} className="absolute inset-0 h-full w-full object-cover" muted playsInline />
-          <span aria-hidden="true" className="relative h-44 w-44 rounded-[28px] ring-4 ring-white" />
-          <p className="absolute inset-x-0 bottom-4 text-sm text-white">
-            {busy ? "Checking the code" : "Point at the code on the receipt"}
-          </p>
-        </>
-      ) : (
-        <div className="max-w-xs space-y-4">
-          <p className="text-white/85">
-            {state === "idle"
-              ? "Scan the code on the receipt or on the customer’s phone."
-              : state === "none"
-                ? "This browser cannot scan codes. Type the code instead, or use the phone app."
-                : "The camera is blocked. Allow it in the browser’s settings, or type the code."}
-          </p>
-          {state === "idle" ? (
-            <Button icon="qr" onClick={() => setState("on")}>
-              Open the camera
-            </Button>
-          ) : (
-            <Button onClick={onType}>Type the code</Button>
-          )}
-        </div>
-      )}
-    </div>
   );
 }

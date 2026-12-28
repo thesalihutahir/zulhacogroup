@@ -80,6 +80,8 @@ says what happened, is short, and slows down as it arrives. Android twin: `lib/u
 - Pressed things give a little (`.press`, buttons). Sheets, side panels and messages leave faster than they came.
 - Progress fills up to the job's step; a finished action gets `.done-mark`; a wrong password shakes the form.
 - Public pages: sections come in as they scroll into view, in CSS only; without support they are simply there.
+- The scanner (`ScanCamera.jsx`, "Scanner" in `app/globals.css`; Android `lib/screens/scan_box.dart`): a light passes down
+  the frame while it looks, the corners close in on the code, then turn green or red. Transform and opacity only.
 - Never move a parent of something fixed to the screen (fade it), and use `backwards`, not `both`.
 - `prefers-reduced-motion` turns all of it off. Nothing moves in print.
 

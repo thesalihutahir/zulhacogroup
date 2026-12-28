@@ -474,6 +474,260 @@
     }
   }
 }
+/* Scanner (components/admin/jobs/ScanCamera.jsx). A frame looks for a code while a light passes down it; the corners
+   close in on the code that is found and take the colour of the answer. Only transform and opacity move, over the
+   camera picture. The picture is dark in both themes, so the answers use the dark theme's green and red.
+   --cx, --cy: the frame's centre from the middle; --hw, --hh: half its width and height. */
+.scan {
+  --half: min(31cqw, 31cqh);
+  --yes: 110 224 162;
+  --not: 255 138 150;
+  --ink: var(--c-on-band);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 10 / 11;
+  max-height: 440px;
+  width: 100%;
+  container-type: size;
+}
+.scan[data-phase="off"] > div {
+  --half: min(20cqw, 20cqh);
+  --cy: -15cqh;
+}
+.scan-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+}
+.scan:not([data-phase="off"], [data-phase="wake"]) .scan-video {
+  opacity: 1;
+}
+.scan-shade,
+.scan-window {
+  position: absolute;
+  left: calc(50% - var(--half));
+  top: calc(50% - var(--half) + var(--cy, 0px));
+  width: calc(var(--half) * 2);
+  height: calc(var(--half) * 2);
+  border-radius: 18px;
+}
+.scan-shade {
+  box-shadow: 0 0 0 240px rgb(var(--c-deep) / 0.5);
+  transition: opacity 0.3s ease-out;
+}
+.scan-window {
+  overflow: hidden;
+  transition: opacity 0.2s ease-out;
+}
+/* While a code is held, the frame is on it and the search stops. */
+.scan:is([data-phase="check"], [data-phase="ok"], [data-phase="no"]) :is(.scan-shade, .scan-window) {
+  opacity: 0;
+}
+/* The whole picture darkens a little then, so the white corners show on white paper too. */
+.scan-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--c-deep));
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.scan:is([data-phase="check"], [data-phase="ok"], [data-phase="no"]) .scan-dim {
+  opacity: 0.45;
+}
+.scan-trail,
+.scan-line {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 50%;
+  opacity: 0;
+}
+/* The light uncovers a field of dots as it goes: the dots move up as fast as the light moves down, so they stand still. */
+.scan-trail {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000);
+  mask-image: linear-gradient(transparent, #000);
+}
+.scan-trail > span {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 200%;
+  background: radial-gradient(circle, rgb(var(--c-band-accent)) 1.4px, transparent 1.9px) 50% 50% / 13px 13px;
+}
+.scan-line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 40px;
+  background:
+    linear-gradient(90deg, transparent, rgb(var(--ink)) 25% 75%, transparent) bottom / 100% 2px no-repeat,
+    radial-gradient(50% 100% at 50% 100%, rgb(var(--c-band-accent) / 0.55), transparent);
+}
+.scan-frame,
+.scan-frame > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.scan-frame {
+  color: rgb(var(--ink));
+  transition: color 0.2s ease-out;
+}
+.scan[data-phase="ok"] .scan-frame {
+  color: rgb(var(--yes));
+}
+.scan[data-phase="no"] .scan-frame {
+  color: rgb(var(--not));
+}
+/* Each corner is drawn once and then only moved, so a small frame keeps the same line. */
+.scan-frame > i {
+  --x: 1;
+  --y: 1;
+  width: 36px;
+  height: 36px;
+  margin: -18px;
+  border: solid currentColor;
+  border-width: 0 4px 4px 0;
+  border-radius: 0 0 20px 0;
+  transform: translate(
+      calc(var(--cx, 0px) + var(--x) * (var(--hw, var(--half)) - 18px)),
+      calc(var(--cy, 0px) + var(--y) * (var(--hh, var(--half)) - 18px))
+    )
+    scale(var(--x), var(--y));
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.scan-frame > :nth-child(1) {
+  --x: -1;
+  --y: -1;
+}
+.scan-frame > :nth-child(2) {
+  --y: -1;
+}
+.scan-frame > :nth-child(3) {
+  --x: -1;
+}
+.scan-idle,
+.scan-tick {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(calc(-50% + var(--cx, 0px)), calc(-50% + var(--cy, 0px)));
+}
+.scan-idle {
+  opacity: 0.9;
+}
+.scan-says {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+}
+/* The box is the deep colour in both themes, so its buttons are light ones. */
+.scan-main,
+.scan-main:hover {
+  background: rgb(var(--c-on-band));
+  color: rgb(var(--c-deep));
+}
+.scan-second,
+.scan-second:hover {
+  background: rgb(var(--c-on-band) / 0.14);
+  color: rgb(var(--c-on-band));
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan * {
+    transition: none !important;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .scan-trail,
+  .scan-line {
+    animation: scan-pass 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+  .scan-trail > span {
+    animation: scan-still 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+  .scan:is([data-phase="wake"], [data-phase="check"], [data-phase="ok"], [data-phase="no"]) .scan-window * {
+    animation: none;
+  }
+  .scan-frame {
+    animation: scan-open 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .scan[data-phase="look"] .scan-frame {
+    animation: scan-breathe 1.3s ease-in-out infinite alternate;
+  }
+  .scan[data-phase="check"] .scan-frame {
+    animation: scan-hold 0.45s ease-in-out 0.3s infinite alternate;
+  }
+  .scan[data-phase="no"] .scan-frame {
+    animation: scan-no 0.38s ease-out;
+  }
+  .scan-says {
+    animation: scan-says 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes scan-pass {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(110%);
+  }
+}
+@keyframes scan-still {
+  0% {
+    transform: translateY(50%);
+  }
+  90%,
+  100% {
+    transform: translateY(-55%);
+  }
+}
+@keyframes scan-open {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes scan-breathe {
+  to {
+    transform: scale(1.035);
+  }
+}
+@keyframes scan-hold {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes scan-no {
+  20% {
+    transform: translateX(-9px);
+  }
+  45% {
+    transform: translateX(8px);
+  }
+  70% {
+    transform: translateX(-4px);
+  }
+}
+@keyframes scan-says {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 /* Anything pressed gives a little under the finger. */
 .press {
   transition:

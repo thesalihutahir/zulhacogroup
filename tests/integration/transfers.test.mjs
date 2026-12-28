@@ -52,7 +52,7 @@ globalThis.fetch = async (url, opts = {}) => {
         ["057", "Zenith Bank"],
       ].map(([code, name]) => ({ code, name }))
     );
-  if (u.pathname === "/transferrecipient") {
+  if (u.pathname === "/transferrecipient" && opts.method === "POST") {
     pay.recipients++;
     return ok({ recipient_code: "RCP_1" });
   }
@@ -68,7 +68,8 @@ globalThis.fetch = async (url, opts = {}) => {
     const v = pay.verify[u.pathname.split("/").pop()];
     return v ? ok(v) : res(404, { status: false, message: "Transfer not found" });
   }
-  if (["/transaction", "/settlement", "/transfer"].includes(u.pathname)) return ok([]);
+  if (["/transaction", "/settlement", "/transfer", "/transferrecipient", "/refund"].includes(u.pathname)) return ok([]);
+  if (u.pathname === "/dedicated_account") return ok([]);
   throw new Error(`unexpected Paystack call ${u.pathname}`);
 };
 
@@ -277,9 +278,47 @@ test("Paystack's approval question: yes only to a transfer we released, for its 
   assert.equal(await ask({ ...q, amount: 96000 }), 400);
   assert.equal(await ask({ ...q, recipient: { details: { account_number: "9999999999" } } }), 400);
   assert.equal(await ask(q, "guess"), 400);
+  // Paystack does not publish the shape of the question, so a wrapped one is read as well.
+  assert.equal(await ask({ event: "transfer.approval", data: { ...q, id: 1 } }), 200);
+  assert.equal(await ask({ data: { transfers: [q] } }), 200);
+  assert.equal(await ask({ transfers: [q, { ...q, amount: 1 }] }), 400, "one wrong transfer stops the list");
+  assert.equal(await ask({ ...q, recipient: "RCP_1" }), 200);
+  assert.equal(await ask({ hello: 1 }), 400);
+  // Paystack's own signature is enough when the address was pasted without its secret part.
+  const signed = async (key) => {
+    const body = JSON.stringify({ data: q });
+    return (
+      await gate.POST(
+        new Request("http://x/a", {
+          method: "POST",
+          body,
+          headers: { "x-paystack-signature": crypto.createHmac("sha512", key).update(body).digest("hex") },
+        })
+      )
+    ).status;
+  };
+  assert.equal(await signed("sk_test_payments"), 200);
+  assert.equal(await signed("someone else"), 400);
+  const sees = async () => (await loadSendSetup(cfo)).checks.find((c) => c.id === "question");
+  assert.equal((await sees()).ok, true);
+  await ask({ ...q, amount: 96000 });
+  assert.match((await sees()).note, /another amount/);
   assert.equal(await ask({ reference: `zgt-${"0".repeat(24)}`, amount: 100 }), 400);
-  assert.ok(loadSendSetup(cfo).approvalUrl.includes(approvalToken()));
-  assert.equal(loadSendSetup(finance), null);
+  assert.ok((await loadSendSetup(cfo)).approvalUrl.includes(approvalToken()));
+  assert.equal(await loadSendSetup(finance), null);
+});
+
+test("a test key next to a live key: nothing is sent, and the set-up page says so", async () => {
+  process.env.PAYSTACK_SECRET_KEY = "sk_live_payments";
+  try {
+    const d = await loadSendSetup(cfo);
+    assert.equal(d.ready, false);
+    assert.match(d.checks.find((c) => c.id === "sending").note, /same kind/);
+    assert.equal(d.checks.find((c) => c.id === "question").ok, false, "a test question proves nothing for real money");
+    assert.equal((await loadSend(cfo)).ready, false);
+  } finally {
+    process.env.PAYSTACK_SECRET_KEY = "sk_test_payments";
+  }
 });
 
 test("money sent on Paystack itself is shown to a person", async () => {
