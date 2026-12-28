@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db, FieldValue } from "@/lib/firebase-admin";
+import { notifyCapability } from "@/lib/notify";
 import { json, bad, readJson, limited, customerAuth, loadRequestByRef, sameOrigin } from "@/lib/api";
 
 const schema = z.object({ ref: z.string().max(40), k: z.string().max(80).optional(), rating: z.number().int().min(1).max(5), text: z.string().min(10).max(1000), showName: z.boolean().default(false) });
@@ -15,5 +16,10 @@ export async function POST(req) {
   const ref = db().collection("testimonials").doc(r.id);
   if ((await ref.get()).exists) return bad("Thank you, we already have your feedback.");
   await ref.set({ requestId: r.id, ref: r.ref, division: r.division, rating: p.data.rating, text: p.data.text.trim(), name: p.data.showName ? String(r.contact?.name || "").split(" ")[0] : "", status: "pending", createdAt: FieldValue.serverTimestamp() });
+  await notifyCapability("customers:view", r.division, {
+    title: `New feedback: ${p.data.rating} out of 5`,
+    body: `${r.ref}: ${p.data.text.trim()}`,
+    href: "/admin/customers/feedback",
+  });
   return json({ ok: true });
 }
