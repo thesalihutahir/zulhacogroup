@@ -18,6 +18,7 @@ import {
   payrollNeed,
 } from "@/lib/payroll";
 import { nameCheck, secondStep } from "@/lib/transfers";
+import { sendingOff } from "@/lib/paystack";
 import { naira } from "@/lib/format";
 import { normalizeStaff, isSystemAccount } from "@/lib/core/roles.js";
 import { protectedUid } from "@/lib/roles-store";
@@ -314,7 +315,7 @@ export async function POST(req) {
   if (b.action === "run.check") {
     const e = need("payroll:disburse") || lock(["approved", "paying"]);
     if (e) return e;
-    if (!transfersReady()) return bad("The Paystack transfer key has not been added.", 503);
+    if (!transfersReady()) return bad(sendingOff(), 503);
     const r = await checkTransfers(run.id, who),
       n = (st) => r.run.lines.filter((l) => l.payStatus === st).length;
     return json({

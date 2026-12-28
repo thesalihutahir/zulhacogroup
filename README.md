@@ -60,7 +60,7 @@ If you ever switch the primary host, change all three, then redeploy.
 | `PAYSTACK_SECRET_KEY` | For payments | Key for customer payments. Best: a **restricted key** (`rk_…`) with only transactions, charges, customers, plans, subscriptions, refunds, disputes, settlements and dedicated virtual accounts. Otherwise the secret key (`sk_test_…` / `sk_live_…`). Secret. |
 | `PAYSTACK_WEBHOOK_SECRET` | For payments | The webhook signing secret (`whsec_…`) from Paystack, used for the new `Paystack-Signature` header. Until it is set, the older `x-paystack-signature` check is used. Secret. |
 | `PAYSTACK_TRANSFER_KEY` | For payroll | A separate restricted key with only transfer, recipient, bank and balance scopes. Sending money uses only this key and stays off without it, so the website's payment key cannot send money out. Secret. |
-| `PAYSTACK_APPROVAL_TOKEN` | For payroll | Long random text in the transfer approval address (8.2). Secret. |
+| `PAYSTACK_APPROVAL_TOKEN` | Optional | The secret part of the transfer approval address (8.2). Made from `LINK_SECRET` when not set. Secret. |
 | `PAYSTACK_ENFORCE_IPS` | Optional | `1` to accept webhook and approval calls only from Paystack's published addresses (52.31.139.75, 52.49.173.169, 52.214.14.220). Turn on once you have seen events arrive. |
 | `SCAN_PROVIDER`, `CLOUDMERSIVE_API_KEY` | For uploads | Virus scanning. With provider `none`, uploads stay "pending" and cannot be opened (this is deliberate). |
 
@@ -140,7 +140,8 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 9. **Privacy and security:** sign out everywhere, try a wrong two-factor code, download your data from an account, check `/admin` is not reachable when signed out.
 
 ### 5.1 Testing payments (test keys)
-- In Paystack (test mode), set the webhook URL to `https://zulhacogroup.vercel.app/api/paystack/webhook` and copy the webhook signing secret into `PAYSTACK_WEBHOOK_SECRET`.
+- In Paystack (test mode), set the webhook URL to `https://zulhacogroup.com/api/paystack/webhook`.
+- **Money → Send money → See how to set it up** tries both keys with harmless reads and shows when Paystack last reached the site. Look there first when something does not work.
 - **Pay with Transfer** must be enabled on your Paystack account; ask Paystack support. Until then the bank-transfer option shows "not switched on"; switch it off in Settings → Payments and invoices.
 - **Own account number for each customer** (Settings → Payments and invoices; off until you switch it on): the first choice on an invoice. Paystack takes 1%, at most ₦300, instead of up to ₦2,000. In live mode Paystack gives these only to registered businesses in Nigeria that have finished going live; businesses it lists as Betting, Financial services or General services must first have each customer's identity checked, which the site does not do. The first 1,000 numbers are included. In test mode, send pretend money to the number from https://demobank.paystackintegrations.com (PIN 0000).
 - **Sending money in test mode:** Paystack looks up only 3 real accounts a day with a test key. Zenith Bank, 1000000001 always works.
@@ -193,8 +194,9 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 
 ### 8.2 Paystack safety switches
 - Webhook: both signature styles are verified; turn on `PAYSTACK_ENFORCE_IPS` once events arrive.
-- Transfer approval URL (Paystack → Settings → Preferences → Transfer Approval): `https://YOURDOMAIN/api/paystack/transfer-approval?token=<PAYSTACK_APPROVAL_TOKEN>`. It approves only payroll transfers created by an approved and released pay run, for the exact amount.
-- Paystack IP whitelisting for your keys (Settings → API Keys) adds another lock; Vercel's addresses change, so use it only with a fixed outbound IP.
+- Transfer approval URL: copy it from Money → Send money → See how to set it up, once for test and once for live. It approves only transfers and salaries approved in the system, for the exact amount and account. Every refusal writes its reason in the Cloudflare logs ("transfer approval refused").
+- Leave Paystack's IP whitelist for your keys empty: Cloudflare Workers have no fixed outbound address, so a whitelist would block the site.
+- **Going live:** the keys are Secrets on Cloudflare (Workers → zulhacogroup → Settings → Variables and Secrets). Change `PAYSTACK_SECRET_KEY` and `PAYSTACK_TRANSFER_KEY` together; while one is a test key and the other a live key, sending stays off. Plans, saved cards, transfer recipients and customers' account numbers are kept apart for test and live.
 
 ### 8.3 Customer accounts and walk-in customers
 - Online, a customer must sign in or create an account before requesting a quote: **email and password** or **Continue with Google**. Email accounts must open the confirmation link first, because records are matched to the email. The request is tied to the account's verified email.
