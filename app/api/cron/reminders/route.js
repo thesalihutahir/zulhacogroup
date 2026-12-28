@@ -1,19 +1,17 @@
 import { cronAuthorized } from "@/lib/cron";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad, siteUrl } from "@/lib/api";
-import { getSettings } from "@/lib/settings";
-import { sendEmail, wrap, button } from "@/lib/email";
+import { json, bad } from "@/lib/api";
 import { notifyCapability } from "@/lib/notify";
 import { daysUntil, dueStep, FILING_STEPS, DOC_STEPS } from "@/lib/core/reminders.js";
 import { todayISO } from "@/lib/core/metrics.js";
-import { esc } from "@/lib/format";
+import { remindCustomers } from "@/lib/customer-notices";
 import { LEAD_KEEP_DAYS } from "@/lib/core/lead.js";
 export const maxDuration = 60;
-// Called once a day: reminds about filing deadlines and expiring documents, and tidies old read notifications.
+// Called once a day: reminds staff about filing deadlines and expiring documents, reminds customers about what waits for
+// them, and tidies old notifications. Reminders are notifications, never emails.
 export async function GET(req) {
   if (!cronAuthorized(req)) return bad("Unauthorized", 401);
-  const s = await getSettings(),
-    today = todayISO(),
+  const today = todayISO(),
     now = Date.now();
   let sent = 0;
   const items = [
@@ -31,15 +29,6 @@ export async function GET(req) {
     if (step === null) continue;
     const label =
       step === "overdue" ? `OVERDUE by ${-days} day(s)` : days === 0 ? "due today" : `due in ${days} day(s)`;
-    await sendEmail({
-      to: s.notifyEmails,
-      event: "governance.reminder",
-      subject: `${it.what}: ${it.title} ${label}`,
-      html: wrap(
-        `${it.what} reminder`,
-        `<p><strong>${esc(it.title)}</strong> is ${esc(label)} (${esc(it.date)}).</p>${button(`${siteUrl()}/admin/governance`, "Open governance")}`
-      ),
-    });
     await notifyCapability("governance:filings", null, {
       title: `${it.what}: ${it.title}`,
       body: label,
@@ -52,11 +41,18 @@ export async function GET(req) {
       .update(step === "overdue" ? { lastOverdueMs: now } : { reminded: FieldValue.arrayUnion(step) });
     sent++;
   }
+  const customers = await remindCustomers(now).catch((e) => {
+    console.error("customer reminders", e.message);
+    return 0;
+  });
   // tidy: read notifications older than 60 days
   const old = await db().collection("inbox").where("read", "==", true).limit(200).get(),
     cutoff = now - 60 * 86400000;
   const gone = old.docs.filter((d) => (d.data().createdMs || 0) < cutoff);
   await Promise.all(gone.map((d) => d.ref.delete()));
+  const notes = await db().collection("notices").orderBy("createdMs").limit(200).get();
+  const notesOld = notes.docs.filter((d) => (d.data().createdMs || 0) < cutoff);
+  await Promise.all(notesOld.map((d) => d.ref.delete()));
   // tidy: remembered answers for repeated requests (kept 7 days), and donations started but never paid (kept 14 days)
   const idem = await db().collection("idempotency").limit(300).get();
   const idemOld = idem.docs.filter((d) => (d.data().at || 0) < now - 7 * 86400000);
@@ -76,9 +72,16 @@ export async function GET(req) {
     .collection("system")
     .doc("health")
     .set(
-      { reminders: { at: now, sent, tidied: gone.length + idemOld.length + pendOld.length + leadsOld.length } },
+      {
+        reminders: {
+          at: now,
+          sent,
+          customers,
+          tidied: gone.length + idemOld.length + pendOld.length + leadsOld.length,
+        },
+      },
       { merge: true }
     )
     .catch(() => {});
-  return json({ sent, tidied: gone.length });
+  return json({ sent, customers, tidied: gone.length });
 }

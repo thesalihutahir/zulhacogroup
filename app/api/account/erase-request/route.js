@@ -1,10 +1,8 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { getCustomer } from "@/lib/session";
-import { json, bad, siteUrl, limited, sameOrigin } from "@/lib/api";
-import { getSettings } from "@/lib/settings";
+import { json, bad, limited, sameOrigin } from "@/lib/api";
 import { notifyCapability } from "@/lib/notify";
-import { sendEmail, wrap, button } from "@/lib/email";
-import { esc } from "@/lib/format";
+import { sendEmail, wrap } from "@/lib/email";
 
 // Customers ask for their data to be erased. A person reviews it (some records, like invoices, must be kept by law).
 export async function POST(req) {
@@ -19,21 +17,11 @@ export async function POST(req) {
   await db()
     .collection("privacyRequests")
     .add({ email, type: "erase", status: "open", createdAt: FieldValue.serverTimestamp(), createdMs: Date.now() });
-  const settings = await getSettings();
   await notifyCapability("customers:privacy", null, {
     title: "Data erasure request",
     body: email,
     href: "/admin/privacy",
     type: "approval",
-  });
-  await sendEmail({
-    to: settings.notifyEmails,
-    event: "privacy.request",
-    subject: "A customer asked for their data to be erased",
-    html: wrap(
-      "Data erasure request",
-      `<p>${esc(email)} asked for their personal data to be erased.</p>${button(`${siteUrl()}/admin/privacy`, "Review the request")}`
-    ),
   });
   await sendEmail({
     to: email,

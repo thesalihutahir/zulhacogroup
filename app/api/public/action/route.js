@@ -1,10 +1,8 @@
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { json, bad, readJson, limited, loadRequestByRef, siteUrl, sameOrigin, customerEmail, keyMatches, trackKeyFor } from "@/lib/api";
+import { json, bad, readJson, limited, loadRequestByRef, sameOrigin, customerEmail, keyMatches, trackKeyFor } from "@/lib/api";
 import { mayAct } from "@/lib/core/customer-access.js";
-import { getSettings } from "@/lib/settings";
-import { sendEmail, wrap, button } from "@/lib/email";
-import { esc, naira } from "@/lib/format";
+import { naira } from "@/lib/format";
 import { billAccepted, switchToFull } from "@/lib/orders";
 import { moveOrder, closeJob, balanceToPay } from "@/lib/jobs";
 import { sendChat } from "@/lib/chat";
@@ -20,9 +18,10 @@ export async function POST(req) {
   if (!allowed.ok) return bad(allowed.reason, allowed.needsLogin ? 401 : 403);
   const now = Date.now();
   const reqRef = db().collection("requests").doc(r.id);
-  const settings = await getSettings();
-  const inbox = [...new Set([settings.divisionEmails?.[r.division], r.assignedEmail, ...(settings.notifyEmails || [])].filter(Boolean))];
-  const ping = async (subject, text) => { if (r.assignedTo) await notifyUser(r.assignedTo, { title: subject, body: text, href: `/admin/jobs/${r.id}`, type: "request" }); else await notifyCapability("requests:edit", r.division, { title: subject, body: text, href: `/admin/jobs/${r.id}`, type: "request" }); return sendEmail({ to: inbox, event: "customer.action", subject, html: wrap(subject, `<p>${esc(text)}</p>${button(`${siteUrl()}/admin/jobs/${r.id}`, "Open in admin")}`) }); };
+  const ping = async (title, body) => {
+    const note = { title, body, href: `/admin/jobs/${r.id}`, type: "request" };
+    await (r.assignedTo ? notifyUser(r.assignedTo, note) : notifyCapability("requests:edit", r.division, note));
+  };
 
   if (b.action === "message") {
     try {

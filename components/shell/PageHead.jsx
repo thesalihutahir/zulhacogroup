@@ -10,7 +10,7 @@ const ROUND =
   "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-fg no-underline shadow-sm transition-transform duration-200 ease-out active:scale-90";
 const TOOLS = {
   scan: { icon: "qr", label: "Hand over a job", href: "/admin/scan" },
-  updates: { icon: "bell", label: "What happened", href: "/account/updates", always: true },
+  updates: { icon: "bell", label: "Notifications", href: "/account/updates", always: true },
 };
 
 /**

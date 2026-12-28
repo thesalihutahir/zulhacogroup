@@ -1,13 +1,22 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { post } from "@/lib/api-client";
-import { Button } from "@/components/ui/core";
+import AvatarPicker from "@/components/AvatarPicker";
+import { Facts } from "@/components/Facts";
+import { Avatar, Button } from "@/components/ui/core";
 import { Field, TextInput, Switch } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 
-export default function ProfileForm({ initial }) {
-  const toast = useToast();
-  const [p, setP] = useState({
+const CARD = "rounded-card bg-card p-[18px] shadow-sm";
+const H = ({ children }) => <h2 className="!text-[19px] !font-bold !tracking-[-0.025em]">{children}</h2>;
+
+/** A customer's own details, to read. "Edit my info" turns the photo, the details and the addresses into a form. The
+ *  two email choices are switches, saved as they are pressed. */
+export default function ProfileForm({ email, photo, uploaded, initial }) {
+  const toast = useToast(),
+    router = useRouter();
+  const [saved, setSaved] = useState({
     name: initial.name || "",
     phone: initial.phone || "",
     organisation: initial.organisation || "",
@@ -15,110 +24,150 @@ export default function ProfileForm({ initial }) {
     addresses: initial.addresses || [],
     prefs: { emailUpdates: initial.prefs?.emailUpdates !== false, marketing: initial.prefs?.marketing === true },
   });
-  const [busy, setBusy] = useState(false);
-  const set = (k, v) => setP((x) => ({ ...x, [k]: v }));
+  const [f, setF] = useState(null), // the form while editing, otherwise null
+    [busy, setBusy] = useState(false);
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const setAddr = (i, patch) =>
     set(
       "addresses",
-      p.addresses.map((a, n) => (n === i ? { ...a, ...patch } : a))
+      f.addresses.map((a, n) => (n === i ? { ...a, ...patch } : a))
     );
-  async function save() {
+  async function store(next, said) {
     setBusy(true);
     try {
-      await post("/api/account/profile", { ...p, addresses: p.addresses.filter((a) => a.address.trim()) });
-      toast.success("Profile saved.");
+      await post("/api/account/profile", next);
+      setSaved(next);
+      toast.success(said);
+      router.refresh();
+      return true;
     } catch (e) {
       toast.error(e.message);
+      return false;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
+  const save = async (e) => {
+    e.preventDefault();
+    const next = { ...f, prefs: saved.prefs, addresses: f.addresses.filter((a) => a.address.trim()) };
+    if (await store(next, "Profile saved.")) setF(null);
+  };
+  const pref = (k) => (v) => store({ ...saved, prefs: { ...saved.prefs, [k]: v } }, "Choice saved.");
+  const input = (k, label, props) => (
+    <Field label={label}>
+      {(x) => <TextInput {...x} {...props} value={f[k]} onChange={(e) => set(k, e.target.value)} />}
+    </Field>
+  );
   return (
-    <div className="space-y-4">
-      <div className="space-y-5 rounded-card bg-card p-[18px] shadow-sm">
-        <h2 className="!text-[19px] !font-bold !tracking-[-0.025em]">Your details</h2>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Full name">
-            {(x) => (
-              <TextInput {...x} value={p.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" />
-            )}
-          </Field>
-          <Field label="Phone / WhatsApp">
-            {(x) => (
+    <>
+      <section className={CARD}>
+        {f ? (
+          <AvatarPicker name={saved.name || email} src={photo} uploaded={uploaded} />
+        ) : (
+          <>
+            <div className="flex items-center gap-4">
+              <Avatar name={saved.name || email} src={photo} size={72} />
+              <div className="min-w-0">
+                <p className="text-xl font-semibold leading-tight tracking-[-0.02em]">
+                  {saved.name || "Add your name"}
+                </p>
+                <p className="mt-0.5 break-words text-sm text-muted">{email}</p>
+              </div>
+            </div>
+            <Button size="sm" variant="soft" icon="edit" className="mt-4" onClick={() => setF(saved)}>
+              Edit my info
+            </Button>
+          </>
+        )}
+      </section>
+      {f ? (
+        <form onSubmit={save} className={`space-y-5 ${CARD}`}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {input("name", "Full name", { autoComplete: "name" })}
+            {input("phone", "Phone / WhatsApp", { type: "tel", autoComplete: "tel" })}
+            {input("organisation", "Organisation")}
+            {input("city", "City")}
+          </div>
+          <H>Saved addresses</H>
+          {f.addresses.map((a, i) => (
+            <div key={i} className="grid gap-3 rounded-2xl bg-panel/50 p-3 sm:grid-cols-[140px_1fr_auto]">
               <TextInput
-                {...x}
-                type="tel"
-                value={p.phone}
-                onChange={(e) => set("phone", e.target.value)}
-                autoComplete="tel"
+                aria-label="Label"
+                placeholder="Label (e.g. Office)"
+                value={a.label}
+                onChange={(e) => setAddr(i, { label: e.target.value })}
               />
-            )}
-          </Field>
-          <Field label="Organisation">
-            {(x) => <TextInput {...x} value={p.organisation} onChange={(e) => set("organisation", e.target.value)} />}
-          </Field>
-          <Field label="City">
-            {(x) => <TextInput {...x} value={p.city} onChange={(e) => set("city", e.target.value)} />}
-          </Field>
-        </div>
-      </div>
-      <div className="space-y-4 rounded-card bg-card p-[18px] shadow-sm">
-        <h2 className="!text-[19px] !font-bold !tracking-[-0.025em]">Saved addresses</h2>
-        {p.addresses.map((a, i) => (
-          <div key={i} className="grid gap-3 rounded-2xl bg-panel/50 p-3 sm:grid-cols-[140px_1fr_auto]">
-            <TextInput
-              aria-label="Label"
-              placeholder="Label (e.g. Office)"
-              value={a.label}
-              onChange={(e) => setAddr(i, { label: e.target.value })}
-            />
-            <TextInput
-              aria-label="Address"
-              placeholder="Address"
-              value={a.address}
-              onChange={(e) => setAddr(i, { address: e.target.value })}
-            />
+              <TextInput
+                aria-label="Address"
+                placeholder="Address"
+                value={a.address}
+                onChange={(e) => setAddr(i, { address: e.target.value })}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  set(
+                    "addresses",
+                    f.addresses.filter((_, n) => n !== i)
+                  )
+                }
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+          {f.addresses.length < 5 && (
             <Button
-              variant="ghost"
+              variant="soft"
               size="sm"
-              onClick={() =>
-                set(
-                  "addresses",
-                  p.addresses.filter((_, n) => n !== i)
-                )
-              }
+              icon="plus"
+              onClick={() => set("addresses", [...f.addresses, { label: "", address: "" }])}
             >
-              Remove
+              Add an address
+            </Button>
+          )}
+          <div className="flex flex-wrap gap-2.5 border-t border-line pt-5">
+            <Button type="submit" loading={busy}>
+              Save
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setF(null)}>
+              Cancel
             </Button>
           </div>
-        ))}
-        {p.addresses.length < 5 && (
-          <Button
-            variant="soft"
-            size="sm"
-            icon="plus"
-            onClick={() => set("addresses", [...p.addresses, { label: "", address: "" }])}
-          >
-            Add an address
-          </Button>
-        )}
-      </div>
-      <div className="space-y-5 rounded-card bg-card p-[18px] shadow-sm">
-        <h2 className="!text-[19px] !font-bold !tracking-[-0.025em]">Notifications</h2>
+        </form>
+      ) : (
+        <section className={CARD}>
+          <Facts
+            rows={[
+              ["Phone / WhatsApp", saved.phone],
+              ["Organisation", saved.organisation],
+              ["City", saved.city],
+              ...(saved.addresses.length
+                ? saved.addresses.map((a) => [a.label || "Address", a.address])
+                : [["Address", ""]]),
+            ]}
+          />
+        </section>
+      )}
+      <section className={`space-y-5 ${CARD}`}>
+        <H>Emails</H>
         <Switch
-          checked={p.prefs.emailUpdates}
-          onChange={(v) => set("prefs", { ...p.prefs, emailUpdates: v })}
+          checked={saved.prefs.emailUpdates}
+          disabled={busy}
+          onChange={pref("emailUpdates")}
           label="Email me about progress on my requests"
         />
         <Switch
-          checked={p.prefs.marketing}
-          onChange={(v) => set("prefs", { ...p.prefs, marketing: v })}
+          checked={saved.prefs.marketing}
+          disabled={busy}
+          onChange={pref("marketing")}
           label="Send me news and offers from Zulhaco"
         />
-        <p className="text-sm text-muted">Quotes, security links and replies to your messages are always sent.</p>
-      </div>
-      <Button size="lg" loading={busy} onClick={save}>
-        Save changes
-      </Button>
-    </div>
+        <p className="text-sm text-muted">
+          Quotes, security links and replies to your messages are always sent. Reminders come as notifications instead.
+        </p>
+      </section>
+    </>
   );
 }

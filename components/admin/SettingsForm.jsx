@@ -144,24 +144,7 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
           })}
         </div>
       </Section>
-      <Section title="Notifications and response targets">
-        <Field label="Staff notification emails (one per line)">
-          {(p) => <Textarea {...p} rows={2} value={s.notifyT} onChange={(e) => set("notifyT", e.target.value)} />}
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {divisions.map((d) => (
-            <Field key={d.slug} label={`${d.name} inbox (optional)`}>
-              {(p) => (
-                <TextInput
-                  {...p}
-                  type="email"
-                  value={s.divisionEmails?.[d.slug] || ""}
-                  onChange={(e) => set("divisionEmails", { ...s.divisionEmails, [d.slug]: e.target.value })}
-                />
-              )}
-            </Field>
-          ))}
-        </div>
+      <Section title="Reply times">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Reminder after (working minutes)">
             {(p) => (

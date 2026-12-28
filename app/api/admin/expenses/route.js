@@ -1,15 +1,14 @@
 import { z } from "zod";
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
+import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { can, visibleDivisions } from "@/lib/rbac";
 import { DIVISION_CODES, EXPENSE_CATEGORIES, AID_FUNDS } from "@/lib/constants";
 import { getSettings } from "@/lib/settings";
-import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { addJournal, assertPeriodOpen } from "@/lib/ledger";
 import { expensePaid, toMinor } from "@/lib/core/ledger.js";
-import { esc, naira } from "@/lib/format";
+import { naira } from "@/lib/format";
 import { idempotent } from "@/lib/idempotency";
 import { evaluateSpend, withinOwnLimit } from "@/lib/core/approvals.js";
 import { spendDivision } from "@/lib/core/spend.js";
@@ -110,15 +109,6 @@ async function handlePOST(req) {
       return json({ ok: true, id: ref.id, paid: true, message: `${naira(e.amount)} recorded.` });
     }
     await ref.set(doc);
-    await sendEmail({
-      to: s.notifyEmails,
-      event: "expense.submitted",
-      subject: `Expense awaiting approval: ${naira(e.amount)}`,
-      html: wrap(
-        "An expense needs approval",
-        `<p>${esc(who)} ${e.paidFrom ? "paid" : "requested"} ${naira(e.amount)} for ${esc(e.description)}.</p>${button(`${siteUrl()}/admin/finance/expenses`, "Review expenses")}`
-      ),
-    });
     await notifyCapability(
       "finance:expenses_approve",
       null,

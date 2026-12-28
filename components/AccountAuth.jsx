@@ -519,36 +519,39 @@ export function SignOutEverywhere() {
 
 /** Sign-in method panel on the profile page: change password by email link, or note that Google handles it. */
 export function SignInMethod({ email, provider }) {
-  const toast = useToast(),
-    [busy, setBusy] = useState(false),
-    [sent, setSent] = useState(false);
   if (provider === "google.com")
     return (
       <p className="text-sm text-muted">
         You sign in with Google ({email}). Your password and security are managed in your Google account.
       </p>
     );
+  return <ChangePassword email={email} />;
+}
+
+/** Sends a link to set a new password. `staff`: for the admin sign-in instead of a customer's account. */
+export function ChangePassword({ email, staff = false }) {
+  const toast = useToast(),
+    [busy, setBusy] = useState(false),
+    [sent, setSent] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await sendPasswordResetEmail(fbAuth(staff ? "staff" : undefined), email, {
+        url: `${window.location.origin}${staff ? "/admin/login" : "/account/login"}`,
+      });
+      setSent(true);
+    } catch (e) {
+      toast.error(say(e));
+    }
+    setBusy(false);
+  };
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-muted">
         {sent ? `We sent a link to ${email} to set a new password.` : "You sign in with your email and password."}
       </p>
       {!sent && (
-        <Button
-          size="sm"
-          variant="outline"
-          loading={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await sendPasswordResetEmail(fbAuth(), email, { url: `${window.location.origin}/account/login` });
-              setSent(true);
-            } catch (e) {
-              toast.error(say(e));
-            }
-            setBusy(false);
-          }}
-        >
+        <Button size="sm" variant="soft" loading={busy} onClick={send}>
           Change password
         </Button>
       )}

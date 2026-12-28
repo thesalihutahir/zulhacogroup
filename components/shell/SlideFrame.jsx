@@ -23,15 +23,15 @@ function SideMenu({ sections, me, counts, current, onSignOut }) {
       <Link
         href={me.href}
         onClick={tap}
-        className="mb-8 flex items-center gap-3 pr-4 text-white no-underline"
-        aria-label={`${me.name}, my details`}
+        className="mb-8 flex items-center gap-3 pr-5 text-white no-underline"
+        aria-label={`${me.name}, my profile`}
       >
         <Avatar name={me.name} src={me.photo} size={44} className="!rounded-[14px]" />
         <span className="min-w-0">
           <span className="block truncate text-[18px] font-semibold leading-tight tracking-[-0.02em]">
             Hello, {me.name.split(/[\s@]/)[0]}
           </span>
-          <span className="mt-0.5 block truncate text-[13px] text-white/70">{me.sub}</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-white/70 [text-wrap:pretty]">{me.sub}</span>
         </span>
       </Link>
       <ul className="grid gap-0.5">
