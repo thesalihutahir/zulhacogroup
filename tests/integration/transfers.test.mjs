@@ -337,13 +337,13 @@ test("two sends at the same moment: one code sends once, and one payment is kept
   assert.deepEqual(same.map((r) => r.status).sort(), [400, "pending"].sort(), "the same code");
   assert.equal(pay.sent.length, count + 1);
 
-  const ask = { action: "prepare", ...details(930) };
+  const ask = { action: "prepare", ...details(935) };
   const both = await Promise.all([as("hauwa", ask), as("hauwa", ask)]);
   assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
   assert.equal(both.find((r) => r.status === 409).code, "repeat");
   // Refused or withdrawn: the same payment can be asked for again.
   await as("hauwa", { action: "decline", id: both.find((r) => r.status === 200).id });
-  await prepared(930);
+  await prepared(935);
 });
 
 test("their own waiting transfer needs the password too, not only the code", async () => {

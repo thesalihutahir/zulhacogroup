@@ -39,6 +39,7 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
     [sure, setSure] = useState(false),
     [likely, setLikely] = useState([]), // banks this number may belong to: { code, name, holder? }
     [proving, setProving] = useState(false),
+    [maybeSent, setMaybeSent] = useState(false), // no answer came back: a second try could pay twice
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const asked = useRef(""),
@@ -137,7 +138,9 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
       router.push(`/admin/money/transfer/${r.id}`);
     } catch (e) {
       play("error", { voice: "admin" });
-      throw e;
+      if (!e.noAnswer) throw e;
+      setMaybeSent(true);
+      setProving(false);
     }
   };
   const problem = error && (
@@ -183,8 +186,10 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
           />
           {review.left !== null && review.left < 0 && (
             <p className="mt-3 rounded-card bg-warning-bg p-4 text-warning-fg">
-              Paystack holds {naira(review.balance)} now. You can still ask, but it can only be sent when there is
-              enough.
+              Paystack holds {naira(review.balance)} now.{" "}
+              {review.alone
+                ? "It can only be sent when there is enough."
+                : "You can still ask, but it can only be sent when there is enough."}
             </p>
           )}
           {review.repeat ? (
@@ -222,6 +227,14 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
               You will confirm with your password and your authenticator code. The other director is told.
             </Hint>
           )}
+          {maybeSent && (
+            <p role="alert" className="mt-3 rounded-card bg-warning-bg p-4 text-warning-fg">
+              No answer came back, so the money may already be on its way. Do not send it again.{" "}
+              <a href="/admin/finance/payments" className="font-semibold underline">
+                See what happened
+              </a>
+            </p>
+          )}
           {problem}
           <StickyBar>
             <Button variant="outline" className="hidden flex-1 lg:inline-flex" onClick={change}>
@@ -232,6 +245,7 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
               loading={busy}
               disabled={
                 busy ||
+                maybeSent ||
                 (review.alone ? !review.ready || review.needsSecondStep : !review.approvers.length) ||
                 (!!review.repeat && !sure)
               }
