@@ -227,7 +227,7 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 Every paper a person can download, print or share is one PDF drawn on the server: `GET /api/papers/<kind>/<id>` (`lib/papers`). The website and the Android app both open that address, so the two are always the same file.
 
 - `pdf.js` writes the PDF, `layout.js` holds the approved design and the page breaks, `make.js` says what each paper shows, `load.js` finds the data and checks who may open it.
-- Sizes: A4 for documents, A4 on its side for lists, A5 for payslips (A4 when there are too many lines), and 80 mm roll paper for counter slips, payment slips and job labels.
+- Sizes: A4 for quotes, invoices, customer statements and financial statements; A4 on its side for books and lists; A5 for receipts, credit notes, delivery notes, payment slips and payslips (a payslip with too many lines moves to A4); 80 mm roll paper for counter slips and job labels.
 - Page breaks: a table's heading is repeated on each page, a row is never cut in half unless it is taller than a page, and the last rows always stay with the totals. `tests/papers.test.mjs` checks this for up to 90 rows.
 - No paper shows the directors' names (28 December 2026), except the company registers, which are lists of them.
 
