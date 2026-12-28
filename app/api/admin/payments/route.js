@@ -50,7 +50,7 @@ async function handlePOST(req) {
   }
   if (b.action === "resolve") {
     const a = await db().collection("paymentAttempts").doc(b.reference).get();
-    if (!a.exists || a.data().status !== "needs_review") return bad("Nothing to resolve.");
+    if (!a.exists || !["needs_review", "amount_mismatch"].includes(a.data().status)) return bad("Nothing to resolve.");
     if (!can(me, "payments:record", a.data().division === "group" ? null : a.data().division))
       return bad("You cannot resolve payments for this division.", 403);
     await a.ref.update({

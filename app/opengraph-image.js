@@ -27,7 +27,7 @@ export default async function OpenGraphImage() {
         color: "#FAFAFA",
       }}
     >
-      <img src={logoSrc} width={411} height={104} alt="" />
+      <img src={logoSrc} width={506} height={128} alt="" />
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 84, lineHeight: 1.04, letterSpacing: -2.5 }}>
           {lines.map((l) => (

@@ -3,7 +3,14 @@ const BOX = { horizontal: "0 0 1774.5 449", stacked: "0 0 1127 1053", symbol: "0
 
 /** The Zulhaco logo in the current palette, so it follows every division and dark mode. The lettering takes the text
  *  colour; the line and the division name take the palette's accent. Set the height with className.
- *  shape: "horizontal" (default), "stacked", or "symbol" (the zhc mark alone, for small spaces).
+ *  shape, by the space around it:
+ *    "stacked": centred, with room above and below (sign-in, error pages). At least 104px tall. It is balanced on its
+ *      centre line; the horizontal logo is not (its weight is on the left), so never centre that one.
+ *    "horizontal" (default): starting from the left edge of a bar or a document. At least 40px tall on screens, 56px
+ *      on printed pages, or the division's name can't be read.
+ *    "symbol": the zhc letters alone, where neither fits (the side rail, very narrow phones).
+ *  Show one logo per view: not beside a heading that already says the name, and not repeated in lists.
+ *  In bars, lift it about 3px: the tall h leaves the weight of the letters below the middle.
  *  onBand: the logo sits on the deep colour (footer, hero, nav bar). */
 export default function WorldLogo({
   world = "group",

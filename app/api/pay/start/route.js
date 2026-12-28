@@ -3,7 +3,7 @@ import { db } from "@/lib/firebase-admin";
 import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { resolvePayable } from "@/lib/payable";
-import { createAttempt, savedCards, settle } from "@/lib/payments";
+import { createAttempt, heldPayment, savedCards, settle } from "@/lib/payments";
 import {
   paystackOn,
   splitFor,
@@ -41,6 +41,12 @@ export async function POST(req) {
   const pay = await resolvePayable(req, b);
   if (pay.error) return bad(pay.error, pay.status);
   if (pay.recurring && b.method !== "card") return bad("Monthly giving is set up with a card.");
+
+  if (await heldPayment(pay.id))
+    return bad(
+      "We already received a payment for this and are checking it. Please do not pay again; we will confirm shortly.",
+      409
+    );
 
   const split = pay.kind === "invoice" ? splitFor(pay.division, settings) : splitFor("aid", settings);
   const metadata = {
@@ -81,8 +87,10 @@ export async function POST(req) {
       const card = (await savedCards(pay.signedInEmail)).find((c) => c.signature === b.card);
       if (!card) return bad("That card is no longer saved.", 404);
       const d = await chargeSavedCard({ ...base, authorizationCode: card.code });
-      if (d.status === "success") await settle(reference, d, "charge");
-      return json({ reference, method: "saved", status: d.status === "success" ? "success" : d.status || "pending" });
+      if (d.status !== "success") return json({ reference, method: "saved", status: d.status || "pending" });
+      // The card has been charged. If recording it stumbles, say "pending": the page keeps asking and finishes it.
+      const r = await settle(reference, d, "charge").catch(() => "pending");
+      return json({ reference, method: "saved", status: ["ok", "duplicate"].includes(r) ? "success" : "pending" });
     }
     // card: Paystack popup. Remember the customer's choice to save the card (signed-in customers only).
     if (b.saveCard && pay.signedInEmail)

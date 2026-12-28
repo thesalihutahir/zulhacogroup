@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/core";
-import WorldLogo from "@/components/shell/WorldLogo";
 
 /* Building blocks of the public website (approved 23 Dec 2026): open, full-width sections on the page colour, big
    bold headings, thin dividers instead of cards. The signed-in account and the admin keep the card-based app look. */
@@ -56,7 +55,10 @@ export function MoreLink({ href, children, className = "" }) {
   );
 }
 
-/** A division's mark: the zhc symbol on its deep colour, as a rounded square. */
+/** What each division does, as an icon. The logo is the same for all four, so it can't tell them apart in a list. */
+export const DIVISION_ICON = { prints: "printer", multimedia: "film", apparel: "shirt", aid: "handheart" };
+
+/** A division's mark in a list: its icon on its deep colour, as a rounded square. */
 export function DivisionMark({ world, size = 48 }) {
   return (
     <span
@@ -65,7 +67,7 @@ export function DivisionMark({ world, size = 48 }) {
       className="grid shrink-0 place-items-center bg-band text-on-band"
       aria-hidden="true"
     >
-      <WorldLogo shape="symbol" className="" label="" style={{ height: Math.round(size * 0.36) }} />
+      <Icon name={DIVISION_ICON[world]} size={Math.round(size * 0.5)} />
     </span>
   );
 }
