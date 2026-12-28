@@ -22,7 +22,7 @@ test("every settings page goes back to the list it is on", () => {
   assert.equal(parentOf("/admin/content/services"), "/admin/settings/website");
   assert.equal(parentOf("/admin/settings/divisions"), "/admin/settings/website");
   assert.equal(parentOf("/admin/activity"), "/admin/settings/records");
-  assert.equal(parentOf("/admin/people"), "/admin/users");
+  assert.equal(parentOf("/admin/people"), "/admin/settings"); // some people open it without the Staff page
   for (const p of ["company", "payments", "rules", "website", "records"])
     assert.equal(parentOf(`/admin/settings/${p}`), "/admin/settings");
   assert.equal(parentOf("/admin/settings"), null);
