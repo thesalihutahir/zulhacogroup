@@ -26,9 +26,16 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("refund.check"), id: z.string().max(80) }),
   z.object({ action: z.literal("issue.retry"), id: z.string().max(200) }),
   z.object({ action: z.literal("issue.close"), id: z.string().max(200), note: z.string().min(3).max(300) }),
-  z.object({ action: z.literal("settlements") }),
   z.object({ action: z.literal("confirmSettlement"), id: z.string().max(40) }),
 ]);
+
+const SAYS = {
+  success: "Paid, and it is in our books.",
+  failed: "Paystack says it failed. No money came in.",
+  abandoned: "The customer did not finish paying.",
+  mismatch: "The amount is different from what we asked for. Someone must look into it.",
+  review: "The money came in but could not be put on the job. Someone must look into it.",
+};
 
 /** Online payments desk: re-check a payment, resolve one that needs a person, refund, and reconcile Paystack settlements. */
 async function handlePOST(req) {
@@ -45,8 +52,8 @@ async function handlePOST(req) {
     const a = await db().collection("paymentAttempts").doc(b.reference).get();
     if (!a.exists || !can(me, "payments:view", a.data().division === "group" ? null : a.data().division))
       return bad("Not found", 404);
-    const r = await checkAttempt(b.reference);
-    return json({ ok: true, message: `Paystack says: ${r.status}.` });
+    const r = await checkAttempt(b.reference, { again: true });
+    return json({ ok: true, message: SAYS[r.status] || "Paystack is still waiting for this payment." });
   }
   if (b.action === "resolve") {
     const a = await db().collection("paymentAttempts").doc(b.reference).get();
@@ -60,7 +67,7 @@ async function handlePOST(req) {
       resolvedAt: FieldValue.serverTimestamp(),
     });
     await audit(me, "payment.resolve", { id: b.reference }, { note: b.note });
-    return json({ ok: true, message: "Marked as resolved." });
+    return json({ ok: true, message: "Marked as sorted." });
   }
   if (b.action === "refund") {
     let r;
@@ -82,7 +89,7 @@ async function handlePOST(req) {
       { id: b.paymentId, ref: r.ref },
       { amount: r.amountKobo / 100, reason: b.reason }
     );
-    return json({ ok: true, message: "Refund asked for. It is sent once another director approves it." });
+    return json({ ok: true, message: "Asked for approval. No money moves before that." });
   }
   if (b.action === "refund.approve") {
     let r;
@@ -154,34 +161,28 @@ async function handlePOST(req) {
   // Settlements: Paystack pays its balance into the bank. Each one is confirmed by a person before it reaches the ledger.
   if (!can(me, "finance:journals_post"))
     return bad("Only finance staff who post journals can reconcile settlements.", 403);
-  if (b.action === "settlements") {
-    const j = await ps("/settlement?perPage=50");
-    let n = 0;
-    for (const s of j.data || []) {
-      const ref = db().collection("paystackSettlements").doc(String(s.id)),
-        ex = await ref.get();
-      const row = {
-        id: String(s.id),
-        status: s.status,
-        amountKobo: Number(s.effective_amount ?? s.total_amount) || 0,
-        feesKobo: Number(s.total_fees) || 0,
-        processedKobo: Number(s.total_processed) || 0,
-        date: s.settlement_date || s.createdAt || null,
-      };
-      if (!ex.exists) {
-        await ref.set({ ...row, confirmed: false, fetchedAt: FieldValue.serverTimestamp() });
-        n++;
-      } else if (!ex.data().confirmed) await ref.set(row, { merge: true });
-    }
-    return json({ ok: true, message: n ? `${n} new settlement${n > 1 ? "s" : ""} found.` : "No new settlements." });
-  }
   if (b.action === "confirmSettlement") {
     const ref = db().collection("paystackSettlements").doc(b.id),
       d = await ref.get();
-    if (!d.exists) return bad("Not found", 404);
-    const s = d.data();
-    if (s.confirmed) return bad("Already confirmed.");
-    if (s.status !== "success") return bad("Only completed settlements can be confirmed.");
+    if (d.exists && d.data().confirmed) return bad("Already confirmed.");
+    // The amount and the status come from Paystack at this moment, never from the page.
+    let row;
+    try {
+      row = ((await ps("/settlement?perPage=100")).data || []).find((s) => String(s.id) === b.id);
+    } catch (e) {
+      return bad(`Paystack did not answer: ${e.message}`, 502);
+    }
+    if (!row) return bad("Paystack has no payout with this number.", 404);
+    if (row.status !== "success") return bad("Paystack has not finished this payout yet.");
+    const s = {
+      id: b.id,
+      status: row.status,
+      amountKobo: Number(row.effective_amount ?? row.total_amount) || 0,
+      feesKobo: Number(row.total_fees) || 0,
+      processedKobo: Number(row.total_processed) || 0,
+      date: row.settlement_date || row.createdAt || null,
+    };
+    if (!(s.amountKobo > 0)) return bad("This payout has no amount.");
     await postJournal({
       id: `settlement-${b.id}`,
       date: s.date ? Date.parse(s.date) : Date.now(),
@@ -190,9 +191,9 @@ async function handlePOST(req) {
       lines: L.settlementReceived({ amount: s.amountKobo }),
       by: who,
     });
-    await ref.update({ confirmed: true, confirmedBy: who, confirmedAt: FieldValue.serverTimestamp() });
+    await ref.set({ ...s, confirmed: true, confirmedBy: who, confirmedAt: FieldValue.serverTimestamp() });
     await audit(me, "settlement.confirm", { id: b.id }, { amount: s.amountKobo / 100 });
-    return json({ ok: true, message: "Settlement recorded: Paystack clearing moved to bank." });
+    return json({ ok: true, message: "Our books now show this money in the bank." });
   }
   return bad("Unknown action");
 }

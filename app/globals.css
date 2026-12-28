@@ -598,9 +598,9 @@
   border-top: 0;
 }
 
-/* Sticky main action sits just above the bottom tab bar (each shell sets --tabbar to its bar height). */
+/* Sticky main action at the bottom of a phone screen. */
 .sticky-bar {
-  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom));
+  bottom: env(safe-area-inset-bottom);
 }
 /* On the public website the page colour, not the app canvas, sits behind the bar. */
 .site-web .sticky-bar {

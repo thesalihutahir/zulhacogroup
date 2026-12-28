@@ -1,5 +1,6 @@
 import { json, bad, staffGuard } from "@/lib/api";
-import { loadPaymentsDesk, loadLedger, loadExpenses, loadBudgets } from "@/lib/finance-desks";
+import { loadPaystack } from "@/lib/paystack-page";
+import { loadLedger, loadExpenses, loadBudgets } from "@/lib/finance-desks";
 import { ACCOUNTS } from "@/lib/core/ledger.js";
 import { EXPENSE_CATEGORIES, EXPENSE_STATUS, AID_FUNDS } from "@/lib/constants";
 
@@ -15,7 +16,7 @@ const EXTRA = {
 export const dynamic = "force-dynamic";
 
 const SECTIONS = {
-  payments: ["payments:view", (s) => loadPaymentsDesk(s)],
+  payments: ["payments:view", (s) => loadPaystack(s)],
   ledger: ["finance:ledger_view", (s) => loadLedger(s)],
   expenses: ["finance:expenses_submit", (s) => loadExpenses(s)],
   budgets: ["finance:budgets_manage", (s, q) => loadBudgets(s, q.get("month"))],

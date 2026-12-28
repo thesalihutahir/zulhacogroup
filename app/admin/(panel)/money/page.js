@@ -7,6 +7,7 @@ import { Badge, Button, Icon } from "@/components/ui/core";
 import { Item, Items } from "@/components/ui/rows";
 import CountMoney from "@/components/ui/CountMoney";
 import { redirect } from "next/navigation";
+import Refresh from "@/components/admin/money/Refresh";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Money" };
@@ -29,11 +30,14 @@ export default async function MoneyPage() {
       <PageHead
         title="Money"
         action={
-          spend && (
-            <Button href="/admin/finance/expenses?new=1" icon="receipt" size="sm">
-              Add expense
-            </Button>
-          )
+          <>
+            <Refresh />
+            {spend && (
+              <Button href="/admin/finance/expenses?new=1" icon="plus" size="sm">
+                Add expense
+              </Button>
+            )}
+          </>
         }
       />
       {!totals ? (

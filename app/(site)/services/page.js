@@ -1,3 +1,5 @@
+import { getSettings } from "@/lib/settings";
+import { requestLink } from "@/lib/core/quote-divisions.js";
 import site from "@/lib/site.json";
 import WorldImage from "@/components/ui/WorldImage";
 import { Button, Icon } from "@/components/ui/core";
@@ -10,16 +12,10 @@ export const metadata = {
   description: "Zulhaco Prints, Multimedia, Apparel and Aid: choose the division that fits what you need.",
 };
 
-const ACTION = {
-  prints: ["Request a print quote", "/request-quote?division=prints"],
-  multimedia: ["Request a quote", "/request-quote?division=multimedia"],
-  apparel: ["Request a quote", "/request-quote?division=apparel"],
-  aid: ["Support our work", "/donate"],
-};
-
 /** "Explore our services" (approved 23 Dec 2026): every division in its own section and colours, so a visitor goes
  *  straight to the right one. /divisions opens this page. */
-export default function Services() {
+export default async function Services() {
+  const settings = await getSettings();
   return (
     <>
       <Band className="!pb-8 !pt-10 sm:!pb-10 sm:!pt-14">
@@ -42,7 +38,7 @@ export default function Services() {
       </Band>
 
       {site.divisions.map((d, i) => {
-        const [label, href] = ACTION[d.slug];
+        const ask = d.slug === "aid" ? { label: "Support our work", href: "/donate" } : requestLink(settings, d.slug);
         return (
           <section key={d.slug} id={d.slug} data-world={d.slug} className="scroll-mt-20 bg-page">
             <div
@@ -64,7 +60,7 @@ export default function Services() {
                   ))}
                 </ul>
                 <div className="mt-7 flex flex-wrap gap-3">
-                  <Button href={href}>{label}</Button>
+                  <Button href={ask.href}>{ask.label}</Button>
                   <Button href={`/divisions/${d.slug}`} variant="outline">
                     Visit {DIVISION_SHORT[d.slug]}
                     <Icon name="right" size={16} />

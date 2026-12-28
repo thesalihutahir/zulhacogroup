@@ -23,6 +23,11 @@ export async function resolve(spec, ctx, next) {
       url: "data:text/javascript,export class NextResponse { static json(d, i) { return new Response(JSON.stringify(d), { status: (i && i.status) || 200, headers: { 'content-type': 'application/json' } }); } } export const after = (f) => f();",
       shortCircuit: true,
     };
+  if (spec === "next/cache")
+    return {
+      url: "data:text/javascript,export const revalidatePath = () => {}; export const revalidateTag = () => {}; export const unstable_cache = (f) => f;",
+      shortCircuit: true,
+    };
   if (spec === "next/navigation")
     return {
       url: "data:text/javascript,export const redirect = (u) => { throw new Error('REDIRECT:' + u); }; export const notFound = () => { throw new Error('NOTFOUND'); };",

@@ -9,8 +9,8 @@ export default function DataRights() {
     toast = useToast(),
     [busy, setBusy] = useState(false);
   return (
-    <div className="space-y-4 rounded-card bg-card p-5 shadow-sm sm:p-6">
-      <h2 className="!text-xl">Your data</h2>
+    <div className="space-y-4 rounded-card bg-card p-[18px] shadow-sm">
+      <h2 className="!text-[19px] !font-bold !tracking-[-0.025em]">Your data</h2>
       <p className="text-muted">
         You can download everything we hold about you, or ask us to erase it. Invoices must be kept for accounting and
         legal reasons.

@@ -5,8 +5,8 @@ import { Icon } from "@/components/ui/core";
 export function Lines({ rows, className = "" }) {
   return (
     <dl className={`divide-y divide-line ${className}`}>
-      {rows.map(([k, v, strong]) => (
-        <div key={k} className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
+      {rows.map(([k, v, strong], i) => (
+        <div key={typeof k === "string" ? k : i} className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
           <dt className="text-muted">{k}</dt>
           <dd className={`text-right tabular-nums ${strong ? "text-xl font-bold tracking-[-0.02em]" : "font-medium"}`}>
             {v}
