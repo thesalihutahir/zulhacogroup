@@ -6,10 +6,14 @@ import { installFakeGoogle } from "./fake-firestore.mjs";
 
 installFakeGoogle();
 process.env.PAYSTACK_SECRET_KEY = "sk_live_payments";
+process.env.CLEAR_SETTLE_MS = "0";
 process.env.PAYSTACK_TRANSFER_KEY = "rk_live_sending";
 const { db } = await import("../../lib/firebase-admin.js");
 const { postJournal, loadBalances } = await import("../../lib/ledger.js");
 const { preview, clearAll } = await import("../../lib/testdata.js");
+const { clearingNow } = await import("../../lib/clearing.js");
+const { createAttempt, settle } = await import("../../lib/payments.js");
+const { realMoney } = await import("../../lib/real-money.js");
 const L = await import("../../lib/core/ledger.js");
 
 const google = globalThis.fetch;
@@ -106,6 +110,27 @@ test("a live account number on record stops a clear made with test keys", async 
   await assert.rejects(clearAll({ by: "x" }), /live Paystack key back/);
   process.env.PAYSTACK_SECRET_KEY = "sk_live_payments";
   process.env.PAYSTACK_TRANSFER_KEY = "rk_live_sending";
+});
+
+test("no money moves while records are cleared, and a payment under way stops the clear", async () => {
+  await set("system", "testdata", { clearingUntil: Date.now() + 60000 });
+  await assert.rejects(
+    createAttempt({ kind: "invoice", targetId: "i1", amountKobo: 100, email: "a@x.com" }),
+    /cleared/
+  );
+  await assert.rejects(settle("R1", { status: "success" }), /cleared/);
+  await assert.rejects(clearAll({ by: "x" }), /already being cleared/);
+  await set("system", "testdata", { clearingUntil: 0 });
+  await set("paymentAttempts", "NOW", { status: "pending", createdMs: Date.now() });
+  await assert.rejects(clearAll({ by: "x" }), /last hour/);
+  assert.equal(await clearingNow(), false, "a refused clear opens the site again");
+  await set("paymentAttempts", "NOW", { status: "pending", createdMs: Date.now() - 7200000 });
+});
+
+test("the sending key alone also shows what is real", async () => {
+  delete process.env.PAYSTACK_SECRET_KEY;
+  assert.ok((await realMoney()).keep("transfers", "zgt-real"));
+  process.env.PAYSTACK_SECRET_KEY = "sk_live_payments";
 });
 
 test("real money stays with its job, customer and books; the rest goes", async () => {
