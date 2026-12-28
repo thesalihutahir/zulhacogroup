@@ -5,6 +5,8 @@ import { useRouter } from "@/lib/navigation";
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "firebase/auth";
 import { fbAuth } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
+import { emailLink } from "@/lib/email-link";
+import { mainUrl } from "@/lib/core/division-address.js";
 import { Button } from "@/components/ui/core";
 import { Field, TextInput, PasswordInput } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
@@ -35,8 +37,14 @@ export default function AdminLogin() {
   async function reset() {
     if (!s.email) return toast.info("Enter your email first.");
     try {
-      await sendPasswordResetEmail(fbAuth("staff"), s.email);
-    } catch {}
+      await emailLink("reset", { email: s.email, staff: true }, () =>
+        sendPasswordResetEmail(fbAuth("staff"), s.email, {
+          url: new URL(mainUrl("/admin/login"), window.location.origin).href, // the main address, which Firebase knows
+        })
+      );
+    } catch (e) {
+      if (e.status === 429) return toast.error(e.message);
+    }
     toast.success("If that account exists, a reset email was sent.");
   }
   return (

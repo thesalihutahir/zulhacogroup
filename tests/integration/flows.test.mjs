@@ -486,6 +486,13 @@ test("new online payments: settle exactly once, fee booked, mismatch held, donat
   });
   assert.equal(await Pay.settle(dref, { status: "success", amount: 250000, channel: "ussd", fees: 0 }), "ok");
   assert.equal(snap(await db().collection("donations").doc("DON-1").get()).status, "success");
+  // Paystack may tell us twice; the donor is thanked once
+  await Pay.settle(dref, { status: "success", amount: 250000, channel: "ussd", fees: 0 });
+  const thanks = await db().collection("notifications").where("event", "==", "donation.thanks").get();
+  assert.deepEqual(
+    thanks.docs.map((d) => d.data().to),
+    [["d@x.com"]]
+  );
   // refund completes: revenue and cash reversed, credit note numbered
   const pay = (await db().collection("payments").where("reference", "==", ref).get()).docs[0];
   await db().collection("refunds").doc("rf1").set({

@@ -4,8 +4,8 @@ import { json, bad, siteUrl } from "@/lib/api";
 import { adminUrl } from "@/lib/core/division-address.js";
 import { notifyCapability, staffWith } from "@/lib/notify";
 import { getSettings } from "@/lib/settings";
-import { sendEmail, wrap, button } from "@/lib/email";
-import { esc } from "@/lib/format";
+import { sendLetter } from "@/lib/email";
+import { companyDeadlines } from "@/lib/core/email-letters.js";
 import { daysUntil, dueStep, FILING_STEPS, DOC_STEPS } from "@/lib/core/reminders.js";
 import { todayISO } from "@/lib/core/metrics.js";
 import { remindCustomers } from "@/lib/customer-notices";
@@ -51,18 +51,14 @@ export async function GET(req) {
   }
   if (legal.length) {
     const [people, s] = await Promise.all([staffWith("governance:filings").catch(() => []), getSettings()]);
-    await sendEmail({
+    await sendLetter({
       to: [
         ...new Set(
           [...people.map((p) => p.email), ...(s.notifyEmails || [])].filter(Boolean).map((e) => e.toLowerCase())
         ),
       ],
       event: "company.deadlines",
-      subject: legal.length === 1 ? `${legal[0][0]}: ${legal[0][1]}` : `${legal.length} company deadlines need you`,
-      html: wrap(
-        "Company deadlines",
-        `<ul>${legal.map(([t, l]) => `<li><strong>${esc(t)}</strong>: ${esc(l)}</li>`).join("")}</ul>${button(new URL(adminUrl("/admin/governance"), siteUrl()).href, "Open company papers")}`
-      ),
+      ...companyDeadlines({ list: legal, href: new URL(adminUrl("/admin/governance"), siteUrl()).href }),
     });
   }
   const customers = await remindCustomers(now).catch((e) => {

@@ -2,7 +2,8 @@ import { db, FieldValue } from "@/lib/firebase-admin";
 import { getCustomer } from "@/lib/session";
 import { json, bad, limited, sameOrigin } from "@/lib/api";
 import { notifyCapability } from "@/lib/notify";
-import { sendEmail, wrap } from "@/lib/email";
+import { sendLetter } from "@/lib/email";
+import { erasureReceived } from "@/lib/core/email-letters.js";
 
 // Customers ask for their data to be erased. A person reviews it (some records, like invoices, must be kept by law).
 export async function POST(req) {
@@ -23,14 +24,6 @@ export async function POST(req) {
     href: "/admin/privacy",
     type: "approval",
   });
-  await sendEmail({
-    to: email,
-    event: "privacy.ack",
-    subject: "We received your request",
-    html: wrap(
-      "Request received",
-      "<p>We have received your request to erase your personal data. We will confirm once it is done. Some records, such as invoices, must be kept for accounting and legal reasons.</p>"
-    ),
-  });
+  await sendLetter({ to: email, event: "privacy.ack", ...erasureReceived({}) });
   return json({ ok: true, message: "Request sent. We will confirm by email." });
 }
