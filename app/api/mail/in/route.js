@@ -1,0 +1,15 @@
+import { cronAuthorized } from "@/lib/cron";
+import { bad, json } from "@/lib/api";
+import { receiveMail } from "@/lib/mail";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/** An email that arrived at one of our addresses, as it was sent. Only our own Worker may call this (live/mail.js). */
+export async function POST(req) {
+  if (!cronAuthorized(req)) return bad("Unauthorized", 401);
+  const r = await receiveMail(req.headers.get("x-mail-box"), await req.arrayBuffer(), {
+    cut: req.headers.get("x-mail-cut") === "1",
+  });
+  return json({ ok: true, ...r });
+}

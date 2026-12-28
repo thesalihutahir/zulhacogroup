@@ -8,8 +8,24 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // Regular jobs, in UTC (Lagos is one hour ahead). What each time runs is in live/jobs.js.
   "triggers": { "crons": ["*/5 * * * *", "0 6 * * *", "15 22 * * *"] },
-  // Emails to customers and staff (lib/email.js), sent from the company's own address.
-  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@zulhacogroup.com"] }],
+  // Emails to customers and staff (lib/email.js) and the admin's Email page (lib/mail.js), from the company's own
+  // addresses (lib/core/mailboxes.js; a test keeps the two lists the same).
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": [
+        "info@zulhacogroup.com",
+        "contact@zulhacogroup.com",
+        "accounts@zulhacogroup.com",
+        "prints@zulhacogroup.com",
+        "multimedia@zulhacogroup.com",
+        "apparel@zulhacogroup.com",
+        "aid@zulhacogroup.com",
+        "thesalihutahir@zulhacogroup.com",
+        "aikhaleel@zulhacogroup.com"
+      ]
+    }
+  ],
   "observability": { "enabled": true },
   // Live rooms: one small object per audience, holding open connections only (live/room.js).
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveRoom" }] },
