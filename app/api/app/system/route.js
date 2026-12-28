@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const g = await staffGuard("system:view");
   if (g.error) return g.error;
-  const v = await loadSystem(g.staff);
+  const v = await loadSystem(g.staff, { count: true });
   if (v.denied) return bad("You do not have permission for this action", 403);
   const b = homeBlocks("system", v.data, DIV);
   const td = v.tdStatus || {};

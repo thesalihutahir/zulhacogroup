@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Badge, Icon } from "@/components/ui/core";
 import { TextInput } from "@/components/ui/forms";
 import { post } from "@/lib/api-client";
@@ -8,10 +8,25 @@ import { useAct } from "./useAct";
 const DIVS = { "*": "All", prints: "Prints", multimedia: "Multimedia", apparel: "Apparel", aid: "Aid" };
 
 /** Super Admin only: add test logins and fake records, clear them, and the one-way go-live clear-out. */
-export default function TestDataPanel({ status = {}, preview = {} }) {
+export default function TestDataPanel({ status = {} }) {
   const { busy, run } = useAct();
   const [confirm, setConfirm] = useState("");
   const [mode, setMode] = useState(null); // "clear" | "golive"
+  // Counting takes a few seconds, so the page opens first. Counted again after records are added or cleared.
+  const [preview, setPreview] = useState(null);
+  useEffect(() => {
+    if (status.locked) return;
+    let here = true;
+    setPreview(null);
+    fetch("/api/admin/testdata", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((r) => r.preview || Promise.reject())
+      .catch(() => ({ blocked: "The records could not be counted, so nothing can be cleared. Open this page again." }))
+      .then((p) => here && setPreview(p));
+    return () => {
+      here = false;
+    };
+  }, [status.locked, status.seededAt, status.clearedAt]);
   const logins = status.logins || [];
 
   if (status.locked)
@@ -80,12 +95,16 @@ export default function TestDataPanel({ status = {}, preview = {} }) {
       <div className="mt-6 border-t border-line pt-5">
         <h3 className="!text-base !font-semibold">Clear</h3>
         <p className="mt-1 text-sm text-muted">
-          Now: {preview.records || 0} records and {preview.accounts || 0} sign-in accounts would go (every client and
-          every test login). Your account, other staff you added yourself, settings, roles and website content stay.
-          {preview.real > 0 &&
+          {!preview
+            ? "Counting the records that would go… "
+            : preview.blocked
+              ? ""
+              : `Now: ${preview.records || 0} records and ${preview.accounts || 0} sign-in accounts would go (every client and every test login). `}
+          Your account, other staff you added yourself, settings, roles and website content stay.
+          {preview?.real > 0 &&
             ` ${preview.real} records of real payments and transfers stay too, with their customers and the whole job each belongs to.`}
         </p>
-        {preview.blocked && (
+        {preview?.blocked && (
           <p className="mt-2 rounded-row bg-warning-bg p-3 text-sm text-warning-fg">{preview.blocked}</p>
         )}
         {!mode ? (
@@ -94,11 +113,16 @@ export default function TestDataPanel({ status = {}, preview = {} }) {
               variant="outline"
               icon="refresh"
               onClick={() => setMode("clear")}
-              disabled={busy || !!preview.blocked}
+              disabled={busy || !preview || !!preview.blocked}
             >
               Clear test data
             </Button>
-            <Button variant="danger" icon="flag" onClick={() => setMode("golive")} disabled={busy || !!preview.blocked}>
+            <Button
+              variant="danger"
+              icon="flag"
+              onClick={() => setMode("golive")}
+              disabled={busy || !preview || !!preview.blocked}
+            >
               Clear and go live
             </Button>
           </div>
