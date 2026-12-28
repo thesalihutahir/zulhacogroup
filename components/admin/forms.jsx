@@ -609,7 +609,7 @@ export function OrderActions({ order }) {
         <Field label="Note shown to the customer">
           {(x) => <TextInput {...x} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
-        <Switch checked={notify} onChange={setNotify} label="Email the customer about this change" />
+        <Switch checked={notify} onChange={setNotify} label="Tell the customer about this change" />
         <Button
           size="sm"
           disabled={busy}

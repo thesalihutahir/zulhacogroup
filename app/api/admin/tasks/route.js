@@ -1,14 +1,12 @@
 import { z } from "zod";
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
+import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
 import { can as coreCan, normalizeStaff } from "@/lib/core/roles.js";
 import { protectedUid } from "@/lib/roles-store";
 import { DIVISION_CODES } from "@/lib/constants";
-import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
-import { esc } from "@/lib/format";
 import { idempotent } from "@/lib/idempotency";
 
 const item = z.object({ id: z.string().max(40), text: z.string().min(1).max(200), done: z.boolean() });
@@ -79,16 +77,6 @@ async function handlePOST(req) {
         body: t.dueDate ? `Due ${t.dueDate}` : "",
         href: "/admin/tasks",
         type: "task",
-      });
-    if (a.email && a.uid !== me.uid && (b.action === "create" || b.prevAssignee !== a.uid))
-      await sendEmail({
-        to: a.email,
-        event: "task.assigned",
-        subject: `New task: ${t.title}`,
-        html: wrap(
-          "A task was assigned to you",
-          `<p>${esc(t.title)}</p>${t.dueDate ? `<p>Due ${esc(t.dueDate)}</p>` : ""}${button(`${siteUrl()}/admin/tasks`, "Open my tasks")}`
-        ),
       });
     await audit(
       me,

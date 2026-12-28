@@ -1,14 +1,11 @@
 import { z } from "zod";
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
+import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
 import { divisionMonthStats } from "@/lib/dash";
-import { getSettings } from "@/lib/settings";
-import { sendEmail, wrap, button } from "@/lib/email";
 import { DIVISION_CODES } from "@/lib/constants";
 import { audit } from "@/lib/audit";
-import { esc } from "@/lib/format";
 
 const schema = z.object({
   division: z.string().refine((d) => d in DIVISION_CODES && d !== "group"),
@@ -38,16 +35,6 @@ export async function POST(req) {
     if (action === "submit") {
       const stats = await divisionMonthStats(division, month);
       Object.assign(patch, { status: "submitted", stats, submittedBy: who, submittedAt: FieldValue.serverTimestamp() });
-      const s = await getSettings();
-      await sendEmail({
-        to: s.notifyEmails,
-        event: "report.submitted",
-        subject: `Division report submitted: ${division} ${month}`,
-        html: wrap(
-          "A division report is ready for review",
-          `<p>${esc(who)} submitted the ${esc(division)} report for ${esc(month)}.</p>${button(`${siteUrl()}/admin/reports/${division}/${month}`, "Review the report")}`
-        ),
-      });
     } else patch.status = status || "draft";
     await ref.set(patch, { merge: true });
     if (action === "submit")

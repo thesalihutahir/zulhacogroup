@@ -1,13 +1,11 @@
 import { z } from "zod";
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad, readJson, staffGuard, siteUrl } from "@/lib/api";
+import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { can, visibleDivisions } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 import { leaveDays, overlaps } from "@/lib/core/leave.js";
-import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
-import { esc } from "@/lib/format";
 
 const request = z.object({
   type: z.string().min(1).max(30),
@@ -55,15 +53,6 @@ export async function POST(req) {
         createdMs: Date.now(),
         createdAt: FieldValue.serverTimestamp(),
       });
-    await sendEmail({
-      to: settings.notifyEmails,
-      event: "leave.requested",
-      subject: `Leave request: ${who}`,
-      html: wrap(
-        "A leave request needs a decision",
-        `<p>${esc(who)} requested ${days} working day(s) of ${esc(t.label)} (${esc(p.data.start)} to ${esc(p.data.end)}).</p>${button(`${siteUrl()}/admin/leave`, "Review leave requests")}`
-      ),
-    });
     await notifyCapability(
       "hr:leave_approve",
       divisionsOf(me)[0] || null,
@@ -107,17 +96,6 @@ export async function POST(req) {
       decidedAt: FieldValue.serverTimestamp(),
       decisionNote: String(b.note || "").slice(0, 300),
     });
-    const u = await db().collection("staff").doc(l.uid).get();
-    if (u.exists && u.data().email)
-      await sendEmail({
-        to: u.data().email,
-        event: "leave.decided",
-        subject: `Your leave request was ${to}`,
-        html: wrap(
-          `Leave ${to}`,
-          `<p>${esc(l.typeLabel)}: ${esc(l.start)} to ${esc(l.end)} (${l.days} working days).</p>${b.note ? `<p>${esc(b.note)}</p>` : ""}${button(`${siteUrl()}/admin/leave`, "Open leave")}`
-        ),
-      });
     await notifyUser(l.uid, {
       title: `Your leave was ${to}`,
       body: `${l.typeLabel}: ${l.start} to ${l.end}`,

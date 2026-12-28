@@ -22,7 +22,7 @@ export default function ProfileForm({ email, photo, uploaded, initial }) {
     organisation: initial.organisation || "",
     city: initial.city || "",
     addresses: initial.addresses || [],
-    prefs: { emailUpdates: initial.prefs?.emailUpdates !== false, marketing: initial.prefs?.marketing === true },
+    prefs: { marketing: initial.prefs?.marketing === true },
   });
   const [f, setF] = useState(null), // the form while editing, otherwise null
     [busy, setBusy] = useState(false);
@@ -153,19 +153,13 @@ export default function ProfileForm({ email, photo, uploaded, initial }) {
       <section className={`space-y-5 ${CARD}`}>
         <H>Emails</H>
         <Switch
-          checked={saved.prefs.emailUpdates}
-          disabled={busy}
-          onChange={pref("emailUpdates")}
-          label="Email me about progress on my requests"
-        />
-        <Switch
           checked={saved.prefs.marketing}
           disabled={busy}
           onChange={pref("marketing")}
           label="Send me news and offers from Zulhaco"
         />
         <p className="text-sm text-muted">
-          Quotes, security links and replies to your messages are always sent. Reminders come as notifications instead.
+          Your price, invoice and collection notice are always emailed. Everything else shows under Notifications.
         </p>
       </section>
     </>
