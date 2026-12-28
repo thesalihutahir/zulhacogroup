@@ -5,6 +5,7 @@ import { useRouter } from "@/lib/navigation";
 import { Avatar, EmptyState, Icon } from "@/components/ui/core";
 import { SearchInput } from "@/components/ui/forms";
 import { Tabs } from "@/components/ui/nav";
+import ConnectOwn from "./ConnectOwn";
 
 const EMPTY = {
   inbox: ["No email waiting", "New email shows here as it arrives."],
@@ -14,7 +15,7 @@ const EMPTY = {
 };
 
 /** Conversations of one or all of the person's addresses, newest first. */
-export default function MailList({ box, boxes, view, views, unread, items }) {
+export default function MailList({ box, boxes, view, views, unread, items, claims, noOwn }) {
   const router = useRouter(),
     [q, setQ] = useState("");
   const go = (b, v) => {
@@ -33,6 +34,12 @@ export default function MailList({ box, boxes, view, views, unread, items }) {
     );
   return (
     <div className="space-y-3.5">
+      <ConnectOwn claims={claims} />
+      {noOwn && (
+        <p className="px-1 text-sm text-muted">
+          You have no address of your own yet. The CEO can add one on your page under Settings, Staff.
+        </p>
+      )}
       {boxes.length > 1 && (
         <Tabs
           tabs={[

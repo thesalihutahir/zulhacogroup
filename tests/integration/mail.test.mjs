@@ -14,10 +14,15 @@ process.env.MAIL_FORWARD = JSON.stringify({
 });
 process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "b";
 // Private storage, in memory.
-const store = new Map(),
+const letters = [],
+  store = new Map(),
   google = globalThis.fetch;
 globalThis.fetch = async (url, opts = {}) => {
   url = String(url);
+  if (url === "https://api.resend.com/emails") {
+    letters.push(JSON.parse(opts.body));
+    return new Response("{}");
+  }
   if (!url.startsWith("https://storage.googleapis.com/")) return google(url, opts);
   const u = new URL(url);
   if (u.searchParams.get("uploadType") === "resumable")
@@ -48,6 +53,8 @@ const { signSession } = await import("../../lib/jwt.js");
 const { takeMail, WHOLE } = await import("../../live/mail.js");
 const incoming = await import("../../app/api/mail/in/route.js");
 const act = await import("../../app/api/admin/mail/route.js");
+const picture = await import("../../app/api/app/mail/picture/route.js");
+const inbox = await import("../../app/api/admin/inbox/route.js");
 const upload = await import("../../app/api/admin/mail/upload/route.js");
 const file = await import("../../app/api/admin/mail/file/route.js");
 const list = await import("../../app/api/app/mail/route.js");
@@ -299,7 +306,14 @@ test("attachments: theirs are private, ours are checked and sent", async () => {
     "prints",
     row.id
   );
-  assert.ok(!/script|onclick|cid:/.test(page.messages[0].html) && page.messages[0].html.includes(logo.view));
+  const { html, head, held } = page.messages[0].design;
+  assert.ok(!/script|onclick|cid:/.test(html) && html.includes(logo.view) && held === null);
+  assert.match(head, /default-src 'none'; style-src 'unsafe-inline'; img-src https: 'self' data:/);
+  // The app gets the same design; its picture is signed for that one picture, because its web view is not signed in.
+  const seen = /src="([^"]+)"/.exec(t.messages[0].design.html)[1],
+    shows = async (u) => (await picture.GET(new Request(u))).status;
+  assert.equal(await shows(seen), 200);
+  assert.equal(await shows(seen.replace("k=", "k=x")), 404);
   const open = async (u) => file.GET(new Request(`http://x${u}`));
   assert.equal((await open(logo.view)).headers.get("content-disposition"), 'inline; filename="logo.png"');
   assert.equal((await open(`${fake.url}&view=1`)).headers.get("content-type"), "application/octet-stream");
@@ -432,5 +446,77 @@ test("a staff address has no Gmail behind it, so what cannot be kept whole is re
       async () => new Response("no", { status: 500 })
     ),
     /Try again later/
+  );
+});
+
+test("the menu counts the emails not read, in the addresses that are theirs", async () => {
+  const count = async () => (await get(inbox.GET, { count: "1" })).counts.mail;
+  await as("desk");
+  const before = await count();
+  await arrive("prints@zulhacogroup.com", mime("p", { id: "n1@client.com", subject: "Count me" }));
+  assert.equal(await count(), before + 1);
+  const id = (await get(list.GET, { box: "prints" })).items[0].id;
+  await post(act.POST, { action: "read", box: "prints", id });
+  assert.equal(await count(), before);
+  await as("maker");
+  assert.equal(await count(), 0);
+});
+
+test("a very long design is kept as a file and still shown", async () => {
+  const body = `<p>Hello</p><b>${"long ".repeat(130_000)}</b>`;
+  await arrive(
+    "prints@zulhacogroup.com",
+    mime("p", { id: "long1@client.com", subject: "Long", extra: ["Content-Type: text/html"], body })
+  );
+  await as("desk");
+  const row = (await get(list.GET, { box: "prints" })).items[0],
+    m = (await get(thread.GET, { box: "prints", id: row.id })).messages[0];
+  assert.equal(m.design.html, "file bytes"); // what the pretend storage holds
+  assert.ok([...store.keys()].some((k) => k.endsWith("/page")) && m.note === null);
+});
+
+test("a director who signs in with another email connects their own address with a code sent to its Gmail", async () => {
+  Object.assign(process.env, { RESEND_API_KEY: "x", EMAIL_FROM: "Zulhaco Group <contact@zulhacogroup.com>" });
+  await person("boss", "ceo");
+  await as("desk");
+  assert.deepEqual((await get(list.GET)).claims, []);
+  assert.match((await post(act.POST, { action: "claim", box: "thesalihutahir" })).error, /cannot be connected/);
+  await as("cfo"); // has one already
+  assert.deepEqual((await get(list.GET)).claims, []);
+
+  await as("boss");
+  const offered = (await get(list.GET)).claims.map((c) => c.id);
+  assert.deepEqual(offered, ["thesalihutahir", "aikhaleel"]);
+  assert.match((await post(act.POST, { action: "claim", box: "prints" })).error, /cannot be connected/);
+  assert.equal((await post(act.POST, { action: "claim", box: "thesalihutahir" })).status, 200);
+  assert.deepEqual(letters.at(-1).to, ["cfo@x.com"]);
+  const code = letters.at(-1).subject.slice(0, 6),
+    wrong = code === "000000" ? "111111" : "000000";
+  assert.match((await post(act.POST, { action: "claimed", code: wrong })).error, /not right/);
+  assert.ok(!(await boxes()).includes("thesalihutahir"));
+  assert.equal((await post(act.POST, { action: "claimed", code: ` ${code}` })).status, 200);
+  const v = await get(list.GET);
+  assert.deepEqual([v.boxes[0].id, v.boxes[0].label, v.claims], ["thesalihutahir", "My inbox", []]);
+  // It works once, and nobody else is offered that address.
+  assert.match((await post(act.POST, { action: "claimed", code })).error, /new code/);
+  await person("boss2", "ceo");
+  await as("boss2");
+  assert.deepEqual(
+    (await get(list.GET)).claims.map((c) => c.id),
+    ["aikhaleel"]
+  );
+  // Five wrong tries end a code.
+  await post(act.POST, { action: "claim", box: "aikhaleel" });
+  const right = letters.at(-1).subject.slice(0, 6);
+  for (let i = 0; i < 5; i++) await post(act.POST, { action: "claimed", code: "x" });
+  assert.match((await post(act.POST, { action: "claimed", code: right })).error, /new code/);
+  // New emails are announced to whoever connected it.
+  await arrive("thesalihutahir@zulhacogroup.com", mime("t", { id: "own9@client.com", subject: "For the boss" }));
+  const told = (await db().collection("inbox").get()).docs
+    .map((d) => d.data())
+    .filter((n) => n.body === "For the boss");
+  assert.deepEqual(
+    told.map((n) => n.uid),
+    ["boss"]
   );
 });

@@ -105,7 +105,7 @@ export async function POST(req) {
   // Once given, an address is renamed but never taken back: customers may be writing to it. Can sign in stops their use.
   const mailName = u.mailName || "",
     // The directors have theirs already.
-    newName = mailName && mailName !== target?.mailName && !ownedBy(email);
+    newName = mailName && mailName !== target?.mailName && !ownedBy({ ...target, email });
   if (!mailName && u.mailName !== undefined && target?.mailName)
     return bad("Their company email can be changed but not removed. To stop it, switch off Can sign in.");
   if (newName) {
