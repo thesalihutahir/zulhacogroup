@@ -56,7 +56,7 @@ If you ever switch the primary host, change all three, then redeploy.
 | `CRON_SECRET` | Yes | Long random text. Protects the scheduled-job addresses. Secret. |
 | `MFA_ENCRYPTION_KEY` | Yes | Long random text that encrypts two-factor secrets. **Never change it afterwards**, or everyone must set up two-factor again. Secret. |
 | `PROTECTED_SUPER_ADMIN_UID` | Optional | Overrides the built-in protected Super Admin account id. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | For email | Email sending. Without them emails are only logged. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional | Sends email through Resend. Without them the site uses Cloudflare (the `EMAIL` binding), from contact@zulhacogroup.com. On the free Workers plan Cloudflare only delivers to confirmed destination addresses. |
 | `PAYSTACK_SECRET_KEY` | For payments | Key for customer payments. Best: a **restricted key** (`rk_…`) with only transactions, charges, customers, plans, subscriptions, refunds, disputes and settlements. Otherwise the secret key (`sk_test_…` / `sk_live_…`). Secret. |
 | `PAYSTACK_WEBHOOK_SECRET` | For payments | The webhook signing secret (`whsec_…`) from Paystack, used for the new `Paystack-Signature` header. Until it is set, the older `x-paystack-signature` check is used. Secret. |
 | `PAYSTACK_TRANSFER_KEY` | For payroll | A separate restricted key with only transfer, recipient, bank and balance scopes. Sending money uses only this key and stays off without it, so the website's payment key cannot send money out. Secret. |

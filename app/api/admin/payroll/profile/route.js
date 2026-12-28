@@ -5,6 +5,8 @@ import { DIVISION_CODES } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 import { normalizeStaff, isSystemAccount } from "@/lib/core/roles.js";
 import { protectedUid } from "@/lib/roles-store";
+import { paystackReady } from "@/lib/payroll";
+import { nameCheck } from "@/lib/transfers";
 
 const schema = z.object({
   uid: z.string().min(5).max(80),
@@ -42,9 +44,21 @@ export async function POST(req) {
     old = await ref.get();
   const oldAcc = old.exists ? old.data().bank?.accountNumber : null,
     newAcc = p.data.bank?.accountNumber;
+  // The name on the account comes from the bank, never from the person typing.
+  let bank = p.data.bank || null;
+  if (bank) {
+    bank = { ...bank, confirmed: false };
+    if (paystackReady())
+      try {
+        bank = { ...bank, accountName: await nameCheck(bank), confirmed: true };
+      } catch (e) {
+        return bad(e.message);
+      }
+  }
   await ref.set(
     {
       ...p.data,
+      bank,
       costDivision: p.data.costDivision || null,
       updatedBy: g.staff.name || g.staff.email,
       updatedAt: FieldValue.serverTimestamp(),
@@ -57,5 +71,5 @@ export async function POST(req) {
     { id: p.data.uid },
     { bankChanged: !!(oldAcc && newAcc && oldAcc !== newAcc), newLast4: newAcc ? newAcc.slice(-4) : null }
   );
-  return json({ ok: true });
+  return json({ ok: true, message: bank?.confirmed ? `Saved. The account belongs to ${bank.accountName}.` : "Saved." });
 }

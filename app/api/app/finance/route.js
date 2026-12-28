@@ -1,27 +1,27 @@
 import { json, bad, staffGuard } from "@/lib/api";
-import { financeAccess, financeView, loadFinanceOverview, overviewForApp, loadStatement } from "@/lib/finance-page";
+import { financeAccess, financeView, loadStatement } from "@/lib/finance-page";
+import { loadIncome } from "@/lib/income-page";
 import { sheetData } from "@/lib/core/doc-sheet.js";
 import site from "@/lib/site.json";
 
 export const dynamic = "force-dynamic";
 
-/** The Finance page for the app: ?view=overview|pl|tb|bs, with p and d (overview) or from, to, division (statements). */
+/** For the app: Income and expenses (?p=|last|year), or with ?view=pl|tb|bs a statement (from, to, division). */
 export async function GET(req) {
   const g = await staffGuard(null);
   if (g.error) return g.error;
   const access = await financeAccess(g.staff);
   if (!access) return bad("Finance is switched off.", 404);
-  if (!access.canOverview) return bad("You do not have permission for this action", 403);
-  const q = Object.fromEntries(new URL(req.url).searchParams);
-  const view = financeView(access, q.view);
-  if (view === "overview") {
-    const o = await loadFinanceOverview(g.staff, q);
-    if (o.denied) return bad("You do not have permission for this action", 403);
-    return json({ tabs: access.tabs, view, overview: overviewForApp(o) });
+  const q = Object.fromEntries(new URL(req.url).searchParams),
+    view = financeView(access, q.view);
+  if (!view) {
+    const d = await loadIncome(g.staff, q.p);
+    return d
+      ? json({ ...d, canStatements: access.canStatements })
+      : bad("You do not have permission for this action", 403);
   }
   const s = await loadStatement(g.staff, q, view);
   return json({
-    tabs: access.tabs,
     view,
     statement: {
       from: s.from,

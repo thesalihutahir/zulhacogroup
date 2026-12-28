@@ -28,7 +28,7 @@ export async function GET(req) {
     await notifyCapability("finance:reports_view", null, {
       title: `Monthly books ready: ${d.month}`,
       body: d.scopes.every((s) => s.balanced) ? "All books balance." : "Check: a trial balance does not balance.",
-      href: `/admin/finance/books?month=${d.month}`,
+      href: `/admin/finance/books/month?month=${d.month}`,
       type: "finance",
     });
   return json({ ok: true, done });

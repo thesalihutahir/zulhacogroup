@@ -9,12 +9,13 @@ export const metadata = { title: "Company records" };
 
 export default async function Records({ searchParams }) {
   const staff = await requireStaff();
+  if (((await searchParams) || {}).tab === "bank") redirect("/admin/finance/match");
   const v = await loadRecords(staff, (await searchParams) || {});
   if (v.denied) redirect("/admin?denied=1");
   if (v.off) redirect("/admin");
   return (
     <div className="space-y-5">
-      <PageHead title="Bank, cash, bills and loans" sub="Everything here also goes into the books." />
+      <PageHead title="Bills, loans and assets" sub="Everything here also goes into the books." />
       <RecordsView tab={v.tab} tabs={v.tabs} data={v.data} divisions={v.divisions} today={v.today} />
     </div>
   );

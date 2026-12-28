@@ -45,7 +45,7 @@ export default async function MoneyPage() {
               </Button>
             )}
             {spend && (
-              <Button href="/admin/finance/expenses?new=1" icon="plus" size="sm">
+              <Button href="/admin/finance/expenses/new" icon="plus" size="sm">
                 Add expense
               </Button>
             )}
@@ -67,7 +67,7 @@ export default async function MoneyPage() {
                 className="lg:hidden"
                 actions={[
                   ...(send ? [{ href: "/admin/money/send", icon: "arrow-out", label: "Send money" }] : []),
-                  ...(spend ? [{ href: "/admin/finance/expenses?new=1", icon: "receipt", label: "Add expense" }] : []),
+                  ...(spend ? [{ href: "/admin/finance/expenses/new", icon: "receipt", label: "Add expense" }] : []),
                 ]}
               />
             </section>

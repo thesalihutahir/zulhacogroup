@@ -18,10 +18,10 @@ import {
   moneyMoved,
   pettySpend,
 } from "@/lib/core/ledger.js";
-import { murabahaSchedule, autoMatch, lineKey } from "@/lib/core/records.js";
+import { murabahaSchedule, lineKey } from "@/lib/core/records.js";
 import { RECORD_SCOPES } from "@/lib/core/capabilities.js";
 import { audit } from "@/lib/audit";
-import { bankMonth } from "@/lib/records";
+import { bankOf, joinLine, matchSure, noteMatched } from "@/lib/bank";
 
 // Company money records: fixed assets, Murabaha and loans, supplier bills, owners' money, cash moves, stock counts
 // and bank reconciliation. Every record that moves money writes its journal in the same commit.
@@ -96,7 +96,27 @@ const ownerIn = z.object({
   division: div.default("group"),
   note: z.string().max(300).optional().default(""),
 });
-const POSTABLE = ["4000", "4010", "4020", "4030", "4040", "4050", "4060", "4900", "1100", "1150", "2000", "2400", "2500", "2600", "1000", "1010", "1050", "1020", "3000"];
+const POSTABLE = [
+  "4000",
+  "4010",
+  "4020",
+  "4030",
+  "4040",
+  "4050",
+  "4060",
+  "4900",
+  "1100",
+  "1150",
+  "2000",
+  "2400",
+  "2500",
+  "2600",
+  "1000",
+  "1010",
+  "1050",
+  "1020",
+  "3000",
+];
 const BANKS = ["1000", "1010"];
 
 async function commit(date, docs, journal) {
@@ -596,36 +616,42 @@ export async function POST(req) {
         }
       }
       await audit(me, "bank.import", { id: p.data.bank }, { lines: p.data.lines.length, added });
+      const months = [...new Set(p.data.lines.map((l) => l.date.slice(0, 7)))],
+        paired = added ? await matchSure(months, p.data.account) : 0;
+      for (const m of months) await noteMatched(m, p.data.account, who);
       return json({
         ok: true,
-        message: `${added} new line(s) added${added < p.data.lines.length ? `, ${p.data.lines.length - added} already there` : ""}.`,
+        added,
+        matched: paired,
+        message: added
+          ? `${added} ${added === 1 ? "payment" : "payments"} added${paired ? `, ${paired} matched already` : ""}.`
+          : "Everything in this file was here already.",
       });
     }
-    if (action === "bank.match") {
-      const month = String(b.month || "").slice(0, 7),
-        acc = BANKS.includes(b.account) ? b.account : "1000";
-      if (!/^\d{4}-\d{2}$/.test(month)) return bad("Choose a month.");
-      const { statement, ledger } = await bankMonth(month, acc);
-      const r = autoMatch(
-        statement.filter((s) => !s.matched),
-        ledger.filter((l) => !statement.some((s) => s.matched === l.id))
-      );
-      for (const [sid, jid] of r.pairs)
-        await db().collection("bankLines").doc(sid).update({ matched: jid, matchedBy: "auto" });
-      await audit(me, "bank.match", { id: month }, { matched: r.pairs.length });
-      return json({ ok: true, message: `${r.pairs.length} line(s) matched.` });
+    if (action === "bank.link") {
+      const { month, account } = await joinLine(b.lineId, b.journalId, who);
+      await noteMatched(month, account, who);
+      await audit(me, "bank.link", { id: String(b.lineId) }, { entry: String(b.journalId) });
+      return json({ ok: true });
     }
-    if (action === "bank.link" || action === "bank.unlink") {
+    if (action === "bank.unlink" || action === "bank.not") {
       const d = await db()
         .collection("bankLines")
-        .doc(String(b.lineId || ""))
+        .doc(String(b.lineId || "-"))
         .get();
       if (!d.exists) return bad("Not found", 404);
-      await d.ref.update(
-        action === "bank.link"
-          ? { matched: String(b.journalId || "").slice(0, 120), matchedBy: who }
-          : { matched: null }
-      );
+      const l = d.data();
+      if (action === "bank.not") {
+        // "Not this one": remembered, so the same pair is not offered again.
+        await d.ref.update({ not: FieldValue.arrayUnion(String(b.journalId || "").slice(0, 120)) });
+        return json({ ok: true });
+      }
+      if (l.matched === `bank-${d.id}`)
+        return bad("This one was recorded from the statement. Correct it in the full ledger instead.");
+      await assertPeriodOpen(at(l.date));
+      await d.ref.update({ matched: null });
+      await noteMatched(l.month, bankOf(l.account), who);
+      await audit(me, "bank.unlink", { id: d.id });
       return json({ ok: true });
     }
     if (action === "bank.post") {
@@ -639,7 +665,11 @@ export async function POST(req) {
         division = String(b.division || "group");
       if (l.matched) return bad("This line is already matched.");
       const bankAcc = BANKS.includes(l.account) ? l.account : "1000";
-      if (account === bankAcc || ACCOUNT[account]?.retired || (!POSTABLE.includes(account) && ACCOUNT[account]?.type !== "expense"))
+      if (
+        account === bankAcc ||
+        ACCOUNT[account]?.retired ||
+        (!POSTABLE.includes(account) && ACCOUNT[account]?.type !== "expense")
+      )
         return bad("Choose an account.");
       if (!(division in DIVISION_CODES)) return bad("Choose a division.");
       const amt = kobo(Math.abs(l.amount)),
@@ -662,31 +692,8 @@ export async function POST(req) {
         lines,
         by: who,
       });
+      await noteMatched(l.month, bankAcc, who);
       await audit(me, "bank.post", { id: l.id, label: l.description }, { amount: l.amount, account });
-      return json({ ok: true });
-    }
-    if (action === "bank.close") {
-      const month = String(b.month || "").slice(0, 7),
-        acc = BANKS.includes(b.account) ? b.account : "1000";
-      if (!/^\d{4}-\d{2}$/.test(month)) return bad("Choose a month.");
-      const { statement, ledger } = await bankMonth(month, acc);
-      const matchedIds = new Set(statement.map((s) => s.matched).filter(Boolean));
-      const closing = [...statement].reverse().find((s) => s.balance != null)?.balance ?? null;
-      await db()
-        .collection("bankRecs")
-        .doc(`${acc}_${month}`)
-        .set({
-          month,
-          account: acc,
-          statementLines: statement.length,
-          unmatchedBank: statement.filter((s) => !s.matched).length,
-          unmatchedBooks: ledger.filter((l) => !matchedIds.has(l.id)).length,
-          statementClosing: closing,
-          note: String(b.note || "").slice(0, 500),
-          by: who,
-          at: Date.now(),
-        });
-      await audit(me, "bank.close", { id: month });
       return json({ ok: true });
     }
     if (action === "attach") {

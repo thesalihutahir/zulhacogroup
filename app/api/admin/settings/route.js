@@ -33,8 +33,12 @@ const schema = z.object({
   divisionEmails: z.record(z.string(), z.string().email()).default({}),
   quoteTier1Limit: z.number().min(0).max(1e12),
   spendLimits: z
-    .object({ eitherDirectorUpTo: z.number().min(0).max(1e12), cfoUpTo: z.number().min(0).max(1e12) })
-    .refine((l) => l.cfoUpTo >= l.eitherDirectorUpTo)
+    .object({
+      eitherDirectorUpTo: z.number().min(0).max(1e12),
+      cfoUpTo: z.number().min(0).max(1e12),
+      staffUpTo: z.number().min(0).max(1e12).default(0),
+    })
+    .refine((l) => l.cfoUpTo >= l.eitherDirectorUpTo && l.eitherDirectorUpTo >= l.staffUpTo)
     .optional(),
   allowSelfApproval: z.boolean(),
   donationsEnabled: z.boolean(),

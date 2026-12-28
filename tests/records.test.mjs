@@ -26,7 +26,6 @@ import {
   detectColumns,
   statementLines,
   lineKey,
-  autoMatch,
 } from "../lib/core/records.js";
 
 test("every new posting balances", () => {
@@ -112,24 +111,6 @@ test("bank statements: CSV, Nigerian dates and amounts are read", () => {
   assert.equal(lines[0].description, "Transfer from Musa, jotters");
   assert.equal(lineKey(lines[0]), lineKey({ ...lines[0] }));
   assert.notEqual(lineKey(lines[0]), lineKey(lines[1]));
-});
-
-test("reconciliation pairs equal amounts within three days, each entry once", () => {
-  const r = autoMatch(
-    [
-      { id: "s1", date: "2027-01-02", amount: 70000 },
-      { id: "s2", date: "2027-01-03", amount: -50 },
-      { id: "s3", date: "2027-01-20", amount: 70000 },
-    ],
-    [
-      { id: "j1", date: "2027-01-01", amountKobo: 70000_00 },
-      { id: "j2", date: "2027-01-10", amountKobo: -50_00 },
-      { id: "j3", date: "2027-01-28", amountKobo: 9_000_00 },
-    ]
-  );
-  assert.deepEqual(r.pairs, [["s1", "j1"]]);
-  assert.deepEqual(r.onlyBank, ["s2", "s3"]);
-  assert.deepEqual(r.onlyBooks, ["j2", "j3"]);
 });
 
 import { REGISTERS, RESERVED_KEYS, mayUseRegister, cleanEntry, contractRepair } from "../lib/core/registers.js";

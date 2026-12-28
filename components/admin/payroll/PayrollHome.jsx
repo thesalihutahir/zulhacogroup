@@ -5,26 +5,27 @@ import { post } from "@/lib/api-client";
 import { naira } from "@/lib/format";
 import { currentMonth } from "@/lib/core/metrics.js";
 import { lastMonths, monthLabel } from "@/lib/kpis";
-import { Badge, Button, DataTable, EmptyState, Icon } from "@/components/ui/core";
+import { Button, EmptyState, Icon } from "@/components/ui/core";
+import { Item, Items } from "@/components/ui/rows";
+import PageHead from "@/components/shell/PageHead";
 import { Tabs } from "@/components/ui/nav";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Select, Switch } from "@/components/ui/forms";
-import { useToast } from "@/components/ui/feedback";
 import { useAct } from "../useAct";
 
 const RUN_TONE = {
   draft: "neutral",
   pending_approval: "warning",
   approved: "info",
-  paying: "primary",
+  paying: "warning",
   paid: "success",
   cancelled: "danger",
 };
-export const RUN_LABEL = {
+const RUN_LABEL = {
   draft: "Draft",
-  pending_approval: "Awaiting approval",
-  approved: "Approved",
-  paying: "Paying",
+  pending_approval: "Needs approval",
+  approved: "To pay",
+  paying: "Being paid",
   paid: "Paid",
   cancelled: "Cancelled",
 };
@@ -43,8 +44,7 @@ const newRule = () => ({
 
 export default function PayrollHome({ runs, staff, config, canPrepare, canApprove, divisions, paystack }) {
   const router = useRouter(),
-    { busy, run } = useAct(),
-    toast = useToast();
+    { busy, run } = useAct();
   const [tab, setTab] = useState("runs"),
     [nr, setNr] = useState(null),
     [pf, setPf] = useState(null),
@@ -97,18 +97,6 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
     )
       setPf(null);
   };
-  const verify = async () => {
-    try {
-      const r = await post("/api/admin/payroll/verify", {
-        accountNumber: pf.bank.accountNumber,
-        bankCode: pf.bank.bankCode,
-      });
-      setPf({ ...pf, bank: { ...pf.bank, accountName: r.accountName } });
-      toast.success(`Account name: ${r.accountName}`);
-    } catch (e) {
-      toast.error(e.message);
-    }
-  };
   const saveCfg = () =>
     run(
       () =>
@@ -123,82 +111,68 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
       "Payroll rules saved."
     );
   const tabs = [
-    { id: "runs", label: "Pay runs" },
-    ...(canPrepare ? [{ id: "profiles", label: "Staff pay profiles" }] : []),
+    { id: "runs", label: "Months" },
+    ...(canPrepare ? [{ id: "profiles", label: "People" }] : []),
     ...(canApprove ? [{ id: "rules", label: "Rules" }] : []),
   ];
   return (
     <div className="space-y-5">
-      <Tabs tabs={tabs} value={tab} onChange={setTab} />
+      <PageHead
+        title="Payroll"
+        action={
+          canPrepare && (
+            <Button icon="plus" size="sm" onClick={() => setNr({ month: currentMonth() })}>
+              Prepare pay
+            </Button>
+          )
+        }
+      />
+      {tabs.length > 1 && <Tabs tabs={tabs} value={tab} onChange={setTab} />}
       {tab === "runs" && (
-        <div className="space-y-4">
-          {canPrepare && (
-            <div className="flex justify-end">
-              <Button icon="plus" size="sm" onClick={() => setNr({ month: currentMonth() })}>
-                New pay run
-              </Button>
-            </div>
+        <div className="max-w-2xl">
+          {runs.length ? (
+            <Items label="Pay by month">
+              {runs.map((r) => (
+                <Item
+                  key={r.id}
+                  href={`/admin/payroll/${r.id}`}
+                  icon="wallet"
+                  title={r.title}
+                  sub={`${r.count} ${r.count === 1 ? "person" : "people"}`}
+                  value={naira(k(r.net))}
+                  status={RUN_LABEL[r.status]}
+                  statusTone={RUN_TONE[r.status]}
+                />
+              ))}
+            </Items>
+          ) : (
+            <EmptyState icon="wallet" title="Nobody has been paid here yet">
+              Add each person’s pay and bank under People, then prepare the month.
+            </EmptyState>
           )}
-          <DataTable
-            rows={runs}
-            empty={
-              <EmptyState icon="wallet" title="No pay runs yet">
-                Set up staff pay profiles, then create the first run.
-              </EmptyState>
-            }
-            columns={[
-              {
-                key: "label",
-                label: "Run",
-                render: (r) => (
-                  <button type="button" className="underline" onClick={() => router.push(`/admin/payroll/${r.id}`)}>
-                    {r.label}
-                  </button>
-                ),
-              },
-              { key: "count", label: "Staff" },
-              { key: "gross", label: "Gross", render: (r) => naira(k(r.gross)) },
-              { key: "net", label: "Net pay", render: (r) => naira(k(r.net)) },
-              {
-                key: "status",
-                label: "Status",
-                render: (r) => (
-                  <Badge tone={RUN_TONE[r.status]} dot>
-                    {RUN_LABEL[r.status]}
-                  </Badge>
-                ),
-              },
-            ]}
-          />
         </div>
       )}
       {tab === "profiles" && (
-        <div className="space-y-3">
-          <p className="text-sm text-muted">
-            Monthly basic pay, allowances and bank details for each person. Bank details are visible only to people who
-            prepare payroll.
-          </p>
-          <ul className="grid gap-3 md:grid-cols-2">
+        <div className="max-w-2xl">
+          <Items label="People">
             {staff.map((s) => (
-              <li key={s.uid} className="flex items-center justify-between gap-3 rounded-card bg-card p-4 shadow-sm">
-                <div className="min-w-0">
-                  <p className="truncate">{s.name}</p>
-                  <p className="text-sm text-muted">
-                    {s.profile?.basic ? `${naira(s.profile.basic)} basic` : "No pay profile"}
-                    {s.profile?.bank?.accountNumber
-                      ? ` · ${s.profile.bank.bankName || "Bank"} ••••${s.profile.bank.accountNumber.slice(-4)}`
-                      : ""}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {s.profile?.active === false && <Badge>Inactive</Badge>}
-                  <Button size="sm" variant="soft" onClick={() => startProfile(s)}>
-                    {s.profile ? "Edit" : "Set up"}
-                  </Button>
-                </div>
-              </li>
+              <Item
+                key={s.uid}
+                onClick={() => startProfile(s)}
+                icon="user"
+                title={s.name}
+                sub={
+                  s.profile?.bank?.accountNumber
+                    ? `${s.profile.bank.bankName || "Bank"}, ${s.profile.bank.confirmed ? "name confirmed" : "name not checked"}`
+                    : "No bank account yet"
+                }
+                value={s.profile?.basic ? naira(s.profile.basic) : undefined}
+                status={!s.profile?.basic ? "Add pay" : s.profile.active === false ? "Not paid here" : undefined}
+                statusTone={!s.profile?.basic ? "warning" : "neutral"}
+              />
             ))}
-          </ul>
+          </Items>
+          <p className="mt-4 px-2 text-[13px] text-muted">Only people who prepare payroll see these bank details.</p>
         </div>
       )}
       {tab === "rules" && (
@@ -380,10 +354,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
             </Button>
           </div>
           <div className="rounded-card bg-card p-5 shadow-sm">
-            <Field
-              label="Approvals needed before a run can be paid"
-              hint="The person who prepared a run can never approve it."
-            >
+            <Field label="How many people must approve pay" hint="The person who prepared it can never approve it.">
               {(p) => (
                 <Select
                   {...p}
@@ -408,7 +379,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
       <Drawer
         open={!!nr}
         onClose={() => setNr(null)}
-        title="New pay run"
+        title="Prepare pay"
         size="sm"
         footer={
           <>
@@ -421,12 +392,12 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
               onClick={async () => {
                 const r = await run(
                   () => post("/api/admin/payroll", { action: "run.create", month: nr.month }),
-                  "Pay run created."
+                  "Prepared. Check it, then ask for approval."
                 );
                 if (r?.id) router.push(`/admin/payroll/${r.id}`);
               }}
             >
-              Create run
+              Prepare
             </Button>
           </>
         }
@@ -445,7 +416,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
               )}
             </Field>
             <p className="text-sm text-muted">
-              Everyone with an active pay profile is added. You can adjust bonuses and deductions before submitting.
+              Everyone with pay set up is added. You can change one person’s pay before asking for approval.
             </p>
           </div>
         )}
@@ -453,7 +424,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
       <Drawer
         open={!!pf}
         onClose={() => setPf(null)}
-        title={pf ? `Pay profile: ${pf.name}` : ""}
+        title={pf ? `${pf.name}’s pay` : ""}
         width="sm:max-w-lg"
         footer={
           <>
@@ -568,23 +539,12 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
                     })
                   }
                 />
-                {paystack && (
-                  <Button
-                    variant="soft"
-                    size="sm"
-                    onClick={verify}
-                    disabled={pf.bank.accountNumber.length !== 10 || !pf.bank.bankCode}
-                  >
-                    Check account
-                  </Button>
-                )}
               </div>
-              <TextInput
-                aria-label="Account name"
-                placeholder="Account name"
-                value={pf.bank.accountName}
-                onChange={(e) => setPf({ ...pf, bank: { ...pf.bank, accountName: e.target.value } })}
-              />
+              <p className="text-sm text-muted">
+                {paystack
+                  ? "The bank confirms the name when you save."
+                  : "The name is checked once Paystack is set up."}
+              </p>
             </div>
             <Field label="Charge salary cost to">
               {(p) => (
