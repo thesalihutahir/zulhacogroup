@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit";
 import { refreshPublicSite } from "@/lib/site-cache";
 import { can } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
+import { forget } from "@/lib/memo";
 
 // Who may change what. Money and policy settings are business settings; switches and sign-in rules are technical.
 const BUSINESS = [
@@ -70,18 +71,21 @@ const schema = z.object({
     .optional(),
   payments: z
     .object({
-      methods: z.object({
-        transfer: z.boolean(),
-        ussd: z.boolean(),
-        card: z.boolean(),
-        account: z.boolean().optional(),
-        bank: z.boolean().optional(),
-        googlePay: z.boolean().optional(),
-      }),
+      methods: z
+        .object({
+          transfer: z.boolean(),
+          ussd: z.boolean(),
+          card: z.boolean(),
+          account: z.boolean(),
+          bank: z.boolean(),
+          googlePay: z.boolean(),
+        })
+        .partial(),
       useSubaccounts: z.boolean(),
       feeBearer: z.enum(["account", "subaccount"]),
-      subaccounts: z.record(z.string(), z.string().regex(/^(ACCT_[A-Za-z0-9]+)?$/)).default({}),
+      subaccounts: z.record(z.string(), z.string().regex(/^(ACCT_[A-Za-z0-9]+)?$/)),
     })
+    .partial()
     .optional(),
   leaveTypes: z
     .array(
@@ -94,21 +98,29 @@ const schema = z.object({
     .max(12)
     .optional(),
 });
+/** Saves the settings that are sent and leaves the rest alone. Each card on the Settings pages sends only its own part. */
 export async function POST(req) {
   const g = await staffGuard(null);
   if (g.error) return g.error;
   const tech = can(g.staff, "settings:edit"),
     biz = can(g.staff, "settings:business");
   if (!tech && !biz) return bad("Not permitted.", 403);
-  const p = schema.safeParse(await readJson(req));
+  const body = (await readJson(req)) || {};
+  const p = schema.partial().safeParse(body);
   if (!p.success) return bad("Check the settings: " + p.error.issues.map((i) => i.path.join(".")).join(", "));
+  forget("settings"); // what is saved now, not a copy up to 30 seconds old
   const cur = await getSettings();
-  // An older phone app does not send the newer switches: keep them as they are rather than turning them off.
+  // One switch at a time: what is not sent stays as it is.
   if (p.data.payments)
-    for (const k of ["account", "bank", "googlePay"]) p.data.payments.methods[k] ??= !!cur.payments?.methods?.[k];
+    p.data.payments = {
+      ...cur.payments,
+      ...p.data.payments,
+      methods: { ...cur.payments.methods, ...p.data.payments.methods },
+    };
+  if (p.data.modules) p.data.modules = { ...cur.modules, ...p.data.modules };
   // Only fields that actually change are checked, so one form can serve both sides.
   const same = (k) => JSON.stringify(cur[k] ?? null) === JSON.stringify(p.data[k] ?? null);
-  const changed = Object.keys(p.data).filter((k) => !same(k));
+  const changed = Object.keys(p.data).filter((k) => k in body && !same(k));
   const blocked = changed.filter((k) => (BUSINESS.includes(k) ? !biz : TECHNICAL.includes(k) ? !tech : false));
   if (blocked.length)
     return bad(
