@@ -66,18 +66,23 @@ export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn
         </div>
       )}
       {proofWaiting && !signIn && (
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button loading={busy} icon="check" onClick={() => act("approve_proof", {}, "Proof approved.")}>
-            Approve proof
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !msg.trim()}
-            onClick={() => act("request_changes", { message: msg }, "Changes requested.")}
-          >
-            Request changes
-          </Button>
-        </div>
+        <>
+          <Field label="What should we change? (only if you want changes)">
+            {(p) => <Textarea {...p} rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} />}
+          </Field>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button loading={busy} icon="check" onClick={() => act("approve_proof", {}, "Proof approved.")}>
+              Approve proof
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy || !msg.trim()}
+              onClick={() => act("request_changes", { message: msg }, "Changes requested.")}
+            >
+              Request changes
+            </Button>
+          </div>
+        </>
       )}
       {canConfirm && (
         <Button
@@ -93,21 +98,6 @@ export default function TrackActions({ refCode, k, quoteId, proofWaiting, signIn
         >
           I have received it
         </Button>
-      )}
-      {!canConfirm && (
-        <>
-          <Field label={proofWaiting ? "Message (describe changes here to request them)" : "Send us a message"}>
-            {(p) => <Textarea {...p} rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} />}
-          </Field>
-          <Button
-            size="sm"
-            variant="soft"
-            disabled={busy || !msg.trim()}
-            onClick={() => act("message", { message: msg }, "Message sent.")}
-          >
-            Send message
-          </Button>
-        </>
       )}
     </div>
   );

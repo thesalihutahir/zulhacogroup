@@ -13,7 +13,9 @@ import JobNow from "@/components/admin/JobNow";
 import JobRows from "@/components/admin/jobs/JobRows";
 import PageHead from "@/components/shell/PageHead";
 import { Item, Items } from "@/components/ui/rows";
-import ChatBox from "@/components/admin/ChatBox";
+import Chat from "@/components/chat/Chat";
+import { shapeChat } from "@/lib/chat";
+import { chatPreview } from "@/lib/core/chat.js";
 import { StepTracker } from "@/components/ui/app";
 import { Badge, Button, Icon } from "@/components/ui/core";
 
@@ -120,27 +122,7 @@ export default async function JobPage({ params, searchParams }) {
     </div>
   );
   const chatBody = (
-    <div className="space-y-5">
-      {messages.length ? (
-        <ul className="space-y-4">
-          {messages.map((m) => (
-            <li
-              key={m.id}
-              className={m.visibility === "internal" ? "rounded-2xl bg-warning-bg p-3 text-warning-fg" : ""}
-            >
-              <p className={`text-[13px] ${m.visibility === "internal" ? "" : "text-muted"}`}>
-                {m.authorName}, {fmtWhen(m.at)}
-                {m.visibility === "internal" ? ", team note" : ""}
-              </p>
-              <p className="mt-0.5 whitespace-pre-wrap leading-normal">{m.body}</p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted">No messages yet.</p>
-      )}
-      {can.chat && <ChatBox requestId={id} />}
-    </div>
+    <Chat job={{ id }} initial={shapeChat(messages, files, "staff")} canSend={can.chat} height="h-full" />
   );
 
   const moneyTab = op?.showInvoices && (
@@ -207,7 +189,11 @@ export default async function JobPage({ params, searchParams }) {
       id: "messages",
       icon: "mail",
       title: "Messages",
-      sub: lastMessage ? `“${lastMessage.body.slice(0, 80)}”` : "None yet",
+      sub: lastMessage
+        ? lastMessage.body
+          ? `“${lastMessage.body.slice(0, 80)}”`
+          : chatPreview(lastMessage)
+        : "None yet",
       body: chatBody,
     },
     {
@@ -353,7 +339,7 @@ export default async function JobPage({ params, searchParams }) {
                   file: proof?.status === "clean" ? proof.id : null,
                   picture: proof?.status === "clean" && /\.(png|jpe?g|webp|gif|avif)$/i.test(proof.name),
                   sent: sentAt ? fmtWhen(sentAt) : "",
-                  reply: lastReply ? { when: fmtWhen(lastReply.at), text: lastReply.body } : null,
+                  reply: lastReply ? { when: fmtWhen(lastReply.at), text: chatPreview(lastReply) } : null,
                 }}
                 can={can}
                 invoice={openInvoice ? { number: openInvoice.number, total: openInvoice.total } : null}

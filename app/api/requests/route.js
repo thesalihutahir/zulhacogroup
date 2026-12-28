@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { adminAuth, bucket, db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, limited, newSalt, trackUrl, siteUrl, sameOrigin } from "@/lib/api";
-import { getSession } from "@/lib/session";
+import { getCustomer } from "@/lib/session";
 import { nextRef } from "@/lib/refs";
 import { getSettings } from "@/lib/settings";
 import { getDivision } from "@/lib/content";
@@ -57,7 +57,7 @@ export async function POST(req) {
   if (await limited(req, "request", 8, 10 * 60000)) return bad("Too many requests. Please try again later.", 429);
   // Quote requests need a customer account, so every request, quote and order is tied to a verified person.
   // (Walk-in, phone and WhatsApp customers are recorded by staff in the admin instead.)
-  const sess = await getSession();
+  const sess = await getCustomer();
   if (!sess || sess.staff === true || !sess.email)
     return bad("Please sign in or create your account to request a quote.", 401);
   const raw = await readJson(req);

@@ -102,7 +102,21 @@ export const RowList = ({ children, className = "", label }) => (
 );
 
 /** List row: icon circle, title, one sub-line, value or status on the right. */
-export function Row({ href, onClick, icon, lead, title, sub, value, valueSub, status, tone, trail, className = "" }) {
+export function Row({
+  href,
+  download,
+  onClick,
+  icon,
+  lead,
+  title,
+  sub,
+  value,
+  valueSub,
+  status,
+  tone,
+  trail,
+  className = "",
+}) {
   const body = (
     <>
       {lead || (icon && <IconCircle icon={icon} size={42} />)}
@@ -131,7 +145,12 @@ export function Row({ href, onClick, icon, lead, title, sub, value, valueSub, st
   );
   return (
     <li className="min-w-0">
-      {href ? (
+      {href && download ? (
+        // A plain link: a client-side one would fetch the whole file before anyone asks for it.
+        <a href={href} download className={cx(cls, "no-underline press hover:shadow-md")}>
+          {body}
+        </a>
+      ) : href ? (
         <Link href={href} className={cx(cls, "no-underline press hover:shadow-md")}>
           {body}
         </Link>

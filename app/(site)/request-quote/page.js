@@ -2,7 +2,7 @@ import QuoteWizard from "@/components/QuoteWizard";
 import { getServices, divisions } from "@/lib/content";
 import { FORM_FIELDS } from "@/lib/forms";
 import { getSettings } from "@/lib/settings";
-import { getSession } from "@/lib/session";
+import { getCustomer, getStaffSession } from "@/lib/session";
 import { loadRequestByRef } from "@/lib/api";
 import { db } from "@/lib/firebase-admin";
 import { customerId } from "@/lib/customers";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default async function RequestQuote({ searchParams }) {
   const q = await searchParams,
-    sess = await getSession();
+    sess = (await getCustomer()) || (await getStaffSession());
   let division = divisions.some((d) => d.slug === q?.division) ? q.division : "";
 
   // Staff signed in on the public site: customers who visit or call are recorded in the admin.

@@ -1526,3 +1526,25 @@
     display: none;
   }
 }
+
+/* Chat: the three dots while someone is typing. */
+.typing-dot {
+  animation: typing-dot 1.1s ease-in-out infinite;
+}
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot {
+    animation: none;
+  }
+}
