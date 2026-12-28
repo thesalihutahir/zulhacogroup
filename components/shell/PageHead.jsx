@@ -7,7 +7,7 @@ import { useShell } from "./shell-context";
 import { parentOf } from "@/lib/nav";
 
 const ROUND =
-  "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-fg no-underline shadow-sm transition-transform active:scale-95";
+  "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-fg no-underline shadow-sm transition-transform duration-200 ease-out active:scale-90";
 const TOOLS = {
   scan: { icon: "qr", label: "Hand over a job", href: "/admin/scan" },
   updates: { icon: "bell", label: "What happened", href: "/account/updates", always: true },

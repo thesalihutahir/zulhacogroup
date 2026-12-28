@@ -4,7 +4,8 @@ import { loadMoneyPage } from "@/lib/money-page";
 import { naira } from "@/lib/format";
 import PageHead from "@/components/shell/PageHead";
 import { Badge, Button, Icon } from "@/components/ui/core";
-import { Item, Items, Money } from "@/components/ui/rows";
+import { Item, Items } from "@/components/ui/rows";
+import CountMoney from "@/components/ui/CountMoney";
 import { redirect } from "next/navigation";
 import Refresh from "@/components/admin/money/Refresh";
 
@@ -47,7 +48,7 @@ export default async function MoneyPage() {
             <section className="mb-3 rounded-[28px] bg-band p-5 text-on-band lg:p-[26px]">
               <Link href="/admin/money/where" className="block text-on-band no-underline">
                 <span className="block text-[13px] text-on-band/75">Total money, all accounts and cash</span>
-                <Money value={totals.total} className="mt-1.5 block text-[40px] lg:text-[42px]" />
+                <CountMoney value={totals.total} className="mt-1.5 block text-[40px] lg:text-[42px]" />
                 <span className="mt-1.5 block text-[13px] text-on-band/75 lg:hidden">See where it is</span>
               </Link>
               {spend && (

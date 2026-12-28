@@ -12,13 +12,13 @@ const TONE = {
 };
 const line = "flex min-h-[66px] w-full items-center gap-3 px-3 py-3 text-left text-fg no-underline";
 const low = "flex min-h-[48px] w-full items-center gap-3 px-3 py-2 text-left text-fg";
-const press = "rounded-row transition-colors hover:bg-tint/60 active:bg-tint";
+const press = "rounded-row press hover:bg-tint/60 active:bg-tint";
 
 /** White card of rows. Children: Item. */
 export const Items = ({ children, label, className = "" }) => (
   <ul
     aria-label={label}
-    className={`divide-y divide-line/60 overflow-hidden rounded-card bg-card px-1.5 py-1.5 shadow-sm ${className}`}
+    className={`rows-in divide-y divide-line/60 overflow-hidden rounded-card bg-card px-1.5 py-1.5 shadow-sm ${className}`}
   >
     {children}
   </ul>

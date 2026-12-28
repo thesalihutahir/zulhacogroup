@@ -67,7 +67,7 @@ function Pictures({ files, src, onOpen }) {
 function Doc({ f, href, mine }) {
   const ok = f.status === "clean" && href;
   const note = ok
-    ? sizeOf(f.size)
+    ? [sizeOf(f.size), f.unscanned && "Not virus-scanned"].filter(Boolean).join(", ")
     : { sending: "Sending", pending: "Being checked, please wait", clean: sizeOf(f.size) }[f.status] ||
       "Blocked. This file is not safe to open";
   const inner = (

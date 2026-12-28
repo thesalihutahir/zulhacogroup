@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePhone, useLockScroll, useEscape, useFocusTrap, useIsoLayoutEffect } from "@/lib/hooks";
 import { Icon, IconButton } from "./core";
+import { useLeave } from "@/lib/motion";
 import { placePanel } from "@/lib/core/place.js";
 
 function usePortalReady() {
@@ -21,9 +22,15 @@ export function Modal({ open, onClose, title, children, footer, size = "md", dis
   useLockScroll(open);
   useEscape(() => dismissible && onClose?.(), open);
   useFocusTrap(ref, open);
-  if (!open || !ready) return null;
+  const [show, leaving, held] = useLeave(open, { title, children, footer });
+  if (!show || !ready) return null;
+  if (leaving) ({ title, children, footer } = held);
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+    <div
+      inert={leaving}
+      data-leaving={leaving || undefined}
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
+    >
       <div
         className="absolute inset-0 animate-fade-in bg-deep/60"
         onClick={dismissible ? onClose : undefined}
@@ -60,15 +67,19 @@ export function FullPage({ open, onClose, label, children, footer }) {
   useLockScroll(open);
   useEscape(() => onClose?.(), open);
   useFocusTrap(ref, open);
-  if (!open || !ready) return null;
+  const [show, leaving, held] = useLeave(open, { label, children, footer });
+  if (!show || !ready) return null;
+  if (leaving) ({ label, children, footer } = held);
   return createPortal(
     <div
+      inert={leaving}
+      data-leaving={leaving || undefined}
       ref={ref}
       role="dialog"
       aria-modal="true"
       aria-label={label}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex animate-fade-in flex-col bg-canvas text-fg outline-none"
+      className="fixed inset-0 z-50 flex animate-page-up flex-col bg-canvas text-fg outline-none"
     >
       <div className="flex-1 overflow-y-auto px-4 pb-6 pt-[max(12px,env(safe-area-inset-top))]">
         <button
@@ -98,9 +109,11 @@ export function Drawer({ open, onClose, title, children, footer, width = "sm:max
   useLockScroll(open);
   useEscape(() => onClose?.(), open);
   useFocusTrap(ref, open);
-  if (!open || !ready) return null;
+  const [show, leaving, held] = useLeave(open, { title, children, footer, className });
+  if (!show || !ready) return null;
+  if (leaving) ({ title, children, footer, className } = held);
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div inert={leaving} data-leaving={leaving || undefined} className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 animate-fade-in bg-deep/60" onClick={onClose} aria-hidden="true" />
       <aside
         ref={ref}

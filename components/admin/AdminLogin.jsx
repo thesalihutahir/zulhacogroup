@@ -1,18 +1,20 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { shake } from "@/lib/motion";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "firebase/auth";
 import { fbAuth } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
 import { Button } from "@/components/ui/core";
-import { Field, TextInput } from "@/components/ui/forms";
+import { Field, TextInput, PasswordInput } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 
 export default function AdminLogin() {
   const router = useRouter(),
     toast = useToast();
   const [s, setS] = useState({ email: "", password: "" }),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    form = useRef(null);
   async function go(e) {
     e?.preventDefault();
     setBusy(true);
@@ -27,6 +29,7 @@ export default function AdminLogin() {
       } catch {}
       toast.error(/staff|disabled/i.test(x.message) ? x.message : "Email or password is incorrect.");
       setBusy(false);
+      shake(form.current);
     }
   }
   async function reset() {
@@ -37,7 +40,11 @@ export default function AdminLogin() {
     toast.success("If that account exists, a reset email was sent.");
   }
   return (
-    <form onSubmit={go} className="w-full max-w-sm space-y-5 rounded-card bg-card p-6 shadow-md sm:p-8">
+    <form
+      ref={form}
+      onSubmit={go}
+      className="hero-in w-full max-w-sm space-y-5 rounded-card bg-card p-6 shadow-md sm:p-8"
+    >
       <div>
         <h1 className="mb-1 !text-[clamp(1.75rem,5vw,2.5rem)] !font-bold !leading-[1.05] !tracking-[-0.035em]">
           Staff sign in
@@ -58,9 +65,8 @@ export default function AdminLogin() {
       </Field>
       <Field label="Password">
         {(p) => (
-          <TextInput
+          <PasswordInput
             {...p}
-            type="password"
             required
             value={s.password}
             onChange={(e) => setS({ ...s, password: e.target.value })}

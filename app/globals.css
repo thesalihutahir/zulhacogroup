@@ -299,6 +299,258 @@
     transform: scale(1.05);
   }
 }
+/* Movement. It explains what happened (a page opened, a list arrived, money landed), is short, and slows down as it
+   arrives. These play when something is first drawn, so moving between pages plays them again and a refresh does not.
+   "backwards", never "both": a finished movement must not leave a layer that traps menus or fixed bars.
+   Android app twin: lib/ui/motion.dart. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* A work screen: the title, then each block under it. */
+  .page-head,
+  .page-head ~ *,
+  .account-web main > .wrap > * {
+    animation: fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .page-head ~ :nth-child(2),
+  .account-web main > .wrap > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .page-head ~ :nth-child(3),
+  .account-web main > .wrap > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .page-head ~ :nth-child(4),
+  .account-web main > .wrap > :nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  .page-head ~ :nth-child(n + 5),
+  .account-web main > .wrap > :nth-child(n + 5) {
+    animation-delay: 0.2s;
+  }
+  /* The round buttons of the title row are on every page, so only the title itself moves; and anything holding a bar
+     fixed to the screen only fades, because a moving parent would carry the bar along. */
+  .page-head,
+  .page-head ~ :has(.sticky-bar, .fixed),
+  .account-web main > .wrap > :has(.sticky-bar, .fixed) {
+    animation-name: fade-in;
+  }
+  .page-head .ph-title {
+    animation: fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .page-head ~ .doc-export {
+    animation: none;
+  }
+  /* Rows of a list, one after another; from the ninth on, together. */
+  .rows-in > li,
+  .jobs-table tbody tr {
+    animation: row-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: 0.3s;
+  }
+  .rows-in > li:nth-child(1),
+  .jobs-table tbody tr:nth-child(1) {
+    animation-delay: 0.04s;
+  }
+  .rows-in > li:nth-child(2),
+  .jobs-table tbody tr:nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .rows-in > li:nth-child(3),
+  .jobs-table tbody tr:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .rows-in > li:nth-child(4),
+  .jobs-table tbody tr:nth-child(4) {
+    animation-delay: 0.13s;
+  }
+  .rows-in > li:nth-child(5),
+  .jobs-table tbody tr:nth-child(5) {
+    animation-delay: 0.16s;
+  }
+  .rows-in > li:nth-child(6),
+  .jobs-table tbody tr:nth-child(6) {
+    animation-delay: 0.19s;
+  }
+  .rows-in > li:nth-child(7),
+  .jobs-table tbody tr:nth-child(7) {
+    animation-delay: 0.22s;
+  }
+  .rows-in > li:nth-child(8),
+  .jobs-table tbody tr:nth-child(8) {
+    animation-delay: 0.26s;
+  }
+  /* A job's progress fills up to where the job is. */
+  .step-line {
+    transform-origin: left;
+    animation: step-line 0.3s ease-out backwards;
+    animation-delay: calc(0.15s + var(--i) * 0.11s);
+  }
+  .step-dot {
+    animation: pop 0.34s ease-out backwards;
+    animation-delay: calc(0.25s + var(--i) * 0.11s);
+  }
+  /* "It is done": the tile pops in, a ring of its colour spreads from it once, the tick follows. */
+  .done-mark {
+    animation: pop 0.4s ease-out 0.08s backwards;
+  }
+  .done-mark > svg {
+    animation: pop 0.36s ease-out 0.26s backwards;
+  }
+  .done-mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    z-index: -1;
+    animation: ring 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.32s;
+  }
+  /* Things that close leave quicker than they came. */
+  [data-leaving] {
+    pointer-events: none;
+  }
+  [data-leaving].animate-toast-in,
+  [data-leaving].animate-page-up,
+  [data-leaving] > * {
+    animation: leave 0.18s ease-in forwards;
+  }
+  [data-leaving].animate-toast-in > *,
+  [data-leaving].animate-page-up > * {
+    animation: none;
+  }
+  [data-leaving] > .animate-slide-up {
+    animation-name: leave-down;
+  }
+  [data-leaving] > .animate-slide-in {
+    animation-name: leave-right;
+  }
+  /* The public website: the top of a page comes in on its own; sections further down as they scroll into view.
+     Browsers without scroll-linked movement simply show them. */
+  .site-web main > section:first-of-type .band-in > * {
+    animation: fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .site-web main > section:first-of-type .band-in > :nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .site-web main > section:first-of-type .band-in > :nth-child(n + 3) {
+    animation-delay: 0.22s;
+  }
+  @supports (animation-timeline: view()) and (animation-range: entry 0px entry 200px) {
+    .site-web main > section:not(:first-of-type) .band-in > :is(div, p, a, img, picture, form, blockquote),
+    .site-web main > section:not(:first-of-type) .band-in > :is(ul, ol) > li,
+    .site-web main > section:not(:first-of-type) .band-in > dl > div {
+      animation: scroll-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 200px;
+    }
+  }
+  /* The admin's side menu on phones: its rows slide in as the page moves aside, and follow the finger. */
+  @media (max-width: 1023.98px) {
+    .admin-side > *,
+    .admin-side li {
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease-out;
+    }
+    .admin-side > :not(ul),
+    .admin-side li {
+      opacity: var(--out, 0);
+      transform: translateX(calc((1 - var(--out, 0)) * -30px));
+    }
+    .admin-side li:nth-child(2) {
+      transition-delay: 0.02s;
+    }
+    .admin-side li:nth-child(3) {
+      transition-delay: 0.04s;
+    }
+    .admin-side li:nth-child(4) {
+      transition-delay: 0.06s;
+    }
+    .admin-side li:nth-child(5) {
+      transition-delay: 0.08s;
+    }
+    .admin-side li:nth-child(n + 6),
+    .admin-side > button {
+      transition-delay: 0.1s;
+    }
+  }
+}
+/* Anything pressed gives a little under the finger. */
+.press {
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease-out,
+    background-color 0.15s ease-out;
+}
+.press:active {
+  transform: scale(0.985);
+}
+@media (prefers-reduced-motion: reduce) {
+  .press:active {
+    transform: none;
+  }
+}
+/* Browsers that draw their own eye in a password box: ours is there already. */
+.password-box::-ms-reveal,
+.password-box::-ms-clear {
+  display: none;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+@keyframes step-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.3;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes leave-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes leave-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes scroll-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
 @keyframes fade-up {
   from {
     opacity: 0;

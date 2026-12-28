@@ -75,7 +75,8 @@ export async function GET(_req, { params }) {
       // How the job page describes it: a proof, from the client, or from staff (and shared with the client)
       who: `${f.kind === "proof" ? "proof" : f.source === "customer" ? "from the client" : "from staff"}${
         f.visibility === "customer" && f.source !== "customer" ? " · shared" : ""
-      }`,
+      }${f.unscanned ? " · not virus-scanned" : ""}`,
+      unscanned: !!f.unscanned,
     })),
     messages: p.messages.map((m) => ({
       at: m.at,

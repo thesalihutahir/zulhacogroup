@@ -106,7 +106,13 @@ export default async function JobPage({ params, searchParams }) {
       title={f.name}
       sub={[
         f.kind === "proof" ? "Proof" : f.source === "customer" ? "From the customer" : "From staff",
-        f.status === "clean" ? "safe to open" : f.status === "pending" ? "still being checked" : "blocked, not safe",
+        f.unscanned && f.status === "clean"
+          ? "not virus-scanned: open it only if you were expecting it"
+          : f.status === "clean"
+            ? "safe to open"
+            : f.status === "pending"
+              ? "still being checked"
+              : "blocked, not safe",
       ].join(", ")}
     />
   );
