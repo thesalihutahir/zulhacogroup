@@ -55,6 +55,7 @@ export async function POST(req) {
     division: pay.division,
     amountKobo: pay.amountKobo,
     email: pay.email,
+    name: pay.name,
     method: b.method,
     recurring: pay.recurring,
   });
