@@ -48,7 +48,7 @@ export default function PaystackDesk({ needs, tabs, silent }) {
       value={r.value}
       status={r.status}
       statusTone={r.statusTone}
-      onClick={() => setOpen(r)}
+      {...(r.href ? { href: r.href } : { onClick: () => setOpen(r) })}
     />
   );
   return (

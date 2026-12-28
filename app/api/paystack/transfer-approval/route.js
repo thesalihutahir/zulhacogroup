@@ -1,10 +1,12 @@
 import crypto from "crypto";
 import { db } from "@/lib/firebase-admin";
+import { isOurTransfer, maySend } from "@/lib/transfers";
+import { approvalToken } from "@/lib/transfers-page";
 import { clientIp, PAYSTACK_IPS } from "@/lib/core/paystack-sig.js";
 
 // Transfer approval URL. Paystack asks this before sending any transfer; we answer 200 (approve) or 400 (reject).
-// Approve only payroll transfers we created, for the exact amount, from a pay run that was approved and released.
-// Dashboard: Settings > Preferences > Transfer Approval:  https://YOURDOMAIN/api/paystack/transfer-approval?token=<PAYSTACK_APPROVAL_TOKEN>
+// Approve only transfers a second person approved here, and payroll transfers from a pay run that was approved and
+// released, each for the exact amount. The full address to give Paystack is shown at Money > Send money > Set up.
 // Must answer within a few seconds, so it only does direct lookups.
 const reject = () => new Response("{}", { status: 400, headers: { "content-type": "application/json" } });
 const approve = () => new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
@@ -15,8 +17,7 @@ const same = (a, b) => {
 };
 
 export async function POST(req) {
-  const token = process.env.PAYSTACK_APPROVAL_TOKEN;
-  if (!token || !same(new URL(req.url).searchParams.get("token") || "", token)) return reject();
+  if (!same(new URL(req.url).searchParams.get("token") || "", approvalToken())) return reject();
   if (process.env.PAYSTACK_ENFORCE_IPS === "1" && !PAYSTACK_IPS.includes(clientIp(req.headers))) return reject();
   let b;
   try {
@@ -29,6 +30,10 @@ export async function POST(req) {
   for (const t of list) {
     const ref = String(t?.reference || ""),
       amount = Number(t?.amount);
+    if (isOurTransfer(ref)) {
+      if (!(await maySend(t))) return reject();
+      continue;
+    }
     if (!ref.startsWith("zgp-") || !amount) return reject();
     const m = await db().collection("payrollTransfers").doc(ref).get();
     if (!m.exists || Number(m.data().amount) !== amount) return reject();

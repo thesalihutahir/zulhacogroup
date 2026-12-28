@@ -222,7 +222,7 @@ function Listbox({ options, value, multi, onPick, searchable, close }) {
     </div>
   );
 }
-/** Custom dropdown. options: [{value,label,hint?}] */
+/** Custom dropdown. options: [{value,label,hint?,icon?}] */
 export function Select({
   value,
   onChange,
@@ -252,7 +252,10 @@ export function Select({
           onClick={toggle}
           className={`input flex items-center justify-between gap-2 text-left ${className}`}
         >
-          <span className={`truncate ${sel ? "" : "text-muted/70"}`}>{sel ? sel.label : placeholder}</span>
+          <span className={`flex min-w-0 flex-1 items-center gap-2.5 ${sel ? "" : "text-muted/70"}`}>
+            {sel?.icon && <Icon name={sel.icon} size={18} className="shrink-0" />}
+            <span className="truncate">{sel ? sel.label : placeholder}</span>
+          </span>
           <Icon name="down" size={18} className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
       )}

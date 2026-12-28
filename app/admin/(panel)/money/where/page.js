@@ -37,6 +37,7 @@ export default async function Where() {
                   rows={[
                     ["Paystack says", naira(c.amount)],
                     ["Our books say", naira(c.ours)],
+                    ...(c.moving ? [["On its way out", naira(c.moving)]] : []),
                     [
                       "Difference",
                       <Badge key="d" tone={c.diff ? "warning" : "success"} dot>

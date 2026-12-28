@@ -2,6 +2,28 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/core";
 import { Money } from "@/components/ui/rows";
 
+const PILL =
+  "flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full text-sm font-semibold no-underline transition-transform active:scale-[0.97]";
+
+/** The one or two buttons at the foot of a dark card; the first is the main one. */
+export function HeroActions({ actions, className = "" }) {
+  if (!actions.length) return null;
+  return (
+    <div className={`mt-[18px] flex gap-2 ${className}`}>
+      {actions.map((a, i) => (
+        <Link
+          key={a.href}
+          href={a.href}
+          className={`${PILL} ${i ? "bg-on-band/15 text-on-band" : "bg-white text-deep dark:bg-primary dark:text-on-primary"}`}
+        >
+          {a.icon && <Icon name={a.icon} size={18} />}
+          {a.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 /** The dark card at the top of a money page: what the figure is, the figure, one line, then its buttons. */
 export function Hero({ label, value, children, action }) {
   return (
@@ -9,15 +31,7 @@ export function Hero({ label, value, children, action }) {
       <p className="text-[13px] text-on-band/75">{label}</p>
       {value !== undefined && <Money value={value} className="mt-1.5 block text-[40px] lg:text-[42px]" />}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-on-band/75">{children}</div>
-      {action && (
-        <Link
-          href={action.href}
-          className="mt-[18px] flex h-[46px] items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-deep no-underline transition-transform active:scale-[0.97] dark:bg-primary dark:text-on-primary"
-        >
-          {action.icon && <Icon name={action.icon} size={18} />}
-          {action.label}
-        </Link>
-      )}
+      <HeroActions actions={[].concat(action || [])} />
     </section>
   );
 }
