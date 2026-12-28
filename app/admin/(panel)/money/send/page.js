@@ -7,7 +7,8 @@ import SendForm from "@/components/admin/money/SendForm";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Send money" };
 
-/** Send money from the Paystack balance (approved 27 Dec 2026). Another person approves it before any money moves. */
+/** Send money from the Paystack balance (approved 27 Dec 2026). Another person approves it before any money
+ *  moves; the CEO and the CFO confirm their own instead. */
 export default async function Send({ searchParams }) {
   const d = await loadSend(await requireStaff(), String((await searchParams)?.again || ""));
   if (!d) redirect("/admin?denied=1");

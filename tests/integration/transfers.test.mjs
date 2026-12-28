@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { installFakeGoogle } from "./fake-firestore.mjs";
 
-installFakeGoogle();
+const fake = installFakeGoogle();
 process.env.PAYSTACK_SECRET_KEY = "sk_test_payments";
 process.env.PAYSTACK_TRANSFER_KEY = "sk_test_sending";
 process.env.MFA_ENCRYPTION_KEY ||= "k".repeat(40);
@@ -21,6 +21,7 @@ const { approveTransfer, getTransfer, checkTransfer } = await import("../../lib/
 const { approvalToken, loadTransfer, loadSend, loadSendSetup } = await import("../../lib/transfers-page.js");
 const { loadPaystack, comparePaystack } = await import("../../lib/paystack-page.js");
 const api = await import("../../app/api/admin/transfers/route.js");
+const phone = await import("../../app/api/admin/trusted-phone/route.js");
 const hook = await import("../../app/api/paystack/webhook/route.js");
 const gate = await import("../../app/api/paystack/transfer-approval/route.js");
 
@@ -32,11 +33,25 @@ globalThis.fetch = async (url, opts = {}) => {
   if (u.host !== "api.paystack.co") return google(url, opts);
   const ok = (data) => res(200, { status: true, data });
   if (u.pathname === "/balance") return ok([{ currency: "NGN", balance: pay.balance }]);
+  if (u.pathname === "/bank/resolve" && pay.limit)
+    return res(429, { status: false, message: "Test mode daily limit of 3 live bank resolves exceeded." });
+  if (u.pathname === "/bank/resolve" && pay.holders)
+    return pay.holders[u.searchParams.get("bank_code")]
+      ? ok({ account_name: pay.holders[u.searchParams.get("bank_code")] })
+      : res(422, { status: false, message: "Could not resolve account name" });
   if (u.pathname === "/bank/resolve")
     return u.searchParams.get("account_number") === "0000000000"
       ? res(422, { status: false, message: "Could not resolve account name" })
       : ok({ account_name: "KADUNA PAPER LTD" });
-  if (u.pathname === "/bank") return ok([{ name: "Jaiz Bank", code: "301" }]);
+  if (u.pathname === "/bank")
+    return ok(
+      [
+        ["301", "Jaiz Bank"],
+        ["999992", "OPay"],
+        ["999991", "PalmPay"],
+        ["057", "Zenith Bank"],
+      ].map(([code, name]) => ({ code, name }))
+    );
   if (u.pathname === "/transferrecipient") {
     pay.recipients++;
     return ok({ recipient_code: "RCP_1" });
@@ -121,11 +136,6 @@ test("the bank gives the name, and a wrong number is refused", async () => {
   assert.equal((await as("hauwa", { ...ask, accountNumber: "0012345678" })).name, "KADUNA PAPER LTD");
   assert.match((await as("hauwa", { ...ask, accountNumber: "0000000000" })).error, /no account with this number/);
   assert.equal((await as("ada", { ...ask, accountNumber: "0012345678" })).status, 403);
-  assert.equal(
-    (await as("abdul", { action: "review", ...details(500) })).status,
-    403,
-    "the CEO approves, never prepares"
-  );
 });
 
 test("review shows the fee and what is left, and saves nothing", async () => {
@@ -276,4 +286,129 @@ test("money sent on Paystack itself is shown to a person", async () => {
   await event("transfer.success", { reference: "made-elsewhere", amount: 500000, recipient: { name: "X" } });
   const all = (await db().collection("moneyIssues").get()).docs.map((d) => d.data());
   assert.ok(all.some((i) => /outside the system/.test(i.title)));
+});
+
+/** What Firebase gives after the password is typed. */
+const typed = (uid, over = {}) => {
+  const now = Math.floor(Date.now() / 1000),
+    b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"),
+    iss = "https://securetoken.google.com/test",
+    claims = { aud: "test", iss, sub: uid, staff: true, auth_time: now - 5, iat: now - 5, exp: now + 3600, ...over },
+    head = `${b64({ alg: "RS256", kid: "k1", typ: "JWT" })}.${b64(claims)}`;
+  return `${head}.${crypto.sign("RSA-SHA256", Buffer.from(head), fake.idPrivateKey).toString("base64url")}`;
+};
+
+test("the CEO and the CFO send alone, with their password only, and the other director is told", async () => {
+  const count = pay.sent.length,
+    want = { action: "send", ...details(900000, { accountNumber: "0012345671" }) };
+  pay.balance = 200000000;
+  const review = await as("abdul", { ...want, action: "review" });
+  assert.deepEqual([review.alone, review.needsSecondStep, review.approvers], [true, false, ["salihu"]]);
+
+  const now = Math.floor(Date.now() / 1000);
+  assert.equal((await as("abdul", want)).code, "need_password");
+  for (const idToken of [
+    "x",
+    typed("salihu"),
+    typed("abdul", { auth_time: now - 600 }),
+    typed("abdul", { staff: false }),
+  ])
+    assert.equal((await as("abdul", { ...want, idToken })).code, "bad_password");
+  assert.equal((await as("hauwa", { ...want, idToken: typed("hauwa") })).status, 403, "Finance cannot");
+  assert.equal(pay.sent.length, count, "nothing was sent or saved by the tries above");
+
+  const r = await as("abdul", { ...want, idToken: typed("abdul") });
+  assert.equal(r.status, "pending", r.error);
+  assert.equal(pay.sent.length, count + 1);
+  const t = await getTransfer(r.id);
+  assert.deepEqual([t.approvals.length, t.approvals[0].uid, t.approvals[0].alone], [1, "abdul", true]);
+  const told = (await db().collection("inbox").get()).docs.map((d) => d.data());
+  const about = told.filter((x) => x.href === `/admin/money/transfer/${r.id}`);
+  assert.deepEqual([about.length, about[0].uid, about[0].title], [1, "salihu", "abdul is sending ₦900,000"]);
+  assert.equal((await as("abdul", { ...want, idToken: typed("abdul") })).code, "repeat");
+});
+
+test("two sends at the same moment: one payment, also when both say it is different", async () => {
+  const count = pay.sent.length,
+    want = { action: "send", ...details(925), idToken: typed("abdul"), again: true };
+  const same = await Promise.all([as("abdul", want), as("abdul", want)]);
+  assert.deepEqual(same.map((r) => r.status).sort(), [409, "pending"]);
+  assert.equal(pay.sent.length, count + 1);
+
+  // A code works once, also when two requests bring it together.
+  const one = await code("abdul"),
+    [x, y] = await Promise.all([1, 2].map(() => mfa.verifyChallenge("abdul", { code: one })));
+  assert.deepEqual([x.ok, y.ok].sort(), [false, true]);
+
+  const ask = { action: "prepare", ...details(935) };
+  const both = await Promise.all([as("hauwa", ask), as("hauwa", ask)]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  assert.equal(both.find((r) => r.status === 409).code, "repeat");
+  // Refused or withdrawn: the same payment can be asked for again.
+  await as("hauwa", { action: "decline", id: both.find((r) => r.status === 200).id });
+  await prepared(935);
+});
+
+test("their own waiting transfer needs the password, not a code", async () => {
+  const r = await as("salihu", { action: "prepare", ...details(910) });
+  assert.equal((await loadTransfer(cfo, r.id)).alone, true);
+  assert.equal((await as("salihu", { action: "approve", id: r.id, code: await code("salihu") })).code, "need_password");
+  const sent = await as("salihu", {
+    action: "approve",
+    id: r.id,
+    idToken: typed("salihu"),
+  });
+  assert.equal(sent.status, "pending", sent.error);
+  // Someone else's transfer still needs the code; a password does not replace it.
+  const id = await prepared(915);
+  assert.equal((await as("salihu", { action: "approve", id, idToken: typed("salihu") })).code, "bad_code");
+  assert.equal((await loadTransfer(cfo, id)).needsSecondStep, false);
+});
+
+test("a phone's fingerprint counts only after the password, for that person, until they sign out everywhere", async () => {
+  const trust = async (uid, body) => {
+    globalThis.__cookie = await signSession({ uid, email: `${uid}@x.com`, staff: true, mfa: "ok" }, 3600);
+    const r = await phone.POST(new Request("http://x/api", { method: "POST", body: JSON.stringify(body) }));
+    return { status: r.status, ...(await r.json()) };
+  };
+  assert.equal((await trust("salihu", { idToken: "x" })).code, "bad_password");
+  assert.equal((await trust("hauwa", { idToken: typed("hauwa") })).status, 403);
+  const { phoneKey } = await trust("salihu", { idToken: typed("salihu") });
+  const stored = (await db().collection("staffPhones").get()).docs.map((d) => JSON.stringify(d.data())).join();
+  assert.ok(!stored.includes(phoneKey.split(".")[1]), "only a hash is kept");
+  const go = async (uid, amount, key) => as(uid, { action: "send", ...details(amount), phoneKey: key });
+  assert.equal((await go("abdul", 920, phoneKey)).code, "bad_phone", "someone else's phone");
+  assert.equal((await go("salihu", 920, `${phoneKey.slice(0, -1)}z`)).code, "bad_phone");
+  assert.equal((await go("salihu", 920, phoneKey)).status, "pending");
+  await db()
+    .collection("staff")
+    .doc("salihu")
+    .update({ sessionsValidFrom: Date.now() - 1000 });
+  await db()
+    .collection("staffPhones")
+    .doc(phoneKey.split(".")[0])
+    .update({ createdMs: Date.now() - 5000 });
+  assert.equal((await go("salihu", 930, phoneKey)).code, "bad_phone");
+  await db().collection("staff").doc("salihu").update({ sessionsValidFrom: 0 });
+});
+
+test("a test key's three look-ups a day: said plainly, not used twice, and an account that always works", async () => {
+  pay.limit = true;
+  const name = (accountNumber, bankCode) => as("hauwa", { action: "name", accountNumber, bankCode });
+  assert.match((await name("7030000002", "999992")).error, /only 3 real accounts a day/);
+  assert.equal((await name("0012345678", "301")).name, "KADUNA PAPER LTD", "kept from before");
+  assert.equal((await name("1000000001", "057")).name, "PAYSTACK TEST ACCOUNT");
+  pay.limit = false;
+});
+
+test("the bank is suggested from the number; a live key keeps only banks that know it", async () => {
+  const ask = async (accountNumber) => (await as("hauwa", { action: "banks", accountNumber })).banks.map((b) => b.name);
+  assert.deepEqual((await ask("7030000002")).slice(0, 2), ["OPay", "PalmPay"]);
+  process.env.PAYSTACK_TRANSFER_KEY = "sk_live_pretend";
+  pay.holders = { 999992: "AISHA BELLO" };
+  const { banks } = await as("hauwa", { action: "banks", accountNumber: "7030000002" });
+  assert.deepEqual(banks, [{ code: "999992", name: "OPay", holder: "AISHA BELLO" }]);
+  process.env.PAYSTACK_TRANSFER_KEY = "sk_test_sending";
+  pay.holders = null;
+  assert.equal((await as("ada", { action: "banks", accountNumber: "7030000002" })).status, 403);
 });

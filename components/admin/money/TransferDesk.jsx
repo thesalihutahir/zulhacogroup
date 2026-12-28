@@ -10,6 +10,7 @@ import { Money } from "@/components/ui/rows";
 import { useDialogs, useToast } from "@/components/ui/feedback";
 import { Hint, Lines } from "@/components/admin/jobs/parts";
 import CodeBox from "./CodeBox";
+import ProveBox from "./ProveBox";
 
 const DOT = {
   done: "bg-primary",
@@ -87,6 +88,18 @@ export default function TransferDesk({ t }) {
     }
     setBusy("");
   };
+  const sendOwn = async (proof) => {
+    try {
+      const r = await post("/api/admin/transfers", { action: "approve", id: t.id, ...proof });
+      play("success", { voice: "admin" });
+      toast.success(r.message);
+      setAsking("");
+      router.refresh();
+    } catch (e) {
+      play("error", { voice: "admin" });
+      throw e;
+    }
+  };
   const refuse = async () => {
     const note = await dialogs.prompt({
       title: "Refuse this transfer?",
@@ -119,7 +132,7 @@ export default function TransferDesk({ t }) {
     return (
       <div className="max-w-2xl pb-20 sm:pb-0">
         <section className="mb-3 rounded-[28px] bg-band p-5 text-on-band">
-          <p className="text-[13px] text-on-band/75">{t.preparedBy} wants to send</p>
+          <p className="text-[13px] text-on-band/75">{t.alone ? "You are sending" : `${t.preparedBy} wants to send`}</p>
           <Money value={t.amount} className="mt-1.5 block text-[40px]" />
           <p className="mt-1.5 text-[13px] text-on-band/75">to {t.to.accountName}</p>
         </section>
@@ -155,25 +168,41 @@ export default function TransferDesk({ t }) {
           </p>
         ) : (
           <Hint icon="lock" className="mt-4 px-2">
-            {t.completes
-              ? "You will confirm with your second sign-in step. The same transfer cannot be sent twice."
-              : "This is above the limit for one person, so the other director must approve it too."}
+            {t.alone
+              ? "You will confirm with your password. The other director is told."
+              : t.completes
+                ? "You will confirm with your second sign-in step. The same transfer cannot be sent twice."
+                : "This is above the limit for one person, so the other director must approve it too."}
           </Hint>
         )}
         <StickyBar>
-          <Button variant="outline" className="flex-1" disabled={!!busy} loading={busy === "decline"} onClick={refuse}>
-            Refuse
+          <Button
+            variant="outline"
+            className="flex-1"
+            disabled={!!busy}
+            loading={busy === "decline"}
+            onClick={t.alone ? withdraw : refuse}
+          >
+            {t.alone ? "Withdraw" : "Refuse"}
           </Button>
           <Button
             className="flex-[1.25] whitespace-nowrap !px-3"
             disabled={!!busy || t.needsSecondStep || (!t.ready && t.completes)}
             onClick={() => setAsking("approve")}
           >
-            {t.completes ? "Approve and send" : "Approve"}
+            {t.alone ? "Send" : t.completes ? "Approve and send" : "Approve"}
           </Button>
         </StickyBar>
+        <ProveBox
+          open={t.alone && asking === "approve"}
+          title={`Send ${naira(t.amount)}?`}
+          text={`To ${t.to.accountName}. It cannot be called back.`}
+          email={t.email}
+          onClose={() => setAsking("")}
+          onDone={sendOwn}
+        />
         <CodeBox
-          open={asking === "approve"}
+          open={!t.alone && asking === "approve"}
           title={t.completes ? `Send ${naira(t.amount)}?` : "Approve this transfer?"}
           text={`To ${t.to.accountName}. ${t.completes ? "It cannot be called back." : ""}`}
           label="Code from your authenticator app"
