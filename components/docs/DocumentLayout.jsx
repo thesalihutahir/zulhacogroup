@@ -32,13 +32,32 @@ export async function DocSheet({
   boxes = [],
   side,
   qr,
+  card,
+  stamp,
   thanks,
   terms,
   contact,
   children,
 }) {
   const d = sheetData(
-      { file, division, title, type, number, subtitle, panel, to, boxes, side, qr, thanks, terms, contact },
+      {
+        file,
+        division,
+        title,
+        type,
+        number,
+        subtitle,
+        panel,
+        to,
+        boxes,
+        side,
+        qr,
+        card,
+        stamp,
+        thanks,
+        terms,
+        contact,
+      },
       site.company
     ),
     w = d.world,
@@ -106,6 +125,15 @@ export async function DocSheet({
                 ))}
               </dl>
             )}
+            {card && (
+              <div className="doc-codecard">
+                <p>
+                  <span className="doc-soft">{card.label}</span>
+                  <strong>{card.code}</strong>
+                </p>
+                {card.note && <p className="doc-soft">{card.note}</p>}
+              </div>
+            )}
             {side?.lines?.length > 0 && (
               <div className="doc-side">
                 <div>
@@ -144,7 +172,7 @@ export async function DocSheet({
           <div className="doc-contact">
             <p>
               <Glyph d={ICONS.mail} />
-              {c.email}
+              {[c.web, c.email].filter(Boolean).join(" · ")}
             </p>
             <p>
               <Glyph d={ICONS.phone} />
@@ -224,6 +252,7 @@ export default function DocumentLayout({
   rows = [],
   totals = [],
   notes,
+  noteTitle = "Note",
   children,
   ...sheet
 }) {
@@ -235,7 +264,7 @@ export default function DocumentLayout({
           <div className="doc-notes">
             {notes && (
               <>
-                <p className="doc-label">Note</p>
+                <p className="doc-label">{noteTitle}</p>
                 <p className="whitespace-pre-wrap">{notes}</p>
               </>
             )}

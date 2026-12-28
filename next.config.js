@@ -22,7 +22,7 @@ const csp = [
   "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com https://*.googleusercontent.com https://*.paystack.co https://*.paystack.com",
   "font-src 'self' data:",
   `connect-src 'self' ${google} ${paystack}`,
-  `frame-src 'self' ${paystack} https://*.firebaseapp.com https://accounts.google.com`,
+  `frame-src 'self' blob: ${paystack} https://*.firebaseapp.com https://accounts.google.com`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

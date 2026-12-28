@@ -3,14 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import { requireStaff } from "@/lib/session";
 import { loadPayslip } from "@/lib/doc-pages";
 import DocumentLayout, { DocTable, DocTotals } from "@/components/docs/DocumentLayout";
-import PrintButton from "@/components/docs/PrintButton";
+import PaperButtons from "@/components/docs/PaperButtons";
 import { Icon } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Payslip" };
 export default async function Payslip({ params }) {
   const staff = await requireStaff();
-  const v = await loadPayslip(staff, (await params).id);
+  const { id } = await params,
+    v = await loadPayslip(staff, id);
   if (v.missing) notFound();
   if (v.denied) redirect("/admin?denied=1");
   return (
@@ -20,7 +21,7 @@ export default async function Payslip({ params }) {
           <Icon name="left" size={14} />
           Back
         </Link>
-        <PrintButton />
+        <PaperButtons href={`/api/papers/payslip/${encodeURIComponent(id)}`} />
       </div>
       <DocumentLayout {...v.doc}>
         <DocTable columns={["Deductions", "Amount"]} rows={v.deductions} />

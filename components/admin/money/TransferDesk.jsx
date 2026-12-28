@@ -5,6 +5,7 @@ import { post } from "@/lib/api-client";
 import { naira } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { Badge, Button, Icon } from "@/components/ui/core";
+import PaperButtons from "@/components/docs/PaperButtons";
 import { StickyBar } from "@/components/ui/app";
 import { Money } from "@/components/ui/rows";
 import { useDialogs, useToast } from "@/components/ui/feedback";
@@ -275,6 +276,7 @@ export default function TransferDesk({ t }) {
               : "If it fails, the money stays in Paystack. If the bank sends it back later, our books show both entries."}
       </Hint>
       <Lines className="rounded-card bg-card p-[18px] shadow-sm" rows={lines} />
+      {t.slip && <PaperButtons href={t.slip} printLabel="Print payment slip" />}
       <CodeBox
         open={asking === "finish"}
         title="Finish this transfer"

@@ -6,6 +6,7 @@ import { naira } from "@/lib/format";
 import { daysUntil } from "@/lib/core/reminders.js";
 import { REGISTERS } from "@/lib/core/registers.js";
 import { Badge, Button, DataTable, EmptyState, Icon } from "@/components/ui/core";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, DatePicker, FileDropzone } from "@/components/ui/forms";
 import { useDialogs } from "@/components/ui/feedback";
@@ -60,16 +61,19 @@ export default function RegisterView({ kind, entries, today }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted">{reg.intro}</p>
-        <Button
-          icon="plus"
-          size="sm"
-          onClick={() => {
-            setShowHistory(false);
-            setEd(blank());
-          }}
-        >
-          Add an entry
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {entries.length > 0 && <PaperMenu href={`/api/papers/list/register?id=${kind}`} title={reg.label} />}
+          <Button
+            icon="plus"
+            size="sm"
+            onClick={() => {
+              setShowHistory(false);
+              setEd(blank());
+            }}
+          >
+            Add an entry
+          </Button>
+        </div>
       </div>
       <DataTable
         rows={entries}

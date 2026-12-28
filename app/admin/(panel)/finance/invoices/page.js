@@ -6,6 +6,7 @@ import InvoicesView from "@/components/admin/finance/InvoicesView";
 import { Hero } from "@/components/admin/money/Hero";
 import { EmptyState } from "@/components/ui/core";
 import { Item, Items } from "@/components/ui/rows";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import PageHead from "@/components/shell/PageHead";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,13 @@ export default async function Owed({ searchParams }) {
   const n = d.rows.length;
   return (
     <div>
-      <PageHead title="Owed to us" back="/admin/money" />
+      <PageHead
+        title="Owed to us"
+        back="/admin/money"
+        action={
+          n > 0 && <PaperMenu href="/api/papers/list/owed" title="Owed to us" className="!border-card !bg-card" />
+        }
+      />
       <div className="max-w-3xl">
         <Hero label={n === 1 ? "1 customer owes" : `${n} customers owe`} value={d.total} />
         {n ? (

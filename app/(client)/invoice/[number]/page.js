@@ -4,9 +4,9 @@ import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { fromMinor } from "@/lib/core/ledger.js";
 import { invoiceDoc, receiptDoc, creditDoc } from "@/lib/doc-parts";
-import { verifyUrl, shortCode, collectText } from "@/lib/verify";
+import { verifyUrl, collectText } from "@/lib/verify";
 import DocumentLayout from "@/components/docs/DocumentLayout";
-import PrintButton from "@/components/docs/PrintButton";
+import PaperButtons from "@/components/docs/PaperButtons";
 import { Button } from "@/components/ui/core";
 import PageHead from "@/components/shell/PageHead";
 import { NotYours, Screen } from "@/components/client/parts";
@@ -70,22 +70,24 @@ export default async function InvoicePage({ params, searchParams }) {
               Credit note {c.number}
             </Button>
           ))}
-        <PrintButton />
+        <PaperButtons
+          href={`/api/papers/invoice/${encodeURIComponent(inv.number)}?${new URLSearchParams({
+            ...(k ? { k } : {}),
+            ...(cn ? { view: "credit", cn: cn.id } : showReceipt ? { view: "receipt" } : {}),
+          })}`}
+        />
       </div>
       {cn ? (
-        <DocumentLayout
-          {...creditDoc(cn, inv, settings, { url: verifyUrl("c", cn.number), code: shortCode("c", cn.number) })}
-        />
+        <DocumentLayout {...creditDoc(cn, inv, settings, { url: verifyUrl("c", cn.number) })} />
       ) : showReceipt ? (
         <DocumentLayout
           {...receiptDoc(inv, payments, settings, out, {
             url: verifyUrl("r", inv.number),
-            code: shortCode("r", inv.number),
             collect: collectText(inv.ref),
           })}
         />
       ) : (
-        <DocumentLayout {...invoiceDoc(inv, settings, { outstanding: out, status: LABEL[inv.status], payUrl })} />
+        <DocumentLayout {...invoiceDoc(inv, settings, { outstanding: out, payUrl })} />
       )}
     </Screen>
   );

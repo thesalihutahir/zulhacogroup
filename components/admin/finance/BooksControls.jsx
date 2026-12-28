@@ -3,7 +3,7 @@ import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
 import { Select } from "@/components/ui/forms";
 import { Button } from "@/components/ui/core";
-import PrintButton from "@/components/docs/PrintButton";
+import PaperButtons from "@/components/docs/PaperButtons";
 import { useAct } from "../useAct";
 
 /** Month and division pickers, plus Prepare now for the accountant or CFO. */
@@ -25,7 +25,7 @@ export default function BooksControls({ month, scope, months, scopes, canPrepare
           {prepared ? "Prepare again" : "Prepare now"}
         </Button>
       )}
-      <PrintButton />
+      <PaperButtons href={`/api/papers/books/${month}?scope=${scope}`} />
     </div>
   );
 }

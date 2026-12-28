@@ -4,7 +4,7 @@ import { moneyText, statementBlocks } from "../lib/core/finance-view.js";
 
 test("money in brackets when negative", () => {
   assert.equal(moneyText(250000), "₦2,500");
-  assert.equal(moneyText(-150), "(₦1.5)");
+  assert.equal(moneyText(-150), "(₦1.50)");
 });
 
 test("profit and loss blocks: two tables, totals, by division", () => {

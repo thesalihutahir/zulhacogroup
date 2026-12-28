@@ -7,6 +7,7 @@ import { play } from "@/lib/sound";
 import { receiptMessage } from "@/lib/core/counter.js";
 import { Button } from "@/components/ui/core";
 import { FullPage, Modal } from "@/components/ui/overlay";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import { Field, TextInput, Select, Checkbox } from "@/components/ui/forms";
 import { Choice, Done, Lines } from "./parts";
 
@@ -194,7 +195,8 @@ export default function TakePayment({ job, open, onClose }) {
 
 /** Money received: the collection code, what was paid, and the ways to hand the receipt over. */
 function Receipt({ r, onClose }) {
-  const first = r.name.split(" ")[0] || "The customer";
+  const first = r.name.split(" ")[0] || "The customer",
+    paper = `/api/papers/invoice/${encodeURIComponent(String(r.number || "").replace(/^RCT/, "INV"))}`;
   return (
     <FullPage
       open
@@ -202,14 +204,22 @@ function Receipt({ r, onClose }) {
       label="Receipt"
       footer={
         <>
-          <Button
-            variant="outline"
+          <PaperMenu
+            size="md"
             icon="printer"
-            href={r.invoiceId ? `/admin/finance/invoices/${r.invoiceId}?view=receipt` : undefined}
+            label="Print"
+            title="Print the receipt"
             disabled={!r.invoiceId}
-          >
-            Print
-          </Button>
+            papers={[
+              {
+                icon: "receipt",
+                title: "Slip",
+                sub: "For the small roll printer",
+                href: `${paper}?view=slip`,
+              },
+              { icon: "file", title: "Full receipt", sub: "Half a page (A5)", href: `${paper}?view=receipt` },
+            ]}
+          />
           <Button icon="whatsapp" href={waLink(r.phone, receiptMessage(r))} target="_blank" rel="noopener noreferrer">
             WhatsApp
           </Button>

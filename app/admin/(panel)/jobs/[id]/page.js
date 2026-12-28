@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import { requireStaff } from "@/lib/session";
 import { loadJobPage } from "@/lib/job-page";
 import { REQUEST_STATUS, ARTWORK_STATUS } from "@/lib/constants";
@@ -292,6 +293,14 @@ export default async function JobPage({ params, searchParams }) {
               >
                 Label
               </Button>
+            )}
+            {order && (
+              <PaperMenu
+                href={`/api/papers/delivery/${order.id}`}
+                icon="truck"
+                label="Delivery note"
+                className="!border-card !bg-card"
+              />
             )}
             {pay && <PayButton job={pay} size="sm" className="hidden lg:inline-flex" />}
           </>
