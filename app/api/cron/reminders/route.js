@@ -1,6 +1,7 @@
 import { cronAuthorized } from "@/lib/cron";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, siteUrl } from "@/lib/api";
+import { adminUrl } from "@/lib/core/division-address.js";
 import { notifyCapability, staffWith } from "@/lib/notify";
 import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
@@ -59,7 +60,7 @@ export async function GET(req) {
       subject: legal.length === 1 ? `${legal[0][0]}: ${legal[0][1]}` : `${legal.length} company deadlines need you`,
       html: wrap(
         "Company deadlines",
-        `<ul>${legal.map(([t, l]) => `<li><strong>${esc(t)}</strong>: ${esc(l)}</li>`).join("")}</ul>${button(`${siteUrl()}/admin/governance`, "Open company papers")}`
+        `<ul>${legal.map(([t, l]) => `<li><strong>${esc(t)}</strong>: ${esc(l)}</li>`).join("")}</ul>${button(new URL(adminUrl("/admin/governance"), siteUrl()).href, "Open company papers")}`
       ),
     });
   }

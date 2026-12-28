@@ -15,7 +15,7 @@ export async function resolve(spec, ctx, next) {
   if (spec === "react") return { url: "data:text/javascript,export const cache = (fn) => fn;", shortCircuit: true }; // per-request memo is not needed in tests
   if (spec === "next/headers")
     return {
-      url: "data:text/javascript,export const headers = async () => new Headers(globalThis.__testHeaders || {}); export const cookies = async () => ({ get: (n) => { const v = globalThis.__cookies ? globalThis.__cookies[n] : globalThis.__cookie; return v ? { name: n, value: v } : undefined; }, set(n, v) { if (globalThis.__cookies) globalThis.__cookies[n] = v; }, delete(n) { if (globalThis.__cookies) delete globalThis.__cookies[n]; } });",
+      url: "data:text/javascript,export const headers = async () => new Headers(globalThis.__testHeaders || {}); export const cookies = async () => ({ get: (n) => { const v = globalThis.__cookies ? globalThis.__cookies[n] : globalThis.__cookie; return v ? { name: n, value: v } : undefined; }, set(n, v) { if (globalThis.__cookies) globalThis.__cookies[n] = v; }, delete(c) { const n = c.name || c; if (globalThis.__cookies) delete globalThis.__cookies[n]; } });",
       shortCircuit: true,
     };
   if (spec === "next/server")

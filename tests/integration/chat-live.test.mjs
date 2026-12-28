@@ -50,7 +50,7 @@ async function browser(cookies, fn) {
 }
 const both = async () => ({
   zg_customer: await signSession(CUSTOMER, 3600),
-  zg_staff: await signSession(STAFF, 3600),
+  zg_admin: await signSession(STAFF, 3600),
 });
 
 test("one browser can be signed in to both sides, and signing out of one keeps the other", async () => {
@@ -67,7 +67,7 @@ test("one browser can be signed in to both sides, and signing out of one keeps t
 });
 
 test("a customer cookie never counts as staff, and the old shared cookie still works for its own side", async () => {
-  await browser({ zg_staff: await signSession(CUSTOMER, 3600) }, async () => assert.equal(await S.getStaff(), null));
+  await browser({ zg_admin: await signSession(CUSTOMER, 3600) }, async () => assert.equal(await S.getStaff(), null));
   await browser({ zg_session: await signSession(CUSTOMER, 3600) }, async () => {
     assert.equal((await S.getCustomer()).email, "aisha@x.com");
     assert.equal(await S.getStaff(), null);
