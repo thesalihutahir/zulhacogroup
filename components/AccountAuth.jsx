@@ -18,7 +18,7 @@ import {
 import { fbAuth } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
 import { Button, Icon } from "@/components/ui/core";
-import { Field, TextInput } from "@/components/ui/forms";
+import { Field, TextInput, PasswordInput } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 
 const safeNext = (n) =>
@@ -313,10 +313,9 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
         {mode !== "reset" && (
           <Field label="Password" required hint={mode === "signup" ? "At least 8 characters." : undefined}>
             {(p) => (
-              <TextInput
+              <PasswordInput
                 {...p}
                 name="password"
-                type="password"
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 value={f.password}
                 onChange={(e) => set("password", e.target.value)}

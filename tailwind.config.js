@@ -66,7 +66,13 @@ module.exports = {
         "slide-up": { from: { transform: "translateY(100%)" }, to: { transform: "none" } },
         "slide-in": { from: { transform: "translateX(100%)" }, to: { transform: "none" } },
         "toast-in": {
-          from: { opacity: 0, transform: "translateY(-8px) scale(.98)" },
+          from: { opacity: 0, transform: "translateY(-20px) scale(.96)" },
+          to: { opacity: 1, transform: "none" },
+        },
+        "page-up": { from: { opacity: 0, transform: "translateY(48px)" }, to: { opacity: 1, transform: "none" } },
+        pop: {
+          from: { opacity: 0, transform: "scale(.5)" },
+          "60%": { transform: "scale(1.12)" },
           to: { opacity: 1, transform: "none" },
         },
         shimmer: { "100%": { transform: "translateX(100%)" } },
@@ -77,6 +83,8 @@ module.exports = {
         "scale-in": "scale-in .2s cubic-bezier(.22,1,.36,1) both",
         "slide-up": "slide-up .3s cubic-bezier(.22,1,.36,1) both",
         "slide-in": "slide-in .3s cubic-bezier(.22,1,.36,1) both",
+        "page-up": "page-up .38s cubic-bezier(.22,1,.36,1) backwards",
+        pop: "pop .32s ease-out backwards",
         "toast-in": "toast-in .25s cubic-bezier(.22,1,.36,1) both",
       },
     },

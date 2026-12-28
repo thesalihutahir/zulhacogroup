@@ -47,7 +47,7 @@ export const Hint = ({ icon = "info", children, className = "" }) => (
 /** The big "it is done" top of a finished screen. */
 export const Done = ({ icon = "success", title, children }) => (
   <div className="py-2 text-center">
-    <span className="mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-success-bg text-success-fg">
+    <span className="done-mark relative mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-success-bg text-success-fg">
       <Icon name={icon} size={30} />
     </span>
     <p className="mt-4 text-[1.75rem] font-bold leading-tight tracking-[-0.03em]">{title}</p>

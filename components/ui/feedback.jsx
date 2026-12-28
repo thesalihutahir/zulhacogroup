@@ -17,16 +17,24 @@ const TONE = {
 };
 
 function ToastItem({ t, onClose }) {
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(false),
+    [leaving, setLeaving] = useState(false),
+    done = useRef(onClose);
+  done.current = onClose;
   useEffect(() => {
+    if (leaving) {
+      const id = setTimeout(() => done.current(), 170);
+      return () => clearTimeout(id);
+    }
     if (paused || !t.duration) return;
-    const id = setTimeout(onClose, t.duration);
+    const id = setTimeout(() => setLeaving(true), t.duration);
     return () => clearTimeout(id);
-  }, [paused, t.duration, onClose]);
+  }, [paused, leaving, t.duration]);
   const [icon, color] = TONE[t.tone] || TONE.info;
   return (
     <div
       role={t.tone === "error" ? "alert" : "status"}
+      data-leaving={leaving || undefined}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className="pointer-events-auto flex w-full animate-toast-in items-start gap-3 rounded-row bg-card p-4 text-fg shadow-lg sm:w-[22rem]"
@@ -39,7 +47,7 @@ function ToastItem({ t, onClose }) {
       <button
         type="button"
         aria-label="Dismiss"
-        onClick={onClose}
+        onClick={() => setLeaving(true)}
         className="-mr-1 -mt-1 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-panel"
       >
         <Icon name="close" size={16} />

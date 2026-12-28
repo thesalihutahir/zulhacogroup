@@ -11,7 +11,7 @@ export function Band({ tone = "page", id, className = "", inner = "", children, 
   const bg = tone === "alt" ? "bg-panel" : tone === "dark" ? "bg-band text-on-band" : "bg-page";
   return (
     <section id={id} data-world={world} className={cx(bg, "py-14 sm:py-20 lg:py-24", className)} {...rest}>
-      <div className={cx("wrap", inner)}>{children}</div>
+      <div className={cx("wrap band-in", inner)}>{children}</div>
     </section>
   );
 }
@@ -41,12 +41,16 @@ export function MoreLink({ href, children, className = "" }) {
     <Link
       href={href}
       className={cx(
-        "inline-flex items-center gap-1.5 font-semibold text-primary no-underline hover:underline",
+        "group/more inline-flex items-center gap-1.5 font-semibold text-primary no-underline hover:underline",
         className
       )}
     >
       {children}
-      <Icon name="right" size={14} />
+      <Icon
+        name="right"
+        size={14}
+        className="transition-transform duration-200 ease-out group-hover/more:translate-x-1"
+      />
     </Link>
   );
 }

@@ -36,7 +36,7 @@ export function Card({ href, className = "", children, as: As = "div", ...rest }
   const cls = cx("block rounded-card bg-card p-5 text-fg shadow-sm", className);
   if (href)
     return (
-      <Link href={href} className={cx(cls, "no-underline transition-shadow hover:shadow-md")} {...rest}>
+      <Link href={href} className={cx(cls, "no-underline press hover:shadow-md")} {...rest}>
         {children}
       </Link>
     );
@@ -96,7 +96,7 @@ export function IconCircle({ icon, size = 44, className = "" }) {
 }
 
 export const RowList = ({ children, className = "", label }) => (
-  <ul className={cx("grid gap-2", className)} aria-label={label}>
+  <ul className={cx("rows-in grid gap-2", className)} aria-label={label}>
     {children}
   </ul>
 );
@@ -147,15 +147,15 @@ export function Row({
     <li className="min-w-0">
       {href && download ? (
         // A plain link: a client-side one would fetch the whole file before anyone asks for it.
-        <a href={href} download className={cx(cls, "no-underline transition-shadow hover:shadow-md")}>
+        <a href={href} download className={cx(cls, "no-underline press hover:shadow-md")}>
           {body}
         </a>
       ) : href ? (
-        <Link href={href} className={cx(cls, "no-underline transition-shadow hover:shadow-md")}>
+        <Link href={href} className={cx(cls, "no-underline press hover:shadow-md")}>
           {body}
         </Link>
       ) : onClick ? (
-        <button type="button" onClick={onClick} className={cx(cls, "transition-shadow hover:shadow-md")}>
+        <button type="button" onClick={onClick} className={cx(cls, "press hover:shadow-md")}>
           {body}
         </button>
       ) : (
@@ -237,7 +237,7 @@ export function StatTile({ label, value, format, note, href, icon, className = "
   );
   const cls = cx("block rounded-card bg-card p-4 text-fg shadow-sm sm:p-5", className);
   return href ? (
-    <Link href={href} className={cx(cls, "no-underline transition-shadow hover:shadow-md")}>
+    <Link href={href} className={cx(cls, "no-underline press hover:shadow-md")}>
       {inner}
     </Link>
   ) : (
@@ -265,15 +265,16 @@ export function StepTracker({ steps, current = 0, className = "", onBand = false
           aria-current={i === current ? "step" : undefined}
         >
           {i > 0 && (
-            <span
-              aria-hidden="true"
-              className={cx("absolute right-1/2 top-[7px] h-0.5 w-full", i <= current ? done : todo)}
-            />
+            <span aria-hidden="true" className={cx("absolute right-1/2 top-[7px] h-0.5 w-full", todo)}>
+              {i <= current && <span className={cx("step-line absolute inset-0", done)} style={{ "--i": i }} />}
+            </span>
           )}
           <span
             aria-hidden="true"
+            style={{ "--i": i }}
             className={cx(
               "relative z-[1] h-4 w-4 rounded-full",
+              i <= current && "step-dot",
               i < current
                 ? done
                 : i === current
@@ -375,12 +376,12 @@ export function StickyBar({ children, className = "" }) {
 /** Grid of icon tiles that lead somewhere (hub home screens, service grids). */
 export function TileGrid({ items, className = "", cols = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" }) {
   return (
-    <ul className={cx("grid gap-3", cols, className)}>
+    <ul className={cx("rows-in grid gap-3", cols, className)}>
       {items.map((t) => (
         <li key={t.href}>
           <Link
             href={t.href}
-            className="flex h-full min-h-[112px] flex-col justify-between gap-3 rounded-card bg-card p-4 text-fg no-underline shadow-sm transition-shadow hover:shadow-md"
+            className="flex h-full min-h-[112px] flex-col justify-between gap-3 rounded-card bg-card p-4 text-fg no-underline shadow-sm press hover:shadow-md"
           >
             <IconCircle icon={t.icon || "apps"} size={40} />
             <span>
