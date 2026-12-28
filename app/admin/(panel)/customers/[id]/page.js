@@ -26,9 +26,9 @@ export default async function CustomerPage({ params }) {
         sub={[c.organisation, c.phone, c.email !== "–" ? c.email : ""].filter(Boolean).join(", ")}
         action={
           <>
-            {v.seesMoney && v.payments.length + v.jobs.filter((j) => j.owed > 0).length > 0 && (
+            {v.paper && (
               <PaperMenu
-                href={`/api/papers/customer/${enc}`}
+                href={v.paper}
                 icon="file"
                 label="Statement"
                 title={`Statement for ${c.name}`}
