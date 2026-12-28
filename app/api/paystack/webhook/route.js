@@ -4,6 +4,7 @@ import { transferEvent } from "@/lib/transfers";
 import { accountPayment } from "@/lib/pay-accounts";
 import { settle, getAttempt } from "@/lib/payments";
 import { refundProcessed, refundFailed } from "@/lib/refunds";
+import { clearingNow } from "@/lib/clearing";
 import { heard } from "@/lib/paystack-health";
 import { postOrFlag } from "@/lib/money-issues";
 import { notifyCapability } from "@/lib/notify";
@@ -26,6 +27,7 @@ export async function POST(req) {
     secretKey: process.env.PAYSTACK_SECRET_KEY,
   });
   if (!v.ok) return new Response(v.reason, { status: 401 });
+  if (await clearingNow()) return new Response("retry", { status: 503 });
   let evt;
   try {
     evt = JSON.parse(raw);

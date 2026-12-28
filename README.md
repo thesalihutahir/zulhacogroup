@@ -117,7 +117,7 @@ The public site shows default content before Firebase is set up. Quote requests,
 
 **Test logins and fake data, and clearing them at go-live:** signed in as the Super Admin, open **System health → Test data**.
 - **Add test logins and data** creates a sign-in for each company position and two test clients, all `@zulhaco.test` with one shared password shown on that page, then fake requests, quotes, orders, invoices and payments made through the site's own API. No email is sent while it runs, `.test` addresses never get email, and no money moves (payments are recorded by hand).
-- **Clear test data** deletes every business record (requests, quotes, orders, invoices, payments, ledger, tasks, activity, clients…) and every client and test sign-in. Kept: your Super Admin account, staff you added yourself, settings, roles, website content, careers posts and company documents.
+- **Clear test data** deletes every business record (requests, quotes, orders, invoices, payments, ledger, tasks, activity, clients…) and every client and test sign-in. With live Paystack keys it first asks Paystack which payments and transfers are real and keeps those, with their customers, their whole job and their entries in the books; if Paystack does not answer, nothing is cleared. Also kept: your Super Admin account, staff you added yourself, settings, roles, website content, careers posts and company documents.
 - **Clear and go live** does the same and then switches test data off on that project for good.
 
 From a computer, for the test Firebase project only:
