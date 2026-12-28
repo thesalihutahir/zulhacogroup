@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /** One conversation for the app. ?box=prints&id=… The app shows the words; the original layout is on the website. */
 export async function GET(req) {
-  const g = await staffGuard("mail:use");
+  const g = await staffGuard("mail:open");
   if (g.error) return g.error;
   const q = new URL(req.url).searchParams,
     t = await loadMailThread(g.staff, q.get("box"), q.get("id"));

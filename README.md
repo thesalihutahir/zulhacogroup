@@ -232,12 +232,13 @@ Every paper a person can download, print or share is one PDF drawn on the server
 - No paper shows the directors' names (28 December 2026), except the company registers, which are lists of them.
 
 ### 8.6 Company email
-Admin → **Email** reads and answers the company's own addresses (`lib/core/mailboxes.js` lists them and says who may use each). The Android app has the same page.
+Admin → **Email** reads and answers the company's own addresses (`lib/core/mailboxes.js` lists them and says who may use each) and each staff member's own. The Android app has the same page.
 
-- **In:** Cloudflare Email Routing hands each email to our Worker (`email()` in `live/worker.js`, then `live/mail.js`), which forwards it to Gmail as before and keeps a copy through `/api/mail/in`. If one of the two fails the other still has it; if both fail the sender's server is told to try again.
-- **Out:** through the `EMAIL` binding. `allowed_sender_addresses` in `wrangler.jsonc` must be the same list as `lib/core/mailboxes.js` (a test checks).
-- **Secret `MAIL_FORWARD`** (Worker only, never in this public repository): JSON of address to Gmail, `{"prints":"…","info":"…"}`. It also decides whose a personal address is: the staff member who signs in with that Gmail. Without it nothing is forwarded and nobody sees the personal addresses.
-- **A new address:** add it to both lists, deploy, add it to `MAIL_FORWARD` (its Gmail must be a confirmed destination in Cloudflare), then add an Email Routing rule that sends it to the Worker `zulhacogroup`.
+- **In:** Cloudflare Email Routing hands each email to our Worker (`email()` in `live/worker.js`, then `live/mail.js`), which keeps it through `/api/mail/in`. Shared addresses also send a copy to Gmail when that is switched on (Settings → Rules and limits → Company email, off by default). Whatever the switch says, a shared address falls back to Gmail when an email could not be kept or is over 12 MB. If nothing worked the sender's server is told to try again.
+- **Out:** through the `EMAIL` binding. It has no list of allowed senders, because staff addresses are given in the admin: `sendMail` in `lib/mail.js` decides who may write from which address.
+- **A staff member's address** (halima@) is given on their page under Settings → Staff. Email Routing's catch-all rule sends every other name to the Worker, which asks `/api/mail/in` whose it is and refuses unknown names. It is not forwarded to any Gmail. `mailNames/{name}` says whose a name is and is never deleted, so an old name keeps working and nobody else gets it; the emails are under `mailboxes/{account id}`. Only its owner reads it; once their account is switched off, the CEO does.
+- **Secret `MAIL_FORWARD`** (Worker only, never in this public repository): JSON of address to Gmail, `{"prints":"…","info":"…"}`. For the two directors' addresses it only says whose each one is (the staff member who signs in with that Gmail); nothing sent to them is forwarded. Without it nothing is forwarded and nobody sees those two.
+- **A new address:** add it to `lib/core/mailboxes.js`, deploy, add it to `MAIL_FORWARD` (its Gmail must be a confirmed destination in Cloudflare), then add an Email Routing rule that sends it to the Worker `zulhacogroup`.
 - **Kept in** `mailboxes/{address}/threads/{id}/messages/{id}` and Storage `mail/`. The bin empties after 30 days (reminders job). To stop using the page, point the routing rules back at Gmail.
 - **Not covered:** a virus check of incoming files, and notices that an email could not be delivered later on. Attachments up to 15 MB; emails over 12 MB arrive here without theirs, and whole in Gmail.
 

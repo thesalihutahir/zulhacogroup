@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Email" };
 
 export default async function Mail({ searchParams }) {
-  const staff = await requireStaff("mail:use"),
+  const staff = await requireStaff("mail:open"),
     q = await searchParams;
   const v = await loadMail(staff, { box: q.box, view: q.view });
   return (

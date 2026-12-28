@@ -10,9 +10,10 @@ import { Modal } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/feedback";
 import { Head, Item, Items } from "@/components/ui/rows";
 import { Hint } from "@/components/admin/jobs/parts";
+import { addressOf, MAIL_DOMAIN, suggestName } from "@/lib/core/mailboxes.js";
 
 /** Position first, then what the person can do. Choosing a position sets every switch; one can be changed after. */
-export default function PersonForm({ person, self, roles, assignable, switches, canSetDirector }) {
+export default function PersonForm({ person, self, roles, assignable, switches, canSetDirector, mailTaken }) {
   const router = useRouter(),
     toast = useToast();
   const byId = Object.fromEntries(roles.map((r) => [r.id, r]));
@@ -24,6 +25,8 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
       on: person?.on || [],
       active: person?.active ?? true,
       director: !!person?.director,
+      // null = not typed yet: a new person gets the suggested one.
+      mailName: person ? person.mailName : null,
     }),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -32,6 +35,8 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
     setF((p) => ({ ...p, ...patch }));
     setError("");
   };
+  const suggested = suggestName(f.name, mailTaken),
+    mailName = f.mailName ?? suggested;
   const place = (positions) => set({ positions, on: [...new Set(positions.flatMap((id) => byId[id]?.on || []))] });
   const options = roles
     .filter((r) => assignable.includes(r.id) || f.positions.includes(r.id))
@@ -46,6 +51,7 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
         email: f.email,
         title: person?.title || "",
         active: f.active,
+        ...(person?.mailFixed ? {} : { mailName }),
         ...(canSetDirector ? { director: f.director } : {}),
         assignments: f.positions.map((roleId) => ({
           roleId,
@@ -117,6 +123,41 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
             )}
           </Field>
         </div>
+        {(!locked || mailName || person.mailFixed) && <Head title="Company email" />}
+        {person?.mailFixed ? (
+          <Items label="Company email">
+            <Item title={person.mailFixed} sub="Only this person reads it" />
+          </Items>
+        ) : locked && !mailName ? null : (
+          <div className="soft-fields space-y-3 rounded-card bg-card p-[18px] shadow-sm">
+            <Field
+              label={`Name before @${MAIL_DOMAIN}`}
+              hint={
+                mailName
+                  ? `${addressOf(mailName)}. Only this person reads it. If they leave, it goes to the CEO.`
+                  : "Leave it empty if they do not need one."
+              }
+            >
+              {(p) => (
+                <TextInput
+                  {...p}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={30}
+                  disabled={locked}
+                  value={mailName}
+                  onChange={(e) => set({ mailName: e.target.value.toLowerCase().trim() })}
+                />
+              )}
+            </Field>
+            {!mailName && !locked && suggested && (
+              <Button size="sm" variant="soft" onClick={() => set({ mailName: suggested })}>
+                Use {addressOf(suggested)}
+              </Button>
+            )}
+          </div>
+        )}
         <Head title="Can do" />
         <Items label="Can do">
           {switches.map((x) => {
