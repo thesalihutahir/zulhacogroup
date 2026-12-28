@@ -169,7 +169,7 @@ export default function TransferDesk({ t }) {
         ) : (
           <Hint icon="lock" className="mt-4 px-2">
             {t.alone
-              ? "You will confirm with your password and your authenticator code. The other director is told."
+              ? "You will confirm with your password. The other director is told."
               : t.completes
                 ? "You will confirm with your second sign-in step. The same transfer cannot be sent twice."
                 : "This is above the limit for one person, so the other director must approve it too."}

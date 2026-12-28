@@ -38,7 +38,6 @@ const schema = z.discriminatedUnion("action", [
     ...proof,
     bill,
     again: z.boolean().optional(),
-    code: z.string().max(12),
   }),
   z.object({ action: z.literal("review"), ...details }),
   z.object({
@@ -47,7 +46,7 @@ const schema = z.discriminatedUnion("action", [
     bill,
     again: z.boolean().optional(),
   }),
-  z.object({ action: z.literal("approve"), id, code: z.string().max(12), ...proof }),
+  z.object({ action: z.literal("approve"), id, code: z.string().max(12).optional(), ...proof }),
   z.object({ action: z.literal("decline"), id, note: z.string().max(300).optional() }),
   z.object({ action: z.literal("finish"), id, otp: z.string().max(10) }),
   z.object({ action: z.literal("check"), id }),
@@ -88,7 +87,7 @@ async function handlePOST(req) {
       return json({ banks: await banksFor(b.accountNumber) });
     }
     if (b.action === "send") {
-      const t = await sendTransfer(me, b, b.code, b);
+      const t = await sendTransfer(me, b, b);
       await audit(me, "transfer.send_alone", { id: t.id, label: t.to.accountName }, { amount: t.amountKobo / 100 });
       return done(t);
     }

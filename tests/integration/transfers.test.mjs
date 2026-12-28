@@ -298,7 +298,7 @@ const typed = (uid, over = {}) => {
   return `${head}.${crypto.sign("RSA-SHA256", Buffer.from(head), fake.idPrivateKey).toString("base64url")}`;
 };
 
-test("the CEO and the CFO send alone, with their password and code, and the other director is told", async () => {
+test("the CEO and the CFO send alone, with their password only, and the other director is told", async () => {
   const count = pay.sent.length,
     want = { action: "send", ...details(900000, { accountNumber: "0012345671" }) };
   pay.balance = 200000000;
@@ -306,19 +306,18 @@ test("the CEO and the CFO send alone, with their password and code, and the othe
   assert.deepEqual([review.alone, review.needsSecondStep, review.approvers], [true, false, ["salihu"]]);
 
   const now = Math.floor(Date.now() / 1000);
-  assert.equal((await as("abdul", { ...want, code: await code("abdul") })).code, "need_password");
+  assert.equal((await as("abdul", want)).code, "need_password");
   for (const idToken of [
     "x",
     typed("salihu"),
     typed("abdul", { auth_time: now - 600 }),
     typed("abdul", { staff: false }),
   ])
-    assert.equal((await as("abdul", { ...want, idToken, code: await code("abdul") })).code, "bad_password");
-  assert.equal((await as("abdul", { ...want, idToken: typed("abdul"), code: "000000" })).code, "bad_code");
-  assert.equal((await as("hauwa", { ...want, idToken: typed("hauwa"), code: "1" })).status, 403, "Finance cannot");
+    assert.equal((await as("abdul", { ...want, idToken })).code, "bad_password");
+  assert.equal((await as("hauwa", { ...want, idToken: typed("hauwa") })).status, 403, "Finance cannot");
   assert.equal(pay.sent.length, count, "nothing was sent or saved by the tries above");
 
-  const r = await as("abdul", { ...want, idToken: typed("abdul"), code: await code("abdul") });
+  const r = await as("abdul", { ...want, idToken: typed("abdul") });
   assert.equal(r.status, "pending", r.error);
   assert.equal(pay.sent.length, count + 1);
   const t = await getTransfer(r.id);
@@ -326,16 +325,20 @@ test("the CEO and the CFO send alone, with their password and code, and the othe
   const told = (await db().collection("inbox").get()).docs.map((d) => d.data());
   const about = told.filter((x) => x.href === `/admin/money/transfer/${r.id}`);
   assert.deepEqual([about.length, about[0].uid, about[0].title], [1, "salihu", "abdul is sending ₦900,000"]);
-  assert.equal((await as("abdul", { ...want, idToken: typed("abdul"), code: await code("abdul") })).code, "repeat");
+  assert.equal((await as("abdul", { ...want, idToken: typed("abdul") })).code, "repeat");
 });
 
-test("two sends at the same moment: one code sends once, and one payment is kept once", async () => {
+test("two sends at the same moment: one payment, also when both say it is different", async () => {
   const count = pay.sent.length,
-    one = await code("abdul"),
-    want = { action: "send", ...details(925), idToken: typed("abdul"), code: one, again: true };
+    want = { action: "send", ...details(925), idToken: typed("abdul"), again: true };
   const same = await Promise.all([as("abdul", want), as("abdul", want)]);
-  assert.deepEqual(same.map((r) => r.status).sort(), [400, "pending"].sort(), "the same code");
+  assert.deepEqual(same.map((r) => r.status).sort(), [409, "pending"]);
   assert.equal(pay.sent.length, count + 1);
+
+  // A code works once, also when two requests bring it together.
+  const one = await code("abdul"),
+    [x, y] = await Promise.all([1, 2].map(() => mfa.verifyChallenge("abdul", { code: one })));
+  assert.deepEqual([x.ok, y.ok].sort(), [false, true]);
 
   const ask = { action: "prepare", ...details(935) };
   const both = await Promise.all([as("hauwa", ask), as("hauwa", ask)]);
@@ -346,7 +349,7 @@ test("two sends at the same moment: one code sends once, and one payment is kept
   await prepared(935);
 });
 
-test("their own waiting transfer needs the password too, not only the code", async () => {
+test("their own waiting transfer needs the password, not a code", async () => {
   const r = await as("salihu", { action: "prepare", ...details(910) });
   assert.equal((await loadTransfer(cfo, r.id)).alone, true);
   assert.equal((await as("salihu", { action: "approve", id: r.id, code: await code("salihu") })).code, "need_password");
@@ -354,9 +357,12 @@ test("their own waiting transfer needs the password too, not only the code", asy
     action: "approve",
     id: r.id,
     idToken: typed("salihu"),
-    code: await code("salihu"),
   });
   assert.equal(sent.status, "pending", sent.error);
+  // Someone else's transfer still needs the code; a password does not replace it.
+  const id = await prepared(915);
+  assert.equal((await as("salihu", { action: "approve", id, idToken: typed("salihu") })).code, "bad_code");
+  assert.equal((await loadTransfer(cfo, id)).needsSecondStep, false);
 });
 
 test("a phone's fingerprint counts only after the password, for that person, until they sign out everywhere", async () => {
@@ -370,8 +376,7 @@ test("a phone's fingerprint counts only after the password, for that person, unt
   const { phoneKey } = await trust("salihu", { idToken: typed("salihu") });
   const stored = (await db().collection("staffPhones").get()).docs.map((d) => JSON.stringify(d.data())).join();
   assert.ok(!stored.includes(phoneKey.split(".")[1]), "only a hash is kept");
-  const go = async (uid, amount, key) =>
-    as(uid, { action: "send", ...details(amount), phoneKey: key, code: await code(uid) });
+  const go = async (uid, amount, key) => as(uid, { action: "send", ...details(amount), phoneKey: key });
   assert.equal((await go("abdul", 920, phoneKey)).code, "bad_phone", "someone else's phone");
   assert.equal((await go("salihu", 920, `${phoneKey.slice(0, -1)}z`)).code, "bad_phone");
   assert.equal((await go("salihu", 920, phoneKey)).status, "pending");

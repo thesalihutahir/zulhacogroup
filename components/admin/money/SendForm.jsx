@@ -215,16 +215,9 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
             <p className="mt-3 rounded-card bg-warning-bg p-4 text-warning-fg">
               Paystack is not set up to send money yet, so this cannot be sent now.
             </p>
-          ) : review.needsSecondStep ? (
-            <p className="mt-3 rounded-card bg-warning-bg p-4 text-warning-fg">
-              Before you can send money, turn on your second sign-in step.{" "}
-              <a href="/admin/me#security" className="font-semibold underline">
-                Turn it on
-              </a>
-            </p>
           ) : (
             <Hint icon="lock" className="mt-2 px-2">
-              You will confirm with your password and your authenticator code. The other director is told.
+              You will confirm with your password. The other director is told.
             </Hint>
           )}
           {maybeSent && (
@@ -246,7 +239,7 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
               disabled={
                 busy ||
                 maybeSent ||
-                (review.alone ? !review.ready || review.needsSecondStep : !review.approvers.length) ||
+                (review.alone ? !review.ready : !review.approvers.length) ||
                 (!!review.repeat && !sure)
               }
               onClick={review.alone ? () => setProving(true) : ask}
