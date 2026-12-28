@@ -3,7 +3,7 @@ import { json, bad, readJson, staffGuard } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { idempotent } from "@/lib/idempotency";
 import { naira } from "@/lib/format";
-import { transferWords, canPrepare } from "@/lib/core/transfers.js";
+import { transferWords, canPrepare, sendsAlone } from "@/lib/core/transfers.js";
 import {
   approveTransfer,
   checkTransfer,
@@ -13,8 +13,9 @@ import {
   nameCheck,
   prepareTransfer,
   reviewTransfer,
+  sendTransfer,
 } from "@/lib/transfers";
-import { seesTransfer } from "@/lib/transfers-page";
+import { banksFor, seesTransfer } from "@/lib/transfers-page";
 
 const id = z.string().regex(/^zgt-[0-9a-f]{24}$/);
 const account = { accountNumber: z.string().regex(/^\d{10}$/), bankCode: z.string().min(1).max(20) };
@@ -25,20 +26,49 @@ const details = {
   purpose: z.string().min(3).max(200),
   category: z.string().max(60),
 };
+const bill = z.object({ path: z.string().max(400), name: z.string().max(200) }).nullish();
+/** Who is asking, proved again: a fresh sign-in token (password), or the key a trusted phone keeps behind its fingerprint. */
+const proof = { idToken: z.string().max(5000).optional(), phoneKey: z.string().max(200).optional() };
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("name"), ...account }),
+  z.object({ action: z.literal("banks"), accountNumber: account.accountNumber }),
+  z.object({
+    action: z.literal("send"),
+    ...details,
+    ...proof,
+    bill,
+    again: z.boolean().optional(),
+    code: z.string().max(12),
+  }),
   z.object({ action: z.literal("review"), ...details }),
   z.object({
     action: z.literal("prepare"),
     ...details,
-    bill: z.object({ path: z.string().max(400), name: z.string().max(200) }).nullish(),
+    bill,
     again: z.boolean().optional(),
   }),
-  z.object({ action: z.literal("approve"), id, code: z.string().max(12) }),
+  z.object({ action: z.literal("approve"), id, code: z.string().max(12), ...proof }),
   z.object({ action: z.literal("decline"), id, note: z.string().max(300).optional() }),
   z.object({ action: z.literal("finish"), id, otp: z.string().max(10) }),
   z.object({ action: z.literal("check"), id }),
 ]);
+
+/** What to say after money was sent, or an approval was kept. */
+function done(t) {
+  if (t.status === "failed") return json({ error: `${t.error} No money was sent.`, id: t.id }, 502);
+  return json({
+    ok: true,
+    id: t.id,
+    status: t.status,
+    message:
+      {
+        awaiting_approval: "Your approval is recorded. The other director must approve too.",
+        received: `${naira(t.amountKobo / 100)} was received.`,
+        otp: "Paystack wants the code it sent to the company phone.",
+        sending: "Paystack has not answered yet. Do not send it again: we keep checking.",
+      }[t.status] || "Sent to Paystack. It shows Received when the bank confirms.",
+  });
+}
 
 /** Sending money: check a name, review, ask for approval, approve and send, refuse, and ask Paystack what happened. */
 async function handlePOST(req) {
@@ -52,6 +82,15 @@ async function handlePOST(req) {
     if (b.action === "name") {
       if (!canPrepare(me)) return bad("You cannot prepare transfers.", 403);
       return json({ name: await nameCheck(b) });
+    }
+    if (b.action === "banks") {
+      if (!canPrepare(me)) return bad("You cannot prepare transfers.", 403);
+      return json({ banks: await banksFor(b.accountNumber) });
+    }
+    if (b.action === "send") {
+      const t = await sendTransfer(me, b, b.code, b);
+      await audit(me, "transfer.send_alone", { id: t.id, label: t.to.accountName }, { amount: t.amountKobo / 100 });
+      return done(t);
     }
     if (b.action === "review") return json(await reviewTransfer(me, b));
     if (b.action === "prepare") {
@@ -78,20 +117,12 @@ async function handlePOST(req) {
         message: t.status === "withdrawn" ? "Withdrawn. Nothing was sent." : "Refused. Nothing was sent.",
       });
     }
-    const t = b.action === "approve" ? await approveTransfer(me, b.id, b.code) : await finishWithCode(me, b.id, b.otp);
+    const t =
+      b.action === "approve"
+        ? await approveTransfer(me, b.id, b.code, { proof: b })
+        : await finishWithCode(me, b.id, b.otp);
     await audit(me, "transfer.approve", ...about);
-    if (t.status === "failed") return bad(`${t.error} No money was sent.`, 502);
-    return json({
-      ok: true,
-      status: t.status,
-      message:
-        {
-          awaiting_approval: "Your approval is recorded. The other director must approve too.",
-          received: `${naira(t.amountKobo / 100)} was received.`,
-          otp: "Paystack wants the code it sent to the company phone.",
-          sending: "Paystack has not answered yet. Do not send it again: we keep checking.",
-        }[t.status] || "Sent to Paystack. It shows Received when the bank confirms.",
-    });
+    return done(t);
   } catch (e) {
     return json({ error: e.message, code: e.code || null }, e.status || 400);
   }

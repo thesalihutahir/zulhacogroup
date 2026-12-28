@@ -15,12 +15,14 @@ import { num, show } from "@/components/admin/jobs/TakePayment";
 import AmountInput from "./AmountInput";
 import Approver from "./Approver";
 import BillDrop from "./BillDrop";
+import ProveBox from "./ProveBox";
 
 const NEW = "new";
 const digits = (v) => v.replace(/\D/g, "").slice(0, 10);
 
-/** Send money in two screens: who and how much, then "Check and confirm". Nothing moves until a second person approves. */
-export default function SendForm({ payees, banks, banksFailed, kinds, balance, again, children }) {
+/** Send money in two screens: who and how much, then "Check and confirm". Nothing moves until a second person approves,
+ *  or until the CEO or CFO proves it is them. */
+export default function SendForm({ payees, banks, banksFailed, kinds, balance, again, email, children }) {
   const router = useRouter();
   const known = again && payees.find((p) => p.bankCode === again.bankCode && p.accountNumber === again.accountNumber);
   const [who, setWho] = useState(known?.id || (payees.length && !again ? "" : NEW)),
@@ -35,9 +37,12 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
     [adding, setAdding] = useState(false),
     [review, setReview] = useState(null),
     [sure, setSure] = useState(false),
+    [likely, setLikely] = useState([]), // banks this number may belong to: { code, name, holder? }
+    [proving, setProving] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const asked = useRef("");
+  const asked = useRef(""),
+    chosen = useRef(!!again); // the person (or a saved account) has said which bank
 
   // As soon as the number is complete, the bank says whose account it is.
   useEffect(() => {
@@ -56,7 +61,26 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
     );
   }, [bank, acct]);
 
+  // The number alone narrows down the bank. One sure answer is chosen; otherwise the likely ones are offered.
+  useEffect(() => {
+    setLikely([]);
+    if (acct.length !== 10 || chosen.current) return;
+    let here = true;
+    post("/api/admin/transfers", { action: "banks", accountNumber: acct }).then(
+      ({ banks: found }) => {
+        if (!here || chosen.current) return;
+        setLikely(found);
+        if (found.length === 1 && found[0].holder) setBank(found[0].code);
+      },
+      () => {} // only a suggestion: the list still works
+    );
+    return () => {
+      here = false;
+    };
+  }, [acct]);
+
   const choose = (id) => {
+    chosen.current = id !== NEW;
     setWho(id);
     const p = payees.find((x) => x.id === id);
     setBank(p?.bankCode || "");
@@ -106,6 +130,16 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
       play("success", { voice: "admin" });
       router.push(`/admin/money/transfer/${r.id}`);
     });
+  const send = async (proof) => {
+    try {
+      const r = await post("/api/admin/transfers", { action: "send", ...details, bill, again: sure, ...proof });
+      play("success", { voice: "admin" });
+      router.push(`/admin/money/transfer/${r.id}`);
+    } catch (e) {
+      play("error", { voice: "admin" });
+      throw e;
+    }
+  };
   const problem = error && (
     <p role="alert" className="mt-3 rounded-card bg-danger-bg p-4 text-danger-fg">
       {error}
@@ -166,11 +200,28 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
               This account has not been paid {naira(review.amount)} in the last 7 days, so this is not a repeat.
             </Hint>
           )}
-          <Approver
-            names={review.approvers}
-            note="No money leaves before that"
-            nobody="Nobody else can approve a transfer yet."
-          />
+          {!review.alone ? (
+            <Approver
+              names={review.approvers}
+              note="No money leaves before that"
+              nobody="Nobody else can approve a transfer yet."
+            />
+          ) : !review.ready ? (
+            <p className="mt-3 rounded-card bg-warning-bg p-4 text-warning-fg">
+              Paystack is not set up to send money yet, so this cannot be sent now.
+            </p>
+          ) : review.needsSecondStep ? (
+            <p className="mt-3 rounded-card bg-warning-bg p-4 text-warning-fg">
+              Before you can send money, turn on your second sign-in step.{" "}
+              <a href="/admin/me#security" className="font-semibold underline">
+                Turn it on
+              </a>
+            </p>
+          ) : (
+            <Hint icon="lock" className="mt-2 px-2">
+              You will confirm with your password and your authenticator code. The other director is told.
+            </Hint>
+          )}
           {problem}
           <StickyBar>
             <Button variant="outline" className="hidden flex-1 lg:inline-flex" onClick={change}>
@@ -179,12 +230,24 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
             <Button
               className="flex-1"
               loading={busy}
-              disabled={busy || !review.approvers.length || (!!review.repeat && !sure)}
-              onClick={ask}
+              disabled={
+                busy ||
+                (review.alone ? !review.ready || review.needsSecondStep : !review.approvers.length) ||
+                (!!review.repeat && !sure)
+              }
+              onClick={review.alone ? () => setProving(true) : ask}
             >
-              Ask for approval
+              {review.alone ? "Send" : "Ask for approval"}
             </Button>
           </StickyBar>
+          <ProveBox
+            open={proving}
+            title={`Send ${naira(review.amount)}?`}
+            text={`To ${review.to.accountName}. It cannot be called back.`}
+            email={email}
+            onClose={() => setProving(false)}
+            onDone={send}
+          />
         </div>
       </div>
     );
@@ -238,6 +301,7 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
                   id={f.id}
                   value={bank}
                   onChange={(v) => {
+                    chosen.current = true;
                     setBank(v);
                     setWho(NEW);
                   }}
@@ -257,6 +321,11 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
                   className="tabular-nums"
                   value={acct.replace(/^(\d{4})(\d{0,3})(\d*)$/, (_, a, b, c) => [a, b, c].filter(Boolean).join(" "))}
                   onChange={(e) => {
+                    // A bank we suggested, or a saved one, belonged to the number before it was changed.
+                    if (who !== NEW || likely.some((b) => b.code === bank)) {
+                      chosen.current = false;
+                      setBank("");
+                    }
                     setAcct(digits(e.target.value));
                     setWho(NEW);
                   }}
@@ -265,6 +334,30 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
             </Field>
           </div>
           <div aria-live="polite">
+            {likely.length > 0 && !(name.state === "ok" && likely.length === 1) && (
+              <div className="mb-3">
+                <p className="mb-2 text-[13px] text-muted">
+                  {likely.length > 1 ? "It may be one of these" : "It may be this bank"}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {likely.map((b) => (
+                    <button
+                      key={b.code}
+                      type="button"
+                      aria-pressed={bank === b.code}
+                      className={`min-h-[44px] rounded-2xl px-4 py-2 text-left text-sm font-semibold ${bank === b.code ? "bg-primary text-on-primary" : "bg-tint"}`}
+                      onClick={() => {
+                        setBank(b.code);
+                        setWho(NEW);
+                      }}
+                    >
+                      {b.name.replace(/ Digital Services Limited.*/, "")}
+                      {b.holder && <span className="block text-[13px] font-normal">{b.holder}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {banksFailed && (
               <p className="text-sm text-danger-fg">
                 Paystack did not send the list of banks. Open this page again in a minute.
