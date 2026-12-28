@@ -44,7 +44,8 @@ test("a customer is reminded about a proof once, and the company's deadline is t
   await put("filings", "f1", {
     title: "Tax return",
     status: "open",
-    dueDate: new Date(now + 5 * DAY).toISOString().slice(0, 10),
+    // the day in Lagos, one hour ahead of UTC
+    dueDate: new Date(now + 5 * DAY + 3600000).toISOString().slice(0, 10),
   });
   assert.equal((await run(daily)).customers, 1);
   assert.equal((await run(daily)).customers, 0);
