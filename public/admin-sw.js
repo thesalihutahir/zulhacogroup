@@ -1,4 +1,4 @@
-// Zulhaco Admin service worker (scope /admin/). Makes the admin installable and usable through network failures:
+// Zulhaco Admin service worker (scope: see lib/admin-worker.js). Makes the admin installable and usable through network failures:
 //  - the app shell (scripts, styles, fonts, icons) is kept on the device;
 //  - admin pages load fresh when online and fall back to their last saved copy when not;
 //  - actions taken offline are kept by the page's outbox (IndexedDB) and sent on reconnect.
@@ -47,19 +47,23 @@ async function networkFirst(req, fallbackUrl) {
   }
 }
 
+// On admin.zulhacogroup.com the worker has the whole address and its pages have no /admin in front.
+const WHOLE = new URL(self.registration.scope).pathname === "/";
+const isPage = (p) => p.startsWith("/admin") || (WHOLE && !/^\/(api|_next|images)\//.test(p) && !/^\/[^/]*\.[^/]*$/.test(p));
+
 self.addEventListener("fetch", (e) => {
   if (MOVED) return;
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
   // Never store sign-in, session, payment or webhook traffic.
-  if (/^\/(api\/(session|paystack|cron)|admin\/(login|2fa))(\/|$)/.test(url.pathname)) return;
+  if (/^\/(api\/(session|paystack|cron)|(admin\/)?(login|2fa))(\/|$)/.test(url.pathname)) return;
   // App shell: same URL, same file. Cache first.
   if (/^\/(_next\/static|fonts|icons|brand)\//.test(url.pathname)) {
     e.respondWith(caches.open(SHELL).then(async (c) => { const hit = await c.match(req); if (hit) return hit; const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res; }));
     return;
   }
   // Admin pages (full loads and in-app navigations): fresh when possible, last saved copy when not.
-  if (url.pathname.startsWith("/admin")) {
+  if (isPage(url.pathname)) {
     e.respondWith(networkFirst(req, req.mode === "navigate" ? OFFLINE : null));
     return;
   }

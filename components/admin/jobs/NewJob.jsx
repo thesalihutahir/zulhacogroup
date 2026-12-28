@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
 import { uploadTo } from "@/lib/firebase-client";
 import { naira } from "@/lib/format";

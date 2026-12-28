@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Avatar, Button } from "@/components/ui/core";
 import { useToast } from "@/components/ui/feedback";
 

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Icon } from "@/components/ui/core";
 import { useEscape, useLockScroll, useFocusTrap } from "@/lib/hooks";
 

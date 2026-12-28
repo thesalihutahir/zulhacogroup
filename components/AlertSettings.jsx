@@ -1,4 +1,5 @@
 "use client";
+import { adminScope, startAdminWorker } from "@/lib/admin-worker";
 import { useEffect, useState } from "react";
 import { post } from "@/lib/api-client";
 import { Switch } from "@/components/ui/forms";
@@ -36,7 +37,7 @@ export default function AlertSettings({ admin = false, pushOnly = false }) {
         .catch(() => ({}));
       if (!cfg.on) return setPush({ state: "unavailable" });
       if (Notification.permission === "denied") return setPush({ state: "blocked", cfg });
-      const reg = await navigator.serviceWorker.getRegistration(admin ? "/admin/" : "/account/");
+      const reg = await navigator.serviceWorker.getRegistration(admin ? adminScope() : "/account/");
       const sub = await reg?.pushManager.getSubscription();
       setPush({ state: sub ? "on" : "off", cfg });
     })();
@@ -51,9 +52,9 @@ export default function AlertSettings({ admin = false, pushOnly = false }) {
     setBusy(true);
     setError("");
     try {
-      const reg = await navigator.serviceWorker.register(admin ? "/admin-sw.js" : "/account-sw.js", {
-        scope: admin ? "/admin/" : "/account/",
-      });
+      const reg = await (admin
+        ? startAdminWorker()
+        : navigator.serviceWorker.register("/account-sw.js", { scope: "/account/" }));
       await navigator.serviceWorker.ready;
       if (on) {
         const perm = await Notification.requestPermission();

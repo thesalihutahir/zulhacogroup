@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/session";
 import { loadInvoice } from "@/lib/invoices-page";

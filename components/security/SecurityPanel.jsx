@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
 import { groupSecret } from "@/lib/core/totp.js";
 import { Badge, Button, Icon } from "@/components/ui/core";

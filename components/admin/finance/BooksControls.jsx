@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
 import { Select } from "@/components/ui/forms";
 import { Button } from "@/components/ui/core";

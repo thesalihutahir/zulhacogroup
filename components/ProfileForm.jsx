@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
 import AvatarPicker from "@/components/AvatarPicker";
 import { Facts } from "@/components/Facts";

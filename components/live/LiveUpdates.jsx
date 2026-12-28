@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/lib/navigation";
 import { connect } from "@/lib/live-client";
 
 /** Told about every change this person may see: `useLive((what, uids) => …)`. The bell listens here. */
