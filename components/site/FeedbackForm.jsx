@@ -48,13 +48,15 @@ export default function FeedbackForm({ refCode, k }) {
           </button>
         ))}
       </div>
-      <Field label="Your comments">
+      <Field label="Your comments" hint="A few words are enough">
         {(p) => <Textarea {...p} rows={4} value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
-      <Checkbox checked={showName} onChange={setShowName} label="You may show my first name with my feedback" />
-      <Button loading={busy} onClick={send} disabled={text.trim().length < 10}>
-        Send feedback
-      </Button>
+      <div className="flex flex-col items-start gap-5">
+        <Checkbox checked={showName} onChange={setShowName} label="You may show my first name with my feedback" />
+        <Button loading={busy} onClick={send} disabled={text.trim().length < 10}>
+          Send feedback
+        </Button>
+      </div>
     </div>
   );
 }

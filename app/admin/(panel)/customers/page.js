@@ -9,7 +9,7 @@ export const metadata = { title: "Customers" };
 
 export default async function Customers() {
   const staff = await requireStaff("customers:view");
-  const { rows, seesMoney, canAdd } = await loadCustomerList(staff);
+  const { rows, seesMoney, canAdd, feedbackWaiting } = await loadCustomerList(staff);
   return (
     <div>
       <PageHead
@@ -22,7 +22,7 @@ export default async function Customers() {
           )
         }
       />
-      <CustomersView rows={rows} seesMoney={seesMoney} />
+      <CustomersView rows={rows} seesMoney={seesMoney} feedbackWaiting={feedbackWaiting} />
     </div>
   );
 }
