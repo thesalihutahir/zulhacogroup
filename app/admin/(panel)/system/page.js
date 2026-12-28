@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "System health" };
 export default async function System() {
   const me = await requireStaff("system:view");
-  const { data, cfg, owner, tdStatus, tdPreview } = await loadSystem(me);
+  const { data, cfg, owner, tdStatus } = await loadSystem(me);
   return (
     <div className="space-y-6">
       <PageHead
@@ -38,7 +38,7 @@ export default async function System() {
           ))}
         </ul>
       </section>
-      {owner && <TestDataPanel status={tdStatus} preview={tdPreview} />}
+      {owner && <TestDataPanel status={tdStatus} />}
     </div>
   );
 }

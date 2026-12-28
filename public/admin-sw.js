@@ -7,14 +7,22 @@
 // removes itself, with its saved pages and its notifications, so nobody is notified twice.
 const MOVED = location.hostname === "zulhacogroup.com";
 if (!MOVED) importScripts("/push-handlers.js");
-const V = "zga-v2";
+const V = "zga-v3";
 const SHELL = `${V}-shell`, PAGES = `${V}-pages`;
 const OFFLINE = "/admin-offline.html";
 const NET_TIMEOUT = 6000;
 
 self.addEventListener("install", (e) => {
   if (MOVED) return self.skipWaiting();
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll([OFFLINE, "/fonts/Inter-Variable.woff2", "/icons/icon-192.png"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then((c) => Promise.all([
+    c.addAll(["/fonts/Inter-Variable.woff2", "/icons/icon-192.png"]),
+    // Cloudflare sends this address on to /admin-offline, and a browser refuses a redirected answer for a page ("This
+    // site can't be reached"), so only the page itself is kept.
+    fetch(OFFLINE).then(async (r) => {
+      if (!r.ok) throw new Error("offline page");
+      await c.put(OFFLINE, new Response(await r.blob(), { headers: { "content-type": "text/html; charset=utf-8" } }));
+    }),
+  ])).then(() => self.skipWaiting()));
 });
 async function retire() {
   const sub = await self.registration.pushManager?.getSubscription().catch(() => null);
@@ -35,13 +43,19 @@ const saveable = (res) => res && res.ok && res.type === "basic" && !res.redirect
 
 async function networkFirst(req, fallbackUrl) {
   const cache = await caches.open(PAGES);
-  try {
-    const res = await timeout(fetch(req), NET_TIMEOUT);
+  const live = fetch(req).then((res) => {
     if (saveable(res)) cache.put(req, res.clone());
     return res;
+  });
+  try {
+    return await timeout(live, NET_TIMEOUT);
   } catch {
     const hit = await cache.match(req, { ignoreVary: true });
     if (hit) return hit;
+    // Slow is not offline: with nothing saved to show, keep waiting for the answer.
+    try {
+      return await live;
+    } catch {}
     if (fallbackUrl) return (await caches.match(fallbackUrl)) || Response.error();
     return Response.error();
   }
