@@ -8,9 +8,10 @@ import { DIVISION_IDS, requestLink } from "@/lib/core/quote-divisions.js";
 import site from "@/lib/site.json";
 
 /** Public shell. The page colour world is kept on <html> by WorldSync, so header and page follow the division.
+ *  `division`: this is that division's own website, so the menu is about the division.
  *  The signed-in account does not use this shell: see app/(client)/layout.js. */
-export default async function PublicShell({ children }) {
-  const [s, work, posts, faqs] = await Promise.all([getSettings(), getPortfolio(), getPosts(), getFaqs()]);
+export default async function PublicShell({ division = null, children }) {
+  const [s, work, posts, faqs] = await Promise.all([getSettings(), getPortfolio(division), getPosts(), getFaqs()]);
   // Sections with nothing published are left out of the menus until they have content.
   const hide = [!work.length && "/portfolio", !posts.length && "/insights", !faqs.length && "/faq"].filter(Boolean);
   const quote = Object.fromEntries(DIVISION_IDS.map((d) => [d, requestLink(s, d)]));
@@ -32,7 +33,7 @@ export default async function PublicShell({ children }) {
         <WorldSync />
       </Suspense>
       <AttributionCapture />
-      <PublicNav hide={hide} contact={contact} quote={quote}>
+      <PublicNav division={division} hide={hide} contact={contact} quote={quote}>
         <main id="main" tabIndex={-1} className="outline-none">
           {children}
         </main>

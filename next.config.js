@@ -37,6 +37,13 @@ const nextConfig = {
   // Lint runs in CI (npm run lint) rather than blocking a deploy.
   eslint: { ignoreDuringBuilds: true },
   images: { remotePatterns: [{ protocol: "https", hostname: "firebasestorage.googleapis.com" }] },
+  // Each division's own web address, such as prints.zulhacogroup.com (lib/core/division-address.js).
+  async redirects() {
+    return (await import("./lib/core/division-address.js")).divisionRedirects();
+  },
+  async rewrites() {
+    return { beforeFiles: (await import("./lib/core/division-address.js")).divisionRewrites() };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: [...secure, { key: "Content-Security-Policy-Report-Only", value: csp }] },

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requestLink } from "@/lib/core/quote-divisions.js";
+import { askUrl, divisionUrl, mainUrl } from "@/lib/core/division-address.js";
 import site from "@/lib/site.json";
 import { Icon } from "@/components/ui/core";
 import WorldImage from "@/components/ui/WorldImage";
@@ -86,7 +87,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
   const cfg = CONFIG[slug] || {};
   // While the division is switched off for requests (Settings > Request form), its buttons lead to the contact page.
   const ask = requestLink(settings, slug),
-    quote = ask.href;
+    quote = askUrl(slug, ask);
   const chipField = cfg.chip && FORM_FIELDS[slug]?.find((x) => x.key === cfg.chip);
   const chips = chipField && ask.open ? chipField.options.filter((o) => o !== "Other") : [];
   const aid = slug === "aid";
@@ -112,13 +113,13 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
             {aid ? (
               <>
                 {settings.donationsEnabled && (
-                  <Link href="/donate" className={`${onBand} bg-on-band text-band`}>
+                  <Link href={mainUrl("/donate")} className={`${onBand} bg-on-band text-band`}>
                     <Icon name="heart" size={20} />
                     Donate
                   </Link>
                 )}
                 <Link
-                  href={requestLink(settings, "aid", { type: "Partnership" }).href}
+                  href={askUrl("aid", requestLink(settings, "aid", { type: "Partnership" }))}
                   className={`${onBand} ${settings.donationsEnabled ? "border-2 border-on-band/30 text-on-band" : "bg-on-band text-band"}`}
                 >
                   Get involved
@@ -197,7 +198,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
               {services.map((s, i) => (
                 <li key={s.id} className="border-t border-line">
                   <Link
-                    href={`/services/${s.slug}`}
+                    href={divisionUrl(slug, `/services/${s.slug}`)}
                     className="group flex items-center gap-4 py-5 text-fg no-underline"
                   >
                     <Thumb s={s} slug={slug} i={i} />
@@ -224,7 +225,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
                 <div>
                   <H3>{t}</H3>
                   <p className="mt-1 text-[15px] text-muted">{x}</p>
-                  <MoreLink href={requestLink(settings, "aid", { type }).href} className="mt-2">
+                  <MoreLink href={askUrl("aid", requestLink(settings, "aid", { type }))} className="mt-2">
                     Start
                   </MoreLink>
                 </div>
@@ -269,7 +270,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
         <Band tone={tone()} id="work">
           <div className="flex items-end justify-between gap-4">
             <Heading title="Recent work" />
-            <MoreLink href={`/portfolio?division=${slug}`}>See all</MoreLink>
+            <MoreLink href={divisionUrl(slug, "/portfolio")}>See all</MoreLink>
           </div>
           <ul className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
             {shots.map((w) => (
@@ -319,7 +320,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
             <Link href={quote} className={`${onBand} bg-on-band text-band`}>
               {ask.label}
             </Link>
-            <Link href="/services" className={`${onBand} border-2 border-on-band/30 text-on-band`}>
+            <Link href={mainUrl("/services")} className={`${onBand} border-2 border-on-band/30 text-on-band`}>
               Other services
             </Link>
           </div>

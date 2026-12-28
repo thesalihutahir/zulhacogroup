@@ -8,7 +8,7 @@ import WorldImage from "@/components/ui/WorldImage";
 import { Button, Icon } from "@/components/ui/core";
 import Link from "next/link";
 import { StickyBar } from "@/components/ui/app";
-import { WorldMark } from "@/components/theme/WorldSync";
+import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -16,15 +16,21 @@ export async function generateStaticParams() {
   return [];
 }
 export async function generateMetadata({ params }) {
-  const s = await getService((await params).slug);
-  return s ? { title: s.title, description: s.summary || undefined } : {};
+  const s = await getService((await params).service);
+  return s
+    ? {
+        title: `${s.title} | ${getDivision(s.division).name}`,
+        description: s.summary || undefined,
+        alternates: { canonical: divisionUrl(s.division, `/services/${s.slug}`) },
+      }
+    : {};
 }
 
 /** Service: one open page (website look). Prices and turnaround appear only once the founders confirm them. */
 export default async function ServicePage({ params }) {
-  const { slug } = await params;
+  const { slug: division, service: slug } = await params;
   const s = await getService(slug);
-  if (!s) notFound();
+  if (!s || s.division !== division) notFound();
   const d = getDivision(s.division);
   const all = await getServices(s.division);
   const idx = all.findIndex((x) => x.slug === slug);
@@ -36,11 +42,10 @@ export default async function ServicePage({ params }) {
   const quote = requestLink(await getSettings(), s.division, { service: s.slug });
   return (
     <div data-world={s.division} className="bg-page">
-      <WorldMark world={s.division} />
       <section className="wrap grid gap-10 pb-14 pt-8 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-20">
         <div>
           <Link
-            href={`/divisions/${s.division}`}
+            href={divisionUrl(s.division)}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-link no-underline hover:underline"
           >
             <Icon name="left" size={14} />
@@ -71,7 +76,13 @@ export default async function ServicePage({ params }) {
             </div>
           )}
           <StickyBar>
-            <Button href={quote.href} icon={quote.open ? "plus" : "mail"} block size="lg" className="sm:!w-auto">
+            <Button
+              href={askUrl(s.division, quote)}
+              icon={quote.open ? "plus" : "mail"}
+              block
+              size="lg"
+              className="sm:!w-auto"
+            >
               {quote.open ? "Request a quote for this" : "Contact us about this"}
             </Button>
           </StickyBar>
@@ -111,7 +122,7 @@ export default async function ServicePage({ params }) {
               {related.map((r) => (
                 <li key={r.id} className="border-t border-line">
                   <Link
-                    href={`/services/${r.slug}`}
+                    href={divisionUrl(s.division, `/services/${r.slug}`)}
                     className="group flex items-center gap-4 py-5 text-fg no-underline"
                   >
                     <img

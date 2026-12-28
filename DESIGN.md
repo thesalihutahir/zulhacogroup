@@ -14,7 +14,8 @@ big bold titles, round icon buttons, pill chips and a floating charcoal pill nav
 The public pages are a normal company website, not an app (founders, 23 Dec 2026; mockups
 `redesign-2026-12/public-v2/`): a sticky header (logo, Home · Services · About · Our work · Contact, Sign in, Request a
 quote; a menu on phones), a charcoal footer with company details, and open full-width sections (`components/site/web.jsx`:
-`Band`, `Heading`) separated by colour and thin lines, not cards. No pill nav bar on public pages. The homepage says
+`Band`, `Heading`) separated by colour and thin lines, not cards. A division's own address (prints.zulhacogroup.com) has its own menu: Home · Services · Our
+work · Contact · Zulhaco Group. No pill nav bar on public pages. The homepage says
 what the company does and leads to `/services`, which sends visitors to the four divisions. Forms and the quote
 wizard may keep a card surface.
 

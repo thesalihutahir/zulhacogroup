@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/core";
+import { readNote, writeNote } from "@/lib/shared-note";
 
 const OPTIONS = [
   ["light", "Light", "sun"],
@@ -19,19 +20,17 @@ export function applyTheme(pref) {
 export default function ThemeToggle({ compact = false, className = "" }) {
   const [pref, setPref] = useState("system");
   useEffect(() => {
-    setPref(localStorage.getItem("zg-theme") || "system");
+    setPref(readNote("zg-theme") || "system");
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const on = () => {
-      if ((localStorage.getItem("zg-theme") || "system") === "system") applyTheme("system");
+      if ((readNote("zg-theme") || "system") === "system") applyTheme("system");
     };
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
   const choose = (p) => {
     setPref(p);
-    try {
-      localStorage.setItem("zg-theme", p);
-    } catch {}
+    writeNote("zg-theme", p);
     applyTheme(p);
   };
   return (
