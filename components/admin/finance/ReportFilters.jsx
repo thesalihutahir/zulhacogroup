@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { Select } from "@/components/ui/forms";
-import PrintButton from "@/components/docs/PrintButton";
+import PaperButtons from "@/components/docs/PaperButtons";
 
 export default function ReportFilters({ view, from, to, division, months, divisions, canGroup }) {
   const router = useRouter();
@@ -23,7 +23,9 @@ export default function ReportFilters({ view, from, to, division, months, divisi
       />
       <Select value={from} onChange={(v) => go({ from: v })} ariaLabel="From month" options={mo} />
       <Select value={to} onChange={(v) => go({ to: v })} ariaLabel="To month" options={mo} />
-      <PrintButton />
+      <PaperButtons
+        href={`/api/papers/statement/${view}?${new URLSearchParams({ from, to, division: division || "" })}`}
+      />
     </div>
   );
 }

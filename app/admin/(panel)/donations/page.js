@@ -2,6 +2,7 @@ import { loadDonations } from "@/lib/aid-page";
 import { requireStaff } from "@/lib/session";
 import { fmtDate, naira } from "@/lib/format";
 import { Badge, DataTable } from "@/components/ui/core";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import PageHead from "@/components/shell/PageHead";
 import AidTabs from "@/components/admin/AidTabs";
 
@@ -23,6 +24,18 @@ export default async function Donations() {
           {r.status}
         </Badge>
       ),
+    },
+    {
+      key: "paper",
+      label: "",
+      render: (r) =>
+        r.status === "success" && (
+          <PaperMenu
+            href={`/api/papers/donation/${encodeURIComponent(r.id)}`}
+            label="Receipt"
+            title="Donation receipt"
+          />
+        ),
     },
   ];
   return (

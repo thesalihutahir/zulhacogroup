@@ -1,6 +1,7 @@
 import { requireCustomer } from "@/lib/session";
 import { loadAccount } from "@/lib/account-data";
 import { naira } from "@/lib/format";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import PageHead from "@/components/shell/PageHead";
 import { Screen } from "@/components/client/parts";
 import { EmptyState } from "@/components/ui/core";
@@ -32,7 +33,17 @@ export default async function Payments() {
           </Items>
         </>
       )}
-      <Head title="Invoices and receipts" />
+      <div className="mb-3 mt-6 flex items-center justify-between gap-3 px-1">
+        <h2 className="!text-[19px] !font-bold !tracking-[-0.025em]">Invoices and receipts</h2>
+        {a.invoices.length > 0 && (
+          <PaperMenu
+            href="/api/papers/customer/me"
+            icon="file"
+            label="My statement"
+            className="!border-card !bg-card"
+          />
+        )}
+      </div>
       {a.invoices.length ? (
         <Items label="Invoices and receipts">
           {a.invoices.map((i) => (

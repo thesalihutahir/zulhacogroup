@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import PageHead from "@/components/shell/PageHead";
-import { EmptyState, Icon, buttonClass } from "@/components/ui/core";
+import { EmptyState } from "@/components/ui/core";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import { SearchInput } from "@/components/ui/forms";
 import { Tabs } from "@/components/ui/nav";
 import { Head, Item, Items } from "@/components/ui/rows";
@@ -21,7 +22,7 @@ export default function Transactions({ days, more, canPost }) {
     () => days.map((d) => ({ ...d, rows: findRows(d.rows, { kind, q }) })).filter((d) => d.rows.length),
     [days, kind, q]
   );
-  const file = `/api/admin/transactions?${new URLSearchParams({ kind, q })}`;
+  const asked = new URLSearchParams({ kind, q });
   return (
     <div>
       <PageHead
@@ -29,14 +30,13 @@ export default function Transactions({ days, more, canPost }) {
         back="/admin/money"
         action={
           days.length > 0 && (
-            <a
-              href={file}
-              download
-              className={buttonClass({ variant: "soft", size: "sm", className: "!bg-card shadow-sm" })}
-            >
-              <Icon name="download" size={18} />
-              Download
-            </a>
+            <PaperMenu
+              href={`/api/papers/list/transactions?${asked}`}
+              csv={`/api/admin/transactions?${asked}`}
+              title="Transactions"
+              variant="soft"
+              className="!bg-card shadow-sm"
+            />
           )
         }
       />

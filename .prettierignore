@@ -8,3 +8,4 @@ package-lock.json
 *.md
 app/tokens.css
 wrangler.jsonc
+lib/papers/assets

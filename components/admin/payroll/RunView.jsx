@@ -1,4 +1,5 @@
 "use client";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import { useState } from "react";
 import { post } from "@/lib/api-client";
 import { naira } from "@/lib/format";
@@ -186,6 +187,16 @@ export default function RunView(v) {
         </Hint>
       )}
 
+      {run.status !== "cancelled" && run.lines.length > 0 && (
+        <div className="mt-4">
+          <PaperMenu
+            href={`/api/papers/list/payrun?id=${run.id}`}
+            label="Save or print the pay run"
+            title={run.label}
+            className="!border-card !bg-card"
+          />
+        </div>
+      )}
       {released && (canDisburse || canApprove) && (
         <>
           <Head title="Another way" />

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/session";
 import { loadInvoice } from "@/lib/invoices-page";
 import DocumentLayout from "@/components/docs/DocumentLayout";
-import PrintButton from "@/components/docs/PrintButton";
+import PaperButtons from "@/components/docs/PaperButtons";
 import { Button, Icon } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export default async function InvoiceAdmin({ params, searchParams }) {
               {x.label}
             </Button>
           ))}
-          <PrintButton />
+          <PaperButtons href={v.paper} slip={v.slip} />
         </div>
       </div>
       <DocumentLayout {...v.doc} />

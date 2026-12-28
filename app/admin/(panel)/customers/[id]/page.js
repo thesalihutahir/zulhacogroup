@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/session";
 import { loadCustomer } from "@/lib/customers-page";
 import { waLink } from "@/lib/format";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import PageHead from "@/components/shell/PageHead";
 import CustomerJobs from "@/components/admin/customers/CustomerJobs";
 import { Button } from "@/components/ui/core";
@@ -24,30 +25,41 @@ export default async function CustomerPage({ params }) {
         title={c.name}
         sub={[c.organisation, c.phone, c.email !== "–" ? c.email : ""].filter(Boolean).join(", ")}
         action={
-          c.phone && (
-            <>
-              <Button
-                href={`tel:${c.phone}`}
-                icon="phone"
-                size="sm"
-                variant="outline"
+          <>
+            {v.seesMoney && v.payments.length + v.jobs.filter((j) => j.owed > 0).length > 0 && (
+              <PaperMenu
+                href={`/api/papers/customer/${enc}`}
+                icon="file"
+                label="Statement"
+                title={`Statement for ${c.name}`}
                 className="!border-card !bg-card"
-              >
-                Call
-              </Button>
-              <Button
-                href={waLink(c.phone, `Hello ${c.name.split(" ")[0]}, this is Zulhaco.`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                icon="whatsapp"
-                size="sm"
-                variant="outline"
-                className="!border-card !bg-card"
-              >
-                WhatsApp
-              </Button>
-            </>
-          )
+              />
+            )}
+            {c.phone && (
+              <>
+                <Button
+                  href={`tel:${c.phone}`}
+                  icon="phone"
+                  size="sm"
+                  variant="outline"
+                  className="!border-card !bg-card"
+                >
+                  Call
+                </Button>
+                <Button
+                  href={waLink(c.phone, `Hello ${c.name.split(" ")[0]}, this is Zulhaco.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  icon="whatsapp"
+                  size="sm"
+                  variant="outline"
+                  className="!border-card !bg-card"
+                >
+                  WhatsApp
+                </Button>
+              </>
+            )}
+          </>
         }
       />
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start lg:gap-5">

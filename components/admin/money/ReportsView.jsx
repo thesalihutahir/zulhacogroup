@@ -7,6 +7,7 @@ import { play } from "@/lib/sound";
 import { Button, Icon } from "@/components/ui/core";
 import { IconCircle } from "@/components/ui/app";
 import { Head, Item, Items } from "@/components/ui/rows";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import { Field, Select } from "@/components/ui/forms";
 import { Drawer } from "@/components/ui/overlay";
 import { Hint } from "@/components/admin/jobs/parts";
@@ -74,13 +75,23 @@ export default function ReportsView({ period, periods, from, to, months, reports
                   <span className="block text-[13px] leading-snug text-muted">{r.sub}</span>
                 </span>
               </Main>
-              <a
-                href={r.file}
-                aria-label={`Download ${r.title.toLowerCase()} as a spreadsheet`}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-tint active:scale-90"
-              >
-                <Icon name="download" size={18} />
-              </a>
+              {r.paper ? (
+                <PaperMenu
+                  iconOnly
+                  href={r.paper}
+                  csv={r.file}
+                  title={r.title}
+                  label={`Save or print ${r.title.toLowerCase()}`}
+                />
+              ) : (
+                <a
+                  href={r.file}
+                  aria-label={`Download ${r.title.toLowerCase()} as a spreadsheet`}
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-tint active:scale-90"
+                >
+                  <Icon name="download" size={18} />
+                </a>
+              )}
             </li>
           );
         })}

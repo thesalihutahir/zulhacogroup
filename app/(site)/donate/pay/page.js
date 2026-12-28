@@ -40,7 +40,7 @@ export default async function PayDonation({ searchParams }) {
           amountKobo={Math.round(x.amount * 100)}
           methods={methods}
           recurring={!!x.recurring}
-          doneHref="/donate/thanks"
+          doneHref={`/donate/thanks?${new URLSearchParams({ id, k })}`}
           doneLabel="Continue"
         />
       </div>

@@ -1,8 +1,10 @@
 import { Block } from "@/components/site/parts";
+import { PaperMenu } from "@/components/docs/PaperButtons";
 import { Button, Icon } from "@/components/ui/core";
 
 export const metadata = { title: "Thank you", robots: { index: false } };
-export default function Thanks() {
+export default async function Thanks({ searchParams }) {
+  const { id, k } = (await searchParams) || {};
   return (
     <div data-world="aid">
       <Block>
@@ -14,9 +16,19 @@ export default function Thanks() {
           <p className="mb-8 text-muted">
             If your payment went through, Paystack will email you a receipt. May Allah reward your generosity.
           </p>
-          <Button href="/" variant="outline">
-            Back to home
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {id && k && (
+              <PaperMenu
+                size="md"
+                href={`/api/papers/donation/${encodeURIComponent(id)}?k=${encodeURIComponent(k)}`}
+                label="Your receipt"
+                title="Donation receipt"
+              />
+            )}
+            <Button href="/" variant="outline">
+              Back to home
+            </Button>
+          </div>
         </div>
       </Block>
     </div>
