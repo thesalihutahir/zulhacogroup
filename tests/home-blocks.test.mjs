@@ -4,7 +4,7 @@ import { homeBlocks, arranged } from "../lib/core/home-blocks.js";
 
 const DIV = { prints: "Prints", group: "General" };
 const settings = {
-  schedule: null,
+  schedule: undefined, // the normal opening hours
   responseTargetMinutes: 60,
   warnAfterMinutes: 30,
   quoteTier1Limit: 100000,
