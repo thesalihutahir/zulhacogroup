@@ -82,7 +82,8 @@ export async function POST(req) {
       console.error("close month", month, e.message);
       return bad("The month's last entries could not be written, so the month is still open. Try again.", 409);
     }
-    // Closed first and copied after, so nothing can slip in between. Entries already on their way get time to land.
+    // Closed first and copied after, so nothing can slip in between. Entries with a chosen date
+    // check the lock in the same transaction that posts them; the wait is for those dated "now" at midnight.
     const lock = (through) =>
       db()
         .collection("settings")

@@ -153,6 +153,22 @@ test("not this one, then the right one; never one entry twice or a different amo
   await as("hauwa", { action: "bank.link", lineId: again.id, journalId: "p3" }, records);
 });
 
+test("an entry that is being posted while the month is locked does not land in it", async () => {
+  const main = db().collection("settings").doc("main");
+  globalThis.__beforeTxRead = async (path) => {
+    if (path !== "settings/main") return;
+    globalThis.__beforeTxRead = null;
+    await main.set({ ledgerLockedThrough: last }, { merge: true }); // the check has read "open"; the lock lands now
+  };
+  try {
+    await assert.rejects(took("race", "21", 10, "Race"), /closed/);
+    assert.equal((await db().collection("journals").doc("race").get()).exists, false);
+  } finally {
+    globalThis.__beforeTxRead = null;
+    await main.set({ ledgerLockedThrough: "" }, { merge: true });
+  }
+});
+
 test("a month closes only when over and matched, and then takes nothing more", async () => {
   const close = (month) => as("salihu", { action: "close", month }, ledger);
   assert.match((await close(last)).error, /1 bank payment is still to match/);

@@ -90,6 +90,29 @@ test("one line per payment, money in and out, newest first, with page numbers", 
   assert.equal(r.check.ok, true);
 });
 
+test("without a balance column: money out starts a payment too, and only printed totals can prove it", () => {
+  const cols = [40, 130, 330, 420];
+  const line = (y, cells) => cells.flatMap((t, i) => (t ? [put(cols[i], y, t)] : []));
+  const page = [
+    ...line(100, ["Date", "Description", "Money Out", "Money In"]),
+    ...line(120, ["03/12/2026", "From Musa", "", "10,000.00"]),
+    ...line(134, ["04/12/2026", "Paper and ink", "2,500.00", ""]),
+    ...line(148, ["05/12/2026", "Cash paid in", "", "2,000.00"]),
+  ];
+  const r = read([page]);
+  assert.deepEqual(
+    r.lines.map((l) => [l.date, l.amount]),
+    [
+      ["2026-12-03", 10000],
+      ["2026-12-04", -2500],
+      ["2026-12-05", 2000],
+    ]
+  );
+  assert.equal(r.check.ok, false);
+  const totals = [put(40, 60, "Total Money Out 2,500.00"), put(40, 74, "Total Money In 12,000.00")];
+  assert.equal(read([[...totals, ...page]]).check.ok, true);
+});
+
 test("a scan and a PDF that is not a statement say so", () => {
   assert.equal(openPdf([[], []]).error, PDF_WORDS.picture);
   assert.equal(openPdf([[put(40, 100, "Dear customer, your date of birth")]]).error, PDF_WORDS.table);

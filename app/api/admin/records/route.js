@@ -120,11 +120,11 @@ const POSTABLE = [
 const BANKS = ["1000", "1010"];
 
 async function commit(date, docs, journal) {
-  await assertPeriodOpen(at(date));
-  const batch = db().batch();
-  for (const d of docs) d.mode === "update" ? batch.update(d.ref, d.data) : batch.create(d.ref, d.data);
-  addJournal(batch, { ...journal, date: at(date) });
-  await batch.commit();
+  await db().runTransaction(async (tx) => {
+    await assertPeriodOpen(at(date), tx);
+    for (const d of docs) d.mode === "update" ? tx.update(d.ref, d.data) : tx.create(d.ref, d.data);
+    addJournal(tx, { ...journal, date: at(date) });
+  });
 }
 
 export async function POST(req) {
@@ -340,9 +340,9 @@ export async function POST(req) {
       if (!d0.exists) return bad("Not found", 404);
       const e = need("finance:loans", d0.data().division);
       if (e) return e;
-      await assertPeriodOpen(at(x.date));
       let left = 0;
       await db().runTransaction(async (tx) => {
+        await assertPeriodOpen(at(x.date), tx);
         const cur = snap(await tx.get(lref)),
           paid = (cur.payments || []).reduce((t, q) => t + kobo(q.amount), 0),
           owe = cur.schedule.reduce((t, s) => t + s.amountKobo, 0) - paid;
@@ -403,8 +403,8 @@ export async function POST(req) {
       if (!d0.exists) return bad("Not found", 404);
       const e = need("finance:bills", d0.data().division);
       if (e) return e;
-      await assertPeriodOpen(at(x.date));
       await db().runTransaction(async (tx) => {
+        await assertPeriodOpen(at(x.date), tx);
         const cur = snap(await tx.get(bref)),
           owe = kobo(cur.amount) - kobo(cur.paid || 0);
         if (cur.status === "void") throw new Error("This bill was cancelled.");
