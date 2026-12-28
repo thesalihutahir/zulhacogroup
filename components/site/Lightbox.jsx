@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useEscape, useLockScroll, useFocusTrap } from "@/lib/hooks";
 import { Icon, IconButton } from "@/components/ui/core";
 
-/** Full-screen image viewer. items: [{src, alt, caption}] */
+/** Full-screen image viewer. items: [{src, alt, caption, download}] */
 export default function Lightbox({ items, index, onClose, onIndex }) {
   const open = index !== null && index !== undefined,
     [ready, setReady] = useState(false);
@@ -37,7 +37,26 @@ export default function Lightbox({ items, index, onClose, onIndex }) {
         <span className="text-sm text-white/70">
           {index + 1} / {items.length}
         </span>
-        <IconButton icon="close" label="Close" onClick={onClose} className="!text-white hover:!bg-white/15" />
+        <div className="flex items-center gap-1">
+          {it.download && (
+            <a
+              href={it.download}
+              download={it.alt || ""}
+              aria-label="Save to this device"
+              title="Save to this device"
+              className="grid h-11 w-11 place-items-center rounded-full text-white hover:bg-white/15"
+            >
+              <Icon name="download" size={20} />
+            </a>
+          )}
+          <IconButton
+            icon="close"
+            label="Close"
+            size={44}
+            onClick={onClose}
+            className="!text-white hover:!bg-white/15"
+          />
+        </div>
       </div>
       <div
         className="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16"

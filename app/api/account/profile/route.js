@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { getSession } from "@/lib/session";
+import { getCustomer } from "@/lib/session";
 import { customerId } from "@/lib/customers";
 import { json, bad, readJson, sameOrigin } from "@/lib/api";
 
@@ -16,7 +16,7 @@ const schema = z.object({
   prefs: z.object({ emailUpdates: z.boolean(), marketing: z.boolean() }),
 });
 async function me() {
-  const s = await getSession();
+  const s = await getCustomer();
   return s && s.staff !== true && s.email ? s.email.toLowerCase() : null;
 }
 

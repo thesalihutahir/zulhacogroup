@@ -1,11 +1,9 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { pushToCustomer } from "@/lib/push";
-import { json, bad, readJson, staffGuard, loadRequest, trackUrl } from "@/lib/api";
+import { json, bad, readJson, staffGuard, loadRequest } from "@/lib/api";
 import { REQUEST_STATUS } from "@/lib/constants";
-import { sendEmail, wrap, button } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { notifyUser } from "@/lib/notify";
-import { esc } from "@/lib/format";
+import { sendChat } from "@/lib/chat";
 import { idempotent } from "@/lib/idempotency";
 import { can as coreCan, normalizeStaff } from "@/lib/core/roles.js";
 import { protectedUid } from "@/lib/roles-store";
@@ -78,37 +76,14 @@ async function handlePOST(req, { params }) {
     return json({ ok: true });
   }
   if (b?.action === "note" || b?.action === "message") {
-    const body = String(b.body || "")
-      .trim()
-      .slice(0, 4000);
-    if (!body) return bad("Write something first");
-    const toCustomer = b.action === "message";
-    await ref.collection("messages").add({
-      at: FieldValue.serverTimestamp(),
-      from: "staff",
-      authorName: staff.name || staff.email,
-      body,
-      visibility: toCustomer ? "customer" : "internal",
-    });
-    if (toCustomer) {
-      await ref.update(firstResponse);
-      await sendEmail({
-        to: r.customerEmail,
-        event: "request.message",
-        subject: `New message about ${r.ref}`,
-        html: wrap(
-          "New message from Zulhaco",
-          `<p>${esc(body).replace(/\n/g, "<br>")}</p>${button(trackUrl(r), "View and reply")}`
-        ),
-      });
-      await pushToCustomer(r.customerEmail, {
-        title: `New message about ${r.ref}`,
-        body,
-        href: `/account/jobs/${encodeURIComponent(r.ref)}`,
-        sound: "message",
-      });
+    try {
+      await sendChat(
+        { request: r, side: "staff", name: staff.name || staff.email, staff },
+        { body: b.body, internal: b.action === "note" }
+      );
+    } catch (e) {
+      return bad(e.message);
     }
-    await audit(staff, toCustomer ? "request.message" : "request.note", { id, ref: r.ref });
     return json({ ok: true });
   }
   return bad("Unknown action");

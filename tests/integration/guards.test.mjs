@@ -7,7 +7,6 @@ installFakeGoogle();
 const { db } = await import("../../lib/firebase-admin.js");
 const { signSession, verifySession } = await import("../../lib/jwt.js");
 const A = await import("../../lib/api.js");
-const { COOKIE } = await import("../../lib/session.js");
 
 const status = (r) => r.error.status;
 const signIn = async (uid, extra = {}) => {

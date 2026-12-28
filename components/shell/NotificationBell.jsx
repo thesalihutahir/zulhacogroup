@@ -5,6 +5,7 @@ import { post } from "@/lib/api-client";
 import { Icon } from "@/components/ui/core";
 import { IconCircle } from "@/components/ui/app";
 import { Drawer } from "@/components/ui/overlay";
+import { useLive } from "@/components/live/LiveUpdates";
 import { play, unlockSound } from "@/lib/sound";
 
 const ago = (ms) => {
@@ -19,7 +20,7 @@ const ago = (ms) => {
 };
 const ICON = { request: "list", approval: "check", task: "task", leave: "calendar", money: "wallet", info: "bell" };
 
-/** Unread count and list, polled once for the whole admin shell (not once per bell). */
+/** Unread count and list, kept live (and checked now and then) once for the whole admin shell (not once per bell). */
 export function useInbox() {
   const [data, setData] = useState({ items: [], unread: 0 });
   const last = useRef(null);
@@ -52,6 +53,20 @@ export function useInbox() {
     }, 90000);
     return () => clearInterval(t);
   }, [check]);
+  // A new notification shows at once; other changes move the counts in the side menu, so those wait a moment.
+  const due = useRef(null);
+  useLive(({ what, mine }) => {
+    if (due.current && !(mine && what.includes("inbox"))) return;
+    clearTimeout(due.current);
+    due.current = setTimeout(
+      () => {
+        due.current = null;
+        check();
+      },
+      mine && what.includes("inbox") ? 300 : 4000
+    );
+  });
+  useEffect(() => () => clearTimeout(due.current), []);
   return { data, setData, load };
 }
 

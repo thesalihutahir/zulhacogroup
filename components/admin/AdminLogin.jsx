@@ -17,13 +17,13 @@ export default function AdminLogin() {
     e?.preventDefault();
     setBusy(true);
     try {
-      const c = await signInWithEmailAndPassword(fbAuth(), s.email, s.password);
+      const c = await signInWithEmailAndPassword(fbAuth("staff"), s.email, s.password);
       const r = await post("/api/session", { idToken: await c.user.getIdToken(), kind: "staff" });
       router.replace(r.mfa === "pending" ? "/admin/2fa" : "/admin");
       router.refresh();
     } catch (x) {
       try {
-        await signOut(fbAuth());
+        await signOut(fbAuth("staff"));
       } catch {}
       toast.error(/staff|disabled/i.test(x.message) ? x.message : "Email or password is incorrect.");
       setBusy(false);
@@ -32,7 +32,7 @@ export default function AdminLogin() {
   async function reset() {
     if (!s.email) return toast.info("Enter your email first.");
     try {
-      await sendPasswordResetEmail(fbAuth(), s.email);
+      await sendPasswordResetEmail(fbAuth("staff"), s.email);
     } catch {}
     toast.success("If that account exists, a reset email was sent.");
   }
