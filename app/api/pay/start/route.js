@@ -4,7 +4,7 @@ import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { resolvePayable } from "@/lib/payable";
 import { accountFor } from "@/lib/pay-accounts";
-import { ownAccountOn, windowMethods } from "@/lib/core/pay-methods.js";
+import { channelsFor, ownAccountOn, windowMethods } from "@/lib/core/pay-methods.js";
 import { createAttempt, heldPayment, savedCards, settle } from "@/lib/payments";
 import {
   paystackOn,
@@ -26,8 +26,6 @@ const schema = z.object({
   saveCard: z.boolean().optional(),
   card: z.string().max(200).optional(),
 });
-// The names Paystack's own window uses for each way of paying that is switched on in Settings.
-const CHANNEL = { card: "card", transfer: "bank_transfer", ussd: "ussd" };
 
 /** Start a payment. "online" (and "card" for monthly gifts) opens Paystack's secure window; "saved" charges a kept card. */
 export async function POST(req) {
@@ -41,9 +39,7 @@ export async function POST(req) {
     settings = await getSettings(),
     methods = windowMethods(settings, b.kind),
     own = ownAccountOn(settings, b.kind);
-  const channels = Object.keys(CHANNEL)
-    .filter((m) => methods[m])
-    .map((m) => CHANNEL[m]);
+  const channels = channelsFor(methods);
   if (
     b.method === "account"
       ? !own

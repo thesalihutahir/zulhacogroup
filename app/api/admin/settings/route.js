@@ -75,6 +75,8 @@ const schema = z.object({
         ussd: z.boolean(),
         card: z.boolean(),
         account: z.boolean().optional(),
+        bank: z.boolean().optional(),
+        googlePay: z.boolean().optional(),
       }),
       useSubaccounts: z.boolean(),
       feeBearer: z.enum(["account", "subaccount"]),
@@ -101,9 +103,9 @@ export async function POST(req) {
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Check the settings: " + p.error.issues.map((i) => i.path.join(".")).join(", "));
   const cur = await getSettings();
-  // The phone app does not send this switch yet: keep it as it is rather than turning it off.
-  if (p.data.payments && p.data.payments.methods.account === undefined)
-    p.data.payments.methods.account = !!cur.payments?.methods?.account;
+  // An older phone app does not send the newer switches: keep them as they are rather than turning them off.
+  if (p.data.payments)
+    for (const k of ["account", "bank", "googlePay"]) p.data.payments.methods[k] ??= !!cur.payments?.methods?.[k];
   // Only fields that actually change are checked, so one form can serve both sides.
   const same = (k) => JSON.stringify(cur[k] ?? null) === JSON.stringify(p.data[k] ?? null);
   const changed = Object.keys(p.data).filter((k) => !same(k));
