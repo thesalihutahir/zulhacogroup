@@ -11,7 +11,7 @@ const digits = (s) => s.replace(/\D/g, "");
 const SHOW = 60;
 
 /** Every customer by name, with what they owe. */
-export default function CustomersView({ rows, seesMoney }) {
+export default function CustomersView({ rows, seesMoney, feedbackWaiting }) {
   const [q, setQ] = useState(""),
     [who, setWho] = useState("all"),
     [n, setN] = useState(SHOW);
@@ -28,6 +28,16 @@ export default function CustomersView({ rows, seesMoney }) {
   }, [rows, owing, who, q]);
   return (
     <div className="space-y-3.5">
+      <Items label="Feedback">
+        <Item
+          href="/admin/customers/feedback"
+          icon="star"
+          title="Feedback"
+          sub="What customers say"
+          status={feedbackWaiting ? `${feedbackWaiting} waiting` : null}
+          statusTone="warning"
+        />
+      </Items>
       <SearchInput
         value={q}
         onChange={setQ}
