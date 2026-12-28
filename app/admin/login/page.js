@@ -13,8 +13,8 @@ export default function Login() {
       <div className="absolute right-4 top-4">
         <ThemeToggle compact />
       </div>
-      <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <WorldLogo className="h-14" />
+      <div className="flex w-full max-w-sm flex-col items-center gap-10">
+        <WorldLogo shape="stacked" className="h-[120px]" />
         <AdminLogin />
       </div>
     </main>
