@@ -52,6 +52,7 @@ const upload = await import("../../app/api/admin/mail/upload/route.js");
 const file = await import("../../app/api/admin/mail/file/route.js");
 const list = await import("../../app/api/app/mail/route.js");
 const thread = await import("../../app/api/app/mail/thread/route.js");
+const settings = await import("../../app/api/admin/settings/route.js");
 const users = await import("../../app/api/admin/users/route.js");
 const { emptyMailBins } = await import("../../lib/mail.js");
 
@@ -121,10 +122,15 @@ test("each person sees only the addresses that are theirs", async () => {
   assert.equal((await get(list.GET)).status, 401);
 });
 
-test("an email is forwarded, kept once, and announced to those who read that address", async () => {
+test("an email is kept once, copied to Gmail when that is on, and announced to those who read that address", async () => {
   const raw = mime("prints@zulhacogroup.com", { id: "m1@client.com" });
-  assert.deepEqual((await arrive("Prints@zulhacogroup.com", raw)).forwarded, ["prints-gmail@x.com"]);
-  await arrive("prints@zulhacogroup.com", raw); // the same email a second time
+  assert.deepEqual((await arrive("Prints@zulhacogroup.com", raw)).forwarded, []); // copies are off to begin with
+  await as("coo");
+  assert.equal((await post(settings.POST, { mailCopies: true })).status, 403);
+  await as("ceo");
+  assert.equal((await post(settings.POST, { mailCopies: true })).status, 200);
+  // The same email a second time.
+  assert.deepEqual((await arrive("prints@zulhacogroup.com", raw)).forwarded, ["prints-gmail@x.com"]);
   await as("desk");
   const v = await get(list.GET, { box: "prints" });
   assert.equal(v.items.length, 1);
@@ -161,6 +167,16 @@ test("Gmail being busy does not lose an email, and losing both asks the sender t
     /Try again later/
   );
   assert.match((await arrive("nobody@zulhacogroup.com", "x")).rejected, /no such address/);
+  // With copies off, Gmail still catches what could not be kept.
+  await as("ceo");
+  await post(settings.POST, { mailCopies: false });
+  const saved = [];
+  await takeMail(
+    { to: "prints@zulhacogroup.com", raw: new Response("x").body, forward: async (a) => saved.push(a) },
+    process.env,
+    async () => new Response("no", { status: 500 })
+  );
+  assert.deepEqual(saved, ["prints-gmail@x.com"]);
 });
 
 test("an answer goes out in the same conversation, and their answer comes back to it", async () => {
@@ -335,7 +351,7 @@ test("done, back, and the bin, which empties itself after a month", async () => 
 
 test("a very large email is kept without its attachments", async () => {
   const raw = mime("p", { id: "big@client.com", subject: "Big", body: "Hello\r\n" + "x".repeat(WHOLE) });
-  await arrive("prints@zulhacogroup.com", raw);
+  assert.deepEqual((await arrive("prints@zulhacogroup.com", raw)).forwarded, ["prints-gmail@x.com"]); // whole, in Gmail
   await as("desk");
   const id = (await get(list.GET, { box: "prints" })).items[0].id;
   assert.match((await get(thread.GET, { box: "prints", id })).messages[0].note, /attachments are in Gmail/);

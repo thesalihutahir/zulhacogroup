@@ -1,6 +1,7 @@
 import { cronAuthorized } from "@/lib/cron";
 import { bad, json } from "@/lib/api";
 import { findBox, receiveMail } from "@/lib/mail";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,5 +14,6 @@ export async function POST(req) {
   const r = await receiveMail(box, await req.arrayBuffer(), {
     cut: req.headers.get("x-mail-cut") === "1",
   });
-  return json({ ok: true, ...r });
+  // copy: whether the Worker also forwards it to Gmail (Settings, Rules and limits).
+  return json({ ok: true, ...r, copy: !box.own && (await getSettings()).mailCopies === true });
 }
