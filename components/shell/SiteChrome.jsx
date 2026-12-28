@@ -54,7 +54,7 @@ export function SiteHeader({ path, div, home = false, hide = [], quote: quotes =
   const links = home ? divisionLinks(div, hide) : SITE_LINKS.filter(shown(hide)).map(([h, l]) => [h, l, h]);
   const main = home ? mainUrl : (p) => p;
   const ask = quotes[div || "group"] || { open: true, href: "/request-quote" },
-    quote = div === "aid" ? main("/donate") : home ? askUrl(div, ask) : ask.href;
+    quote = div === "aid" ? main("/donate") : div ? askUrl(div, ask) : ask.href;
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-page/90 backdrop-blur-md safe-t print:hidden">

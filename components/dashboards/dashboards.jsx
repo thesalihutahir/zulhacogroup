@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import site from "@/lib/site.json";
 import { Badge, Icon } from "@/components/ui/core";
 import { Panel, Stat, Bars, BarList, Grid, Row } from "./widgets";

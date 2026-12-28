@@ -109,7 +109,7 @@ function cookie(who, staff) {
     })
   ).toString("base64url");
   const sig = crypto.createHmac("sha256", process.env.SESSION_SECRET).update(body).digest("base64url");
-  return `zg_session=${body}.${sig}`;
+  return `${staff ? "zg_admin" : "zg_client"}=${body}.${sig}`;
 }
 async function call(who, path, body, staff = true) {
   const r = await fetch(BASE + path, {

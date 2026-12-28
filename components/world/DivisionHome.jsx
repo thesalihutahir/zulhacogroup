@@ -164,7 +164,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
             {chips.map((p) => (
               <li key={p}>
                 <Link
-                  href={`${quote}&${cfg.chip === "product" ? "product" : cfg.chip}=${encodeURIComponent(p)}`}
+                  href={askUrl(slug, requestLink(settings, slug, { [cfg.chip]: p }))}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line px-4 text-base text-fg no-underline transition-colors hover:border-fg"
                 >
                   {p}

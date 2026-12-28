@@ -7,7 +7,7 @@ import site from "@/lib/site.json";
 import { qrSvg } from "@/lib/qr";
 import { siteUrl } from "@/lib/api";
 import { requestLink } from "@/lib/core/quote-divisions.js";
-import { divisionUrl, mainUrl } from "@/lib/core/division-address.js";
+import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
 
 /** The contact page: the group's, or a division's on its own address. */
 export default async function ContactView({ division = null }) {
@@ -89,7 +89,7 @@ export default async function ContactView({ division = null }) {
               </Button>
             )}
             {ask.open && (
-              <Button href={division ? mainUrl(ask.href) : ask.href} variant="outline">
+              <Button href={division ? askUrl(division.slug, ask) : ask.href} variant="outline">
                 Request a quote
               </Button>
             )}

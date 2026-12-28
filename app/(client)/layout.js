@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import ClientNav from "@/components/shell/ClientNav";
 import LiveUpdates from "@/components/live/LiveUpdates";
 import { PageFrame } from "@/components/shell/SlideFrame";
 import AttributionCapture from "@/components/site/AttributionCapture";
 import { WorldSync } from "@/components/theme/WorldSync";
+import { divisionOfHost } from "@/lib/core/division-address.js";
 import { accountHolder } from "@/lib/account-data";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +14,9 @@ export const dynamic = "force-dynamic";
  *  all sit in the account frame with its side menu. Opened from a link without signing in, they stand alone. The
  *  public website's header and menu never show here. */
 export default async function ClientLayout({ children }) {
-  const me = await accountHolder();
+  const me = await accountHolder(),
+    h = await headers(),
+    away = !!divisionOfHost(h.get("x-forwarded-host") || h.get("host") || "");
   return (
     <div className="min-h-dvh bg-canvas print:bg-white">
       <a
@@ -26,7 +30,7 @@ export default async function ClientLayout({ children }) {
       </Suspense>
       <AttributionCapture />
       {me ? (
-        <ClientNav me={{ name: me.name, photo: me.photo }}>
+        <ClientNav away={away} me={{ name: me.name, photo: me.photo }}>
           <LiveUpdates side="customer" />
           {children}
         </ClientNav>

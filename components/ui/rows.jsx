@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { Icon, Badge } from "./core";
 import { IconCircle } from "./app";
 import { naira } from "@/lib/format";
@@ -25,7 +25,21 @@ export const Items = ({ children, label, className = "" }) => (
 );
 
 /** One row (href: a page, file: a download, onClick: a button, none: plain; `compact`: a lower plain row, for a list of switches): icon, title, one line under it, and a figure or a status on the right. */
-export function Item({ href, icon, tone, title, sub, value, status, statusTone, children, file, onClick, compact, pressed }) {
+export function Item({
+  href,
+  icon,
+  tone,
+  title,
+  sub,
+  value,
+  status,
+  statusTone,
+  children,
+  file,
+  onClick,
+  compact,
+  pressed,
+}) {
   const body = (
     <>
       {icon && <IconCircle icon={icon} size={42} className={TONE[tone] || ""} />}
@@ -44,7 +58,9 @@ export function Item({ href, icon, tone, title, sub, value, status, statusTone, 
         </span>
       )}
       {children}
-      {(href || onClick) && pressed === undefined && value == null && !status && <Icon name="right" size={16} className="shrink-0 text-muted" />}
+      {(href || onClick) && pressed === undefined && value == null && !status && (
+        <Icon name="right" size={16} className="shrink-0 text-muted" />
+      )}
     </>
   );
   return (

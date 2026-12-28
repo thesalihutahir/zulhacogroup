@@ -1,6 +1,6 @@
 "use client";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/ui/Link";
+import { usePathname } from "@/lib/navigation";
 import { Icon } from "@/components/ui/core";
 import NotificationBell from "./NotificationBell";
 import { useShell } from "./shell-context";

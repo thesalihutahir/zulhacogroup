@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { useToast } from "@/components/ui/feedback";
 
 /** Runs an async action with a busy flag, toasts the result and refreshes the page data. */

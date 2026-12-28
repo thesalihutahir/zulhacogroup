@@ -19,6 +19,7 @@ import {
 import { mainUrl } from "@/lib/core/division-address.js";
 import { fbAuth } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
+import { readNote, writeNote } from "@/lib/shared-note";
 import { rememberSignedIn } from "@/lib/signed-in";
 import { Button, Icon } from "@/components/ui/core";
 import { Field, TextInput, PasswordInput } from "@/components/ui/forms";
@@ -95,11 +96,12 @@ export const sayAuth = (e) => say(e);
 export async function sendSignInLink(email, next) {
   try {
     await sendSignInLinkToEmail(fbAuth(), email, {
-      url: `${window.location.origin}/account/verify`,
+      // The account is on the main address, also when the request form was a division's.
+      url: new URL(mainUrl("/account/verify"), window.location.origin).href,
       handleCodeInApp: true,
     });
-    localStorage.setItem("zg_email", email);
-    localStorage.setItem("zg_next", safeNext(next));
+    writeNote("zg_email", email, 1);
+    writeNote("zg_next", safeNext(next), 1);
     return true;
   } catch (e) {
     console.error("sign-in link", e?.code || e);
@@ -429,9 +431,9 @@ export function AccountVerify() {
     try {
       const cred = await signInWithEmailLink(fbAuth(), addr, window.location.href);
       await startSession(cred.user);
-      const to = safeNext(localStorage.getItem("zg_next"));
-      localStorage.removeItem("zg_email");
-      localStorage.removeItem("zg_next");
+      const to = safeNext(readNote("zg_next"));
+      writeNote("zg_email", null);
+      writeNote("zg_next", null);
       router.replace(to);
       router.refresh();
     } catch {
@@ -446,7 +448,7 @@ export function AccountVerify() {
       setFailed(true);
       return;
     }
-    const saved = localStorage.getItem("zg_email");
+    const saved = readNote("zg_email");
     if (saved) finish(saved);
     else {
       setAsk(true);

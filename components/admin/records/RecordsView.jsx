@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Tabs } from "@/components/ui/nav";
 import AssetsTab from "./AssetsTab";
 import LoansTab from "./LoansTab";

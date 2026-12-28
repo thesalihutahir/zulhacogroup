@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 import { naira } from "@/lib/format";
 import { Button, EmptyState, Badge } from "@/components/ui/core";
 import { Tabs } from "@/components/ui/nav";
@@ -41,7 +41,7 @@ export default function JobsView({ rows, divisions, initial = {}, canCreate, can
     const p = new URLSearchParams(window.location.search);
     if (id) p.set("step", id);
     else p.delete("step");
-    window.history.replaceState(null, "", `${path}${p.size ? `?${p}` : ""}`);
+    window.history.replaceState(null, "", `${window.location.pathname}${p.size ? `?${p}` : ""}`);
   };
   const code = canHandOver && /\d/.test(q) ? readCode(q) : null;
   const empty = (

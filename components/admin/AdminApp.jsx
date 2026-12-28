@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Icon } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { listOutbox, flushOutbox, dropOutbox, onOutbox } from "@/lib/offline/outbox";
+import { startAdminWorker } from "@/lib/admin-worker";
 import { fmtDate } from "@/lib/format";
 
 /** Registers the admin app's service worker and keeps the offline outbox moving. Shows connection state and unsent actions. */
@@ -21,8 +22,7 @@ export default function AdminApp() {
   }, [refresh]);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production")
-      navigator.serviceWorker.register("/admin-sw.js", { scope: "/admin/" }).catch(() => {});
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") startAdminWorker().catch(() => {});
     setOnline(navigator.onLine);
     refresh();
     send();

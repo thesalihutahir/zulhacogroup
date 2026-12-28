@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 /** Aid funds and Donations are one subject: these links join the two pages. */
 export default function AidTabs({ current }) {

@@ -1,6 +1,6 @@
 "use client";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/ui/Link";
+import { usePathname } from "@/lib/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, Avatar } from "@/components/ui/core";
 import { ShellContext } from "@/components/shell/shell-context";

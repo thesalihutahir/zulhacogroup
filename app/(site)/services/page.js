@@ -43,7 +43,7 @@ export default async function Services() {
         const ask =
           d.slug === "aid"
             ? { label: "Support our work", href: "/donate" }
-            : { label: link.label, href: link.open ? link.href : askUrl(d.slug, link) };
+            : { label: link.label, href: askUrl(d.slug, link) };
         return (
           <section key={d.slug} id={d.slug} data-world={d.slug} className="scroll-mt-20 bg-page">
             <div

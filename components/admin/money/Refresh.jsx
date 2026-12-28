@@ -1,6 +1,6 @@
 "use client";
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Button, Icon, Spinner } from "@/components/ui/core";
 
 /** Ask for the figures again. `plain`: the small white word beside "Updated today, 4:42 PM" on the dark card. */

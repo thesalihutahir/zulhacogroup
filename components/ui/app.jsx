@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { Icon, Badge } from "./core";
 
 /* App kit: the building blocks every screen is made of (public site, client account and admin).
