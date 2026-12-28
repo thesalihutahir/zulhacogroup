@@ -9,7 +9,7 @@ import { checkAttempt } from "@/lib/payments";
 import { checkMoney } from "@/lib/money-check";
 
 export const maxDuration = 60;
-// Called every ~5 minutes by a scheduler (GitHub Actions, cron-job.org or Cloudflare) with: Authorization: Bearer $CRON_SECRET
+// Called every 5 minutes by Cloudflare (live/jobs.js) with: Authorization: Bearer $CRON_SECRET
 export async function GET(req) {
   if (!cronAuthorized(req)) return bad("Unauthorized", 401);
   const s = await getSettings();

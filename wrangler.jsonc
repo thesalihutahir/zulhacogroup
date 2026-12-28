@@ -6,6 +6,8 @@
   "compatibility_date": "2026-10-09",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Regular jobs, in UTC (Lagos is one hour ahead). What each time runs is in live/jobs.js.
+  "triggers": { "crons": ["*/5 * * * *", "0 6 * * *", "15 22 * * *"] },
   "observability": { "enabled": true },
   // Live rooms: one small object per audience, holding open connections only (live/room.js).
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveRoom" }] },

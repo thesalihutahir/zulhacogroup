@@ -80,12 +80,12 @@ Unzip the new version over the repository and push. Files that a version removes
 Every site photo is a placeholder in `public/images/<division>/`. To use a real photo, save it as `.webp` with the **same file name** (about 2400 px wide; portrait `-mobile` versions about 1080 px) and push. Smaller copies for phones are made automatically at build time (`scripts/image-sizes.mjs`). Only use photos of your own real work, or clearly mark illustrations.
 
 ### 3.4 Scheduled jobs
-All scheduled jobs are called by **GitHub Actions** (`.github/workflows/cron.yml`) on the live site, so they run whether production is on Cloudflare or Vercel. In GitHub → Settings → Secrets and variables → Actions, add `SITE_URL` (the live address, e.g. `https://zulhacogroup.com`) and `CRON_SECRET` (the **same** value as on the live host). Run the workflow once by hand to check it.
+Cloudflare starts them itself on the live site. The times are in `wrangler.jsonc` (in UTC) and what runs at each time is in `live/jobs.js`. The only setting they need is `CRON_SECRET` on the Cloudflare Worker.
 - **Daily (07:00 Lagos):** deadline and expiry reminders plus tidying (`/api/cron/reminders`).
 - **Nightly (23:15 Lagos):** on the last day of a month, prepares that month's books (`/api/cron/books`).
 - **Every 5 minutes:** response-time (SLA) alerts, virus-scan retries and checks on online payments that never reported back (`/api/cron/sla` and `/api/cron/scan`).
-- Vercel Cron (`vercel.json`) also calls the two daily jobs on the Vercel site. Both are safe to run twice, so this does no harm when Vercel is only the test site.
-- If you make the repository private, GitHub Actions minutes become limited (2,000 a month free; a 5-minute job uses about 8,600). Then use a free external scheduler instead, such as cron-job.org: two jobs every 5 minutes, `GET https://YOURDOMAIN/api/cron/sla` and `/api/cron/scan`, plus `/api/cron/reminders` daily at 07:00 Lagos and `/api/cron/books` daily at 23:15 Lagos, each with the header `Authorization: Bearer <CRON_SECRET>`. Then disable the GitHub workflow.
+- To see past runs: Cloudflare dashboard, the `zulhacogroup` Worker, Settings, Trigger Events. Each job also writes a `job ...` line in the logs.
+- No other host runs them. If the site moves away from Cloudflare, the new host must call the same addresses at the same times.
 - Every scheduled address refuses calls without the secret, and refuses all calls if the secret is shorter than 32 characters.
 
 ### 3.5 Firebase rules and automatic clean-up

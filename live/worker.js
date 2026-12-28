@@ -1,5 +1,7 @@
-// The Cloudflare entry point: the website as OpenNext builds it, plus the live rooms, which Next.js cannot host.
+// The Cloudflare entry point: the website as OpenNext builds it, plus what Next.js cannot host:
+// the live rooms and the regular jobs.
 import site from "../.open-next/worker.js";
+import { runJobs } from "./jobs.js";
 import { readNote } from "../lib/core/ticket.js";
 
 export { LiveRoom } from "./room.js";
@@ -16,6 +18,9 @@ const worker = {
     const headers = new Headers(request.headers);
     headers.set("x-live-who", JSON.stringify({ id: pass.id, side: pass.side, name: pass.name, chat: pass.chat }));
     return env.LIVE.getByName(pass.room).fetch(new Request(request, { headers }));
+  },
+  async scheduled(event, env, ctx) {
+    await runJobs(event.cron, env.CRON_SECRET, (req) => site.fetch(req, env, ctx));
   },
 };
 export default worker;
