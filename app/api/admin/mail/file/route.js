@@ -8,7 +8,7 @@ const PICTURE = /^image\/(png|jpeg|webp|gif)$/;
 
 /** An attachment, streamed through the server. ?view=1 shows a picture in the page; everything else is a download. */
 export async function GET(req) {
-  const g = await staffGuard("mail:use");
+  const g = await staffGuard("mail:open");
   if (g.error) return g.error;
   const q = new URL(req.url).searchParams,
     f = await mailFile(g.staff, Object.fromEntries(q));

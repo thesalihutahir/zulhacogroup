@@ -4,10 +4,30 @@ import * as M from "../lib/core/mailboxes.js";
 import { plainText } from "../lib/core/email-send.js";
 
 test("which address an email is for", () => {
-  assert.equal(M.boxOf("Prints+jan@Zulhacogroup.com"), "prints");
-  assert.equal(M.boxOf("prints@zulhacogroup.com.evil.example"), null);
-  assert.equal(M.boxOf("salihutahir@zulhacogroup.com"), null);
+  assert.equal(M.nameAt("Prints+jan@Zulhacogroup.com"), "prints");
+  assert.equal(M.nameAt("prints@zulhacogroup.com.evil.example"), null);
   assert.deepEqual(M.forwards("not json"), {});
+});
+test("names a staff member can have", () => {
+  for (const ok of ["halima", "halima.yusuf", "h2", "musa-ali"]) assert.equal(M.nameProblem(ok), null, ok);
+  for (const no of [
+    "h",
+    "halima.",
+    "a..b",
+    "2pac",
+    "Halima",
+    "a b",
+    "a@b",
+    "x".repeat(31),
+    "prints",
+    "ceo",
+    "postmaster",
+  ])
+    assert.ok(M.nameProblem(no), no);
+  assert.equal(M.suggestName("  Hálima Yusuf"), "halima");
+  assert.equal(M.suggestName("Halima Yusuf", ["halima"]), "halima.yusuf");
+  assert.equal(M.suggestName("Halima", ["halima"]), "");
+  assert.equal(M.suggestName(""), "");
 });
 test("who is it really from", () => {
   const pass = "mx.cloudflare.net; dkim=pass; spf=pass; dmarc=pass policy.dmarc=none";

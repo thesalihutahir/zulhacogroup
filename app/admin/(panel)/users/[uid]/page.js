@@ -19,13 +19,14 @@ export default async function Person({ params }) {
         sub={person ? person.positions : undefined}
       />
       <PersonForm
-        key={person ? `${person.uid}:${person.on}:${person.positions}:${person.active}` : "new"}
+        key={person ? `${person.uid}:${person.on}:${person.positions}:${person.active}:${person.mailName}` : "new"}
         person={person}
         self={person?.uid === me.uid}
         roles={v.roles}
         assignable={v.assignable}
         switches={v.switches}
         canSetDirector={v.canSetDirector}
+        mailTaken={v.mailTaken}
       />
     </div>
   );

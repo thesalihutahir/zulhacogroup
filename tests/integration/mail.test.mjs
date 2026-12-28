@@ -2,7 +2,6 @@
 import "./boot.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { installFakeGoogle, signIns } from "./fake-firestore.mjs";
 
 const { docs } = installFakeGoogle();
@@ -47,14 +46,15 @@ globalThis.__testMailer = {
 const { db } = await import("../../lib/firebase-admin.js");
 const { signSession } = await import("../../lib/jwt.js");
 const { takeMail, WHOLE } = await import("../../live/mail.js");
-const { MAILBOXES, addressOf } = await import("../../lib/core/mailboxes.js");
 const incoming = await import("../../app/api/mail/in/route.js");
 const act = await import("../../app/api/admin/mail/route.js");
 const upload = await import("../../app/api/admin/mail/upload/route.js");
 const file = await import("../../app/api/admin/mail/file/route.js");
 const list = await import("../../app/api/app/mail/route.js");
 const thread = await import("../../app/api/app/mail/thread/route.js");
-const { emptyMailBins } = await import("../../lib/mail.js");
+const settings = await import("../../app/api/admin/settings/route.js");
+const users = await import("../../app/api/admin/users/route.js");
+const { emptyMailBins, giveMailName } = await import("../../lib/mail.js");
 
 const as = async (uid) =>
   (globalThis.__cookie = await signSession({ uid, email: `${uid}@x.com`, staff: true, mfa: "ok" }, 3600));
@@ -98,15 +98,6 @@ const arrive = async (to, raw, { refuse } = {}) => {
   return seen;
 };
 
-test("the Worker may send from exactly the addresses in the list", () => {
-  const text = fs.readFileSync(new URL("../../wrangler.jsonc", import.meta.url), "utf8");
-  const allowed = JSON.parse(text.match(/"allowed_sender_addresses":\s*(\[[^\]]*\])/)[1]);
-  assert.deepEqual(
-    allowed,
-    MAILBOXES.map((b) => addressOf(b.id))
-  );
-});
-
 test("each person sees only the addresses that are theirs", async () => {
   await Promise.all([
     person("ceo", "ceo"),
@@ -118,9 +109,9 @@ test("each person sees only the addresses that are theirs", async () => {
   const shared = ["info", "contact"],
     divisions = ["prints", "multimedia", "apparel", "aid"];
   await as("cfo");
-  assert.deepEqual(await boxes(), [...shared, "accounts", ...divisions, "thesalihutahir"]);
+  assert.deepEqual(await boxes(), ["thesalihutahir", ...shared, "accounts", ...divisions]);
   await as("ceo");
-  assert.deepEqual(await boxes(), [...shared, "accounts", ...divisions, "aikhaleel"]);
+  assert.deepEqual(await boxes(), ["aikhaleel", ...shared, "accounts", ...divisions]);
   await as("coo");
   assert.deepEqual(await boxes(), [...shared, ...divisions]);
   await as("desk");
@@ -131,10 +122,15 @@ test("each person sees only the addresses that are theirs", async () => {
   assert.equal((await get(list.GET)).status, 401);
 });
 
-test("an email is forwarded, kept once, and announced to those who read that address", async () => {
+test("an email is kept once, copied to Gmail when that is on, and announced to those who read that address", async () => {
   const raw = mime("prints@zulhacogroup.com", { id: "m1@client.com" });
-  assert.deepEqual((await arrive("Prints@zulhacogroup.com", raw)).forwarded, ["prints-gmail@x.com"]);
-  await arrive("prints@zulhacogroup.com", raw); // the same email a second time
+  assert.deepEqual((await arrive("Prints@zulhacogroup.com", raw)).forwarded, []); // copies are off to begin with
+  await as("coo");
+  assert.equal((await post(settings.POST, { mailCopies: true })).status, 403);
+  await as("ceo");
+  assert.equal((await post(settings.POST, { mailCopies: true })).status, 200);
+  // The same email a second time.
+  assert.deepEqual((await arrive("prints@zulhacogroup.com", raw)).forwarded, ["prints-gmail@x.com"]);
   await as("desk");
   const v = await get(list.GET, { box: "prints" });
   assert.equal(v.items.length, 1);
@@ -171,6 +167,16 @@ test("Gmail being busy does not lose an email, and losing both asks the sender t
     /Try again later/
   );
   assert.match((await arrive("nobody@zulhacogroup.com", "x")).rejected, /no such address/);
+  // With copies off, Gmail still catches what could not be kept.
+  await as("ceo");
+  await post(settings.POST, { mailCopies: false });
+  const saved = [];
+  await takeMail(
+    { to: "prints@zulhacogroup.com", raw: new Response("x").body, forward: async (a) => saved.push(a) },
+    process.env,
+    async () => new Response("no", { status: 500 })
+  );
+  assert.deepEqual(saved, ["prints-gmail@x.com"]);
 });
 
 test("an answer goes out in the same conversation, and their answer comes back to it", async () => {
@@ -215,10 +221,11 @@ test("an answer goes out in the same conversation, and their answer comes back t
 });
 
 test("nobody reads or writes from an address that is not theirs", async () => {
-  await arrive(
+  const seen = await arrive(
     "thesalihutahir@zulhacogroup.com",
     mime("t", { id: "p1@bank.com", subject: "Private", from: "bank@bank.com" })
   );
+  assert.deepEqual([seen.forwarded, seen.rejected], [[], null]); // a director's own: no copy in Gmail
   const told = (await db().collection("inbox").get()).docs
     .map((d) => d.data())
     .filter((n) => /bank@bank/.test(n.title));
@@ -334,6 +341,9 @@ test("done, back, and the bin, which empties itself after a month", async () => 
   await move("inbox");
   assert.deepEqual([await has("inbox"), await has("sent"), await has("bin")], [true, true, false]);
   await move("bin");
+  await post(act.POST, { action: "send", box: "prints", thread: id, to: "musa@client.com", body: "Still there?" });
+  assert.deepEqual([await has("sent"), await has("bin")], [true, false]); // an answer takes it out of the bin
+  await move("bin");
   assert.equal(await emptyMailBins(Date.now() + 29 * 864e5), 0);
   assert.equal(await emptyMailBins(Date.now() + 31 * 864e5), 1);
   assert.ok(![...docs.keys()].some((k) => k.includes(id)));
@@ -341,8 +351,86 @@ test("done, back, and the bin, which empties itself after a month", async () => 
 
 test("a very large email is kept without its attachments", async () => {
   const raw = mime("p", { id: "big@client.com", subject: "Big", body: "Hello\r\n" + "x".repeat(WHOLE) });
-  await arrive("prints@zulhacogroup.com", raw);
+  assert.deepEqual((await arrive("prints@zulhacogroup.com", raw)).forwarded, ["prints-gmail@x.com"]); // whole, in Gmail
   await as("desk");
   const id = (await get(list.GET, { box: "prints" })).items[0].id;
   assert.match((await get(thread.GET, { box: "prints", id })).messages[0].note, /attachments are in Gmail/);
+});
+
+test("a staff member's own address: given, used, renamed, and the CEO's once they have left", async () => {
+  // The test's sign-in ids are emails.
+  const uid = "halima@x.com",
+    row = { email: uid, name: "Halima Yusuf", assignments: [{ roleId: "operations", divisions: ["prints"] }] },
+    save = (x) => post(users.POST, { ...row, ...x });
+  await person("maker2", "operations", ["prints"]);
+  signIns.set(uid, true);
+  await as("ceo");
+  assert.match((await save({ mailName: "prints" })).error, /kept for the company/);
+  assert.match((await save({ mailName: "h@lima" })).error, /small letters/);
+  assert.equal((await save({ mailName: "Halima" })).status, 200);
+  assert.match((await save({ email: "maker2@x.com", name: "Two", mailName: "halima" })).error, /is taken/);
+  assert.deepEqual(await Promise.all(["a1", "a2"].map((u) => giveMailName("same", u))), [true, false]); // at once
+  assert.equal(await giveMailName("halima", uid), true); // their own again
+  assert.match((await save({ mailName: "" })).error, /not removed/);
+  assert.equal((await save({})).status, 200); // an older app, which does not send it
+
+  // Production cannot use the shared addresses, but reads their own.
+  const got = await arrive("halima@zulhacogroup.com", mime("halima", { id: "h1@client.com", subject: "For Halima" }));
+  assert.deepEqual([got.forwarded, got.rejected], [[], null]);
+  const asHalima = async () =>
+    (globalThis.__cookie = await signSession({ uid, email: uid, staff: true, mfa: "ok" }, 3600));
+  await asHalima();
+  const v = await get(list.GET);
+  assert.deepEqual(
+    [v.boxes.map((b) => b.address), v.items.map((m) => m.subject)],
+    [["halima@zulhacogroup.com"], ["For Halima"]]
+  );
+  const send = { action: "send", box: uid, thread: v.items[0].id, to: "musa@client.com", body: "Thank you." };
+  assert.equal((await post(act.POST, send)).status, 200);
+  assert.deepEqual(outbox.at(-1).from, { email: "halima@zulhacogroup.com", name: "Halima Yusuf" });
+  assert.equal((await post(act.POST, { ...send, box: "prints" })).status, 403);
+  const told = () =>
+    db()
+      .collection("inbox")
+      .get()
+      .then((s) => s.docs.map((d) => d.data()).filter((n) => n.href.includes(encodeURI(uid)) || n.href.includes(uid)));
+  assert.deepEqual(
+    (await told()).map((n) => n.uid),
+    [uid]
+  );
+  // Nobody else, the CEO included, while they work here.
+  await as("ceo");
+  assert.ok(!(await boxes()).includes(uid));
+  assert.equal((await get(thread.GET, { box: uid, id: v.items[0].id })).status, 404);
+
+  // A new name; the old one still reaches them.
+  assert.equal((await save({ mailName: "halima.yusuf" })).status, 200);
+  await arrive("halima@zulhacogroup.com", mime("halima", { id: "h2@client.com", subject: "Old name" }));
+  await asHalima();
+  assert.deepEqual((await get(list.GET)).boxes[0].address, "halima.yusuf@zulhacogroup.com");
+  assert.equal((await get(list.GET)).items.length, 2);
+
+  // They leave: no access from that moment, and the CEO takes over.
+  await as("ceo");
+  assert.equal((await save({ active: false })).status, 200);
+  await arrive("halima.yusuf@zulhacogroup.com", mime("h", { id: "h3@client.com", subject: "After" }));
+  assert.deepEqual((await told()).map((n) => n.uid).sort(), ["ceo", uid, uid]);
+  assert.equal((await get(list.GET, { box: uid })).items.length, 3);
+  await as("coo");
+  assert.ok(!(await boxes()).includes(uid));
+  await asHalima();
+  assert.notEqual((await get(list.GET)).status, 200);
+});
+
+test("a staff address has no Gmail behind it, so what cannot be kept whole is refused", async () => {
+  const big = await arrive("halima@zulhacogroup.com", mime("h", { id: "h4@client.com", body: "x".repeat(WHOLE) }));
+  assert.match(big.rejected, /too large/);
+  await assert.rejects(
+    takeMail(
+      { to: "halima@zulhacogroup.com", raw: new Response("x").body, forward: async () => assert.fail("forwarded") },
+      process.env,
+      async () => new Response("no", { status: 500 })
+    ),
+    /Try again later/
+  );
 });

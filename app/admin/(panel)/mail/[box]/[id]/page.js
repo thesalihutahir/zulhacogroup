@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Email" };
 
 export default async function MailPage({ params }) {
-  const staff = await requireStaff("mail:use"),
+  const staff = await requireStaff("mail:open"),
     { box, id } = await params;
   const t = await loadMailThread(staff, box, id);
   if (!t) notFound();

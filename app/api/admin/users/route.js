@@ -15,6 +15,7 @@ import {
   isSuper,
 } from "@/lib/core/roles.js";
 import { audit } from "@/lib/audit";
+import { giveMailName, mailNameProblem, ownedBy } from "@/lib/mail";
 
 const assignment = z.object({ roleId: z.string().min(2).max(80), divisions: z.array(z.string()).default([]) });
 const schema = z.object({
@@ -26,6 +27,8 @@ const schema = z.object({
   director: z.boolean().optional(),
   // What this person may do beyond, or short of, their positions (Settings > Staff and positions).
   switches: z.record(z.string(), z.boolean()).optional(),
+  // The name before @zulhacogroup.com of their own company address ("" while they have none).
+  mailName: z.string().trim().toLowerCase().max(60).optional(),
 });
 
 export async function POST(req) {
@@ -96,6 +99,16 @@ export async function POST(req) {
   const mayDirect = !!me.protected || me.director === true;
   const directorChange = u.director !== undefined && u.director !== (target?.director === true);
   if (directorChange && !mayDirect) return bad("Only a company director can change who is a director.", 403);
+  // Once given, an address is renamed but never taken back: customers may be writing to it. Can sign in stops their use.
+  const mailName = u.mailName || "",
+    // The directors have theirs already.
+    newName = mailName && mailName !== target?.mailName && !ownedBy(email);
+  if (!mailName && u.mailName !== undefined && target?.mailName)
+    return bad("Their company email can be changed but not removed. To stop it, switch off Can sign in.");
+  if (newName) {
+    const wrong = await mailNameProblem(mailName, target);
+    if (wrong) return bad(wrong);
+  }
   if (!user)
     user = await adminAuth().createUser({
       email,
@@ -106,6 +119,8 @@ export async function POST(req) {
   await adminAuth().setCustomUserClaims(user.uid, { staff: true });
   await adminAuth().updateUser(user.uid, { disabled: !u.active, displayName: u.name });
   if (!u.active) await adminAuth().revokeRefreshTokens(user.uid);
+  if (newName && !(await giveMailName(mailName, user.uid)))
+    return bad("That company email was given to someone else just now. Choose another name.");
   await db()
     .collection("staff")
     .doc(user.uid)
@@ -120,6 +135,7 @@ export async function POST(req) {
         divisions: null,
         active: u.active,
         ...(directorChange ? { director: u.director } : {}),
+        ...(newName ? { mailName } : {}),
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
@@ -129,7 +145,13 @@ export async function POST(req) {
     me,
     isNew ? "user.create" : "user.update",
     { id: user.uid, label: u.name || email },
-    { email, roles: u.assignments.map((a) => a.roleId), switches, ...(directorChange ? { director: u.director } : {}) }
+    {
+      email,
+      roles: u.assignments.map((a) => a.roleId),
+      switches,
+      ...(directorChange ? { director: u.director } : {}),
+      ...(newName ? { mailName } : {}),
+    }
   );
   return json({ ok: true, resetLink });
 }

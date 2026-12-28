@@ -96,6 +96,20 @@ export default function RuleSettings({ settings: s, allow }) {
           </>
         )}
       </Part>
+      <Head title="Company email" />
+      <Switches
+        label="Company email"
+        locked={biz}
+        rows={[
+          {
+            k: "copies",
+            title: "Send copies to Gmail",
+            sub: "For contact@, info@, accounts@ and the divisions. Staff emails never go to Gmail.",
+            on: !!s.mailCopies,
+            body: (on) => ({ mailCopies: on }),
+          },
+        ]}
+      />
       {/* The technical account's own; nobody else could change them. */}
       {allow.tech && (
         <>
