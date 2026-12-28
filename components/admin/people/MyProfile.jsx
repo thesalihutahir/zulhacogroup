@@ -35,7 +35,8 @@ export default function MyProfile({ me, profile, managerName }) {
             <div className="min-w-0">
               <p className="text-xl font-semibold leading-tight tracking-[-0.02em]">{me.name}</p>
               {me.title && <p className="mt-0.5 text-muted">{me.title}</p>}
-              <p className="break-words text-sm text-muted">{me.email}</p>
+              <p className="break-words text-sm text-muted">{me.companyEmail || me.email}</p>
+              {me.companyEmail && <p className="break-words text-sm text-muted">Signs in with {me.email}</p>}
             </div>
           </div>
         )}

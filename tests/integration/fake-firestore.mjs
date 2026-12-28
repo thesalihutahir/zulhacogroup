@@ -118,6 +118,8 @@ export function installFakeGoogle() {
         ...opts,
         headers: { ...(opts.headers || {}), Authorization: "Bearer owner" },
       });
+    if (url.endsWith("accounts:sendOobCode")) return json(200, { oobLink: "http://x/reset" });
+    if (url.endsWith("accounts:update")) return json(200, {});
     if (url.endsWith("accounts:lookup")) {
       const [email] = JSON.parse(opts.body).email || [];
       return json(
