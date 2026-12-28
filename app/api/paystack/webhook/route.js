@@ -1,6 +1,7 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { handleTransferEvent } from "@/lib/payroll";
 import { transferEvent } from "@/lib/transfers";
+import { accountPayment } from "@/lib/pay-accounts";
 import { settle, getAttempt } from "@/lib/payments";
 import { refundProcessed, refundFailed } from "@/lib/refunds";
 import { postOrFlag } from "@/lib/money-issues";
@@ -134,6 +135,7 @@ export async function POST(req) {
 const ok = () => new Response("ok");
 
 async function chargeSuccess(d) {
+  if (d.channel === "dedicated_nuban") return accountPayment(d, "webhook");
   const ref = String(d.reference || "");
   const r = await settle(ref, d, "webhook");
   if (r !== "unknown") return;

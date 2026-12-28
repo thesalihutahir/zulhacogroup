@@ -1,3 +1,4 @@
+import { windowMethods } from "@/lib/core/pay-methods.js";
 import { db } from "@/lib/firebase-admin";
 import { paystackOn } from "@/lib/paystack";
 import { getSettings } from "@/lib/settings";
@@ -23,7 +24,7 @@ export default async function PayDonation({ searchParams }) {
     );
   const x = d.data(),
     settings = await getSettings();
-  const methods = { transfer: true, ussd: true, card: true, ...(settings.payments?.methods || {}) };
+  const methods = windowMethods(settings, "donation");
   return (
     <Block>
       <div className="mx-auto max-w-xl">

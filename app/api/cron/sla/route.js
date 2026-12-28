@@ -6,6 +6,7 @@ import { businessMinutesBetween } from "@/lib/hours";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { esc } from "@/lib/format";
 import { checkAttempt } from "@/lib/payments";
+import { sweepTransfers } from "@/lib/pay-accounts";
 import { checkMoney } from "@/lib/money-check";
 
 export const maxDuration = 60;
@@ -64,6 +65,7 @@ export async function GET(req) {
       await checkAttempt(a.id).catch(() => {});
       payments++;
     }
+    payments += await sweepTransfers(now);
   } catch (e) {
     console.error("cron payments", e.message);
   }

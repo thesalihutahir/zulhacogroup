@@ -44,6 +44,37 @@ function Copy({ value, label }) {
     </button>
   );
 }
+/** The account to pay into and how much, each with its Copy button. */
+const Facts = ({ banks, amountKobo }) => (
+  <>
+    {banks.map((b) => (
+      <dl key={b.accountNumber} className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <dt className="text-sm text-muted">Account number</dt>
+            <dd className="text-2xl font-bold tabular-nums tracking-wide">{b.accountNumber}</dd>
+          </div>
+          <Copy value={b.accountNumber} label="account number" />
+        </div>
+        <div>
+          <dt className="text-sm text-muted">Bank</dt>
+          <dd className="font-medium">{b.bank}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted">Account name</dt>
+          <dd className="font-medium">{b.accountName}</dd>
+        </div>
+      </dl>
+    ))}
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <p className="text-sm text-muted">Amount</p>
+        <p className="font-medium tabular-nums">{naira(amountKobo)}</p>
+      </div>
+      <Copy value={(amountKobo / 100).toFixed(2)} label="amount" />
+    </div>
+  </>
+);
 const Told = ({ icon, tone, title, children, action }) => (
   <div className="rounded-card bg-card px-6 py-9 text-center shadow-sm" role="status">
     <span className={`mx-auto mb-5 grid h-[72px] w-[72px] place-items-center rounded-[24px] ${tone}`}>
@@ -66,6 +97,7 @@ export default function Checkout({
   payable,
   amountKobo,
   methods,
+  account = false,
   cards = [],
   recurring = false,
   manualBanks = [],
@@ -75,10 +107,12 @@ export default function Checkout({
   doneLabel,
 }) {
   const toast = useToast();
-  const [way, setWay] = useState("online"),
+  const [way, setWay] = useState(account ? "account" : "online"),
     [busy, setBusy] = useState(false),
     [state, setState] = useState("choose"),
-    [bank, setBank] = useState(false);
+    [bank, setBank] = useState(false),
+    [own, setOwn] = useState(null),
+    [got, setGot] = useState(null);
   const poll = useRef(null),
     top = useRef(null);
   useEffect(() => () => clearTimeout(poll.current), []);
@@ -87,14 +121,13 @@ export default function Checkout({
   }, [state]);
 
   // quiet: the customer closed Paystack's window. They may still have paid, so we keep looking without a word.
-  const watch = (ref, quiet = false) => {
+  const watch = (ref, quiet = false, query = `ref=${encodeURIComponent(ref)}`) => {
     clearTimeout(poll.current);
     const tick = async (n) => {
       try {
-        const r = await fetch(`/api/pay/status?ref=${encodeURIComponent(ref)}`, { cache: "no-store" }).then((x) =>
-          x.json()
-        );
+        const r = await fetch(`/api/pay/status?${query}`, { cache: "no-store" }).then((x) => x.json());
         if (r.status === "success") {
+          setGot(r);
           setState("paid");
           play("payment");
           return;
@@ -119,6 +152,15 @@ export default function Checkout({
     setBusy(true);
     const saved = way !== "online";
     try {
+      if (way === "account") {
+        const a = await post("/api/pay/start", { ...payable, method: "account" });
+        setOwn(a);
+        setState("account");
+        setBusy(false);
+        const q = new URLSearchParams({ invoice: payable.number, k: payable.k || "", since: a.since });
+        watch("", true, q.toString());
+        return;
+      }
       const r = await post("/api/pay/start", {
         ...payable,
         method: saved ? "saved" : recurring ? "card" : "online",
@@ -158,8 +200,9 @@ export default function Checkout({
     return (
       <div ref={top} className="animate-scale-in">
         <Told icon="success" tone="bg-success-bg text-success-fg" title="Payment received" action={done}>
-          {naira(amountKobo)} confirmed{recurring ? ", and your monthly gift is set up" : ""}. Paystack emails you a
-          receipt.
+          {naira(got?.amountKobo || amountKobo)} confirmed
+          {got?.part ? `. ${naira(amountKobo - got.amountKobo)} is still left to pay` : ""}
+          {recurring ? ", and your monthly gift is set up" : ""}. Paystack emails you a receipt.
         </Told>
       </div>
     );
@@ -184,6 +227,34 @@ export default function Checkout({
       </div>
     );
 
+  if (state === "account")
+    return (
+      <div ref={top} className="space-y-3">
+        <section className="space-y-5 rounded-card bg-card p-5 shadow-sm sm:p-6">
+          <h2 className="!text-[19px] !font-bold">Transfer to your account number</h2>
+          <Facts banks={[own]} amountKobo={own.amountKobo} />
+          <p className="text-sm text-muted">
+            This number is yours, for paying Zulhaco only. You can save it in your bank app and use it for your next
+            job.
+          </p>
+        </section>
+        <p role="status" className="flex items-center gap-3 px-4 text-sm text-muted">
+          <Spinner size={18} />
+          Waiting for your transfer. This page changes by itself when it arrives, and you can also close it.
+        </p>
+        <Button
+          variant="ghost"
+          block
+          onClick={() => {
+            clearTimeout(poll.current);
+            setState("choose");
+          }}
+        >
+          Pay another way
+        </Button>
+      </div>
+    );
+
   const on = Object.keys(WAY).filter((m) => (recurring ? m === "card" : methods[m] !== false)),
     names = on.map((m) => WAY[m]);
   const label = (names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]) || "";
@@ -197,11 +268,21 @@ export default function Checkout({
         </p>
       )}
       <Items label="How to pay">
+        {account && (
+          <Pick
+            on={way === "account"}
+            onPick={() => setWay("account")}
+            alone={!on.length && !cards.length}
+            icon="bank"
+            title="Bank transfer"
+            sub="Your own number. Confirmed at once"
+          />
+        )}
         {on.length > 0 && (
           <Pick
             on={way === "online"}
             onPick={() => setWay("online")}
-            alone={!cards.length}
+            alone={!cards.length && !account}
             icon="card"
             title={label[0].toUpperCase() + label.slice(1)}
             sub="Paystack. Confirmed at once"
@@ -221,7 +302,7 @@ export default function Checkout({
         {!recurring && manualBanks.length > 0 && (
           <Item
             icon="bank"
-            title={`Bank transfer to ${manualBanks[0].bank.split(/[ ,]/)[0]}`}
+            title={`${account ? "Transfer" : "Bank transfer"} to ${manualBanks[0].bank.split(/[ ,]/)[0]}`}
             sub="We confirm it by hand"
             onClick={() => setBank(true)}
           />
@@ -235,41 +316,28 @@ export default function Checkout({
             : note}
         </p>
       )}
-      {on.length > 0 && (
+      {way === "account" && (
+        <p className="flex items-start gap-3 px-4 text-sm text-muted">
+          <Icon name="info" size={18} className="mt-0.5 shrink-0" />
+          To make your account number we give Paystack your name, email and phone number.
+        </p>
+      )}
+      {(on.length > 0 || account) && (
         <StickyBar>
-          <Button size="lg" className="flex-1" loading={busy} icon="lock" onClick={start}>
-            Pay {naira(amountKobo)}
+          <Button
+            size="lg"
+            className="flex-1"
+            loading={busy}
+            icon={way === "account" ? "bank" : "lock"}
+            onClick={start}
+          >
+            {way === "account" ? "Show my account number" : `Pay ${naira(amountKobo)}`}
           </Button>
         </StickyBar>
       )}
       <Modal open={bank} onClose={() => setBank(false)} title="Pay into our bank account" size="sm">
         <div className="space-y-5">
-          {manualBanks.map((b) => (
-            <dl key={b.accountNumber} className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <dt className="text-sm text-muted">Account number</dt>
-                  <dd className="text-2xl font-bold tabular-nums tracking-wide">{b.accountNumber}</dd>
-                </div>
-                <Copy value={b.accountNumber} label="account number" />
-              </div>
-              <div>
-                <dt className="text-sm text-muted">Bank</dt>
-                <dd className="font-medium">{b.bank}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted">Account name</dt>
-                <dd className="font-medium">{b.accountName}</dd>
-              </div>
-            </dl>
-          ))}
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm text-muted">Amount</p>
-              <p className="font-medium tabular-nums">{naira(amountKobo)}</p>
-            </div>
-            <Copy value={(amountKobo / 100).toFixed(2)} label="amount" />
-          </div>
+          <Facts banks={manualBanks} amountKobo={amountKobo} />
           {reference && (
             <div className="flex items-center justify-between gap-3">
               <div>
