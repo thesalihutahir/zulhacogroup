@@ -123,6 +123,9 @@ test("live changes say what changed and never tell customers about team notes", 
   const [bill] = changesFrom([w("invoices/i", { customerEmail: v("a@x.com") })]);
   assert.equal(bill.customer, true);
   assert.equal(bill.email, "a@x.com");
+  const [out] = changesFrom([w("customers/a@x.com", { sessionsValidFrom: { integerValue: "1" } })]);
+  assert.deepEqual([out.customer, out.email], [true, "a@x.com"]);
+  assert.equal(changesFrom([w("customers/a@x.com", { name: v("A") })])[0].customer, false);
 });
 
 test("pictures are known by their contents, not their name", () => {
