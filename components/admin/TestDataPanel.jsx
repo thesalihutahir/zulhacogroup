@@ -82,13 +82,23 @@ export default function TestDataPanel({ status = {}, preview = {} }) {
         <p className="mt-1 text-sm text-muted">
           Now: {preview.records || 0} records and {preview.accounts || 0} sign-in accounts would go (every client and
           every test login). Your account, other staff you added yourself, settings, roles and website content stay.
+          {preview.real > 0 &&
+            ` ${preview.real} records of real payments and transfers stay too, with their customers and the whole job each belongs to.`}
         </p>
+        {preview.blocked && (
+          <p className="mt-2 rounded-row bg-warning-bg p-3 text-sm text-warning-fg">{preview.blocked}</p>
+        )}
         {!mode ? (
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="outline" icon="refresh" onClick={() => setMode("clear")} disabled={busy}>
+            <Button
+              variant="outline"
+              icon="refresh"
+              onClick={() => setMode("clear")}
+              disabled={busy || !!preview.blocked}
+            >
               Clear test data
             </Button>
-            <Button variant="danger" icon="flag" onClick={() => setMode("golive")} disabled={busy}>
+            <Button variant="danger" icon="flag" onClick={() => setMode("golive")} disabled={busy || !!preview.blocked}>
               Clear and go live
             </Button>
           </div>
