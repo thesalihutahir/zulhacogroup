@@ -5,7 +5,7 @@ import { postJournal, reverseJournal } from "@/lib/ledger";
 import { toMinor } from "@/lib/core/ledger.js";
 import { DIVISION_CODES } from "@/lib/constants";
 import { audit } from "@/lib/audit";
-import { prepareMonth, lagosToday } from "@/lib/books";
+import { prepareMonth, postMonthEnd, lagosToday } from "@/lib/books";
 import { unmatchedIn } from "@/lib/bank";
 import { periodState } from "@/lib/money-reports";
 import { closeProblem, monthName } from "@/lib/core/month-end.js";
@@ -76,14 +76,31 @@ export async function POST(req) {
       now = lagosToday().slice(0, 7);
     const why = closeProblem({ month, lockedThrough, firstMonth, now, unmatched: await unmatchedIn(month) });
     if (why) return bad(why, 409);
-    // The month's last entries and its frozen copy come first: nothing can be added once it is closed.
-    const made = await prepareMonth(month, who);
-    if (!made.every((x) => x.balanced))
-      return bad("The two sides of the books do not agree. Ask the accountant to look first.", 409);
-    await db()
-      .collection("settings")
-      .doc("main")
-      .set({ ledgerLockedThrough: month, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    try {
+      await postMonthEnd(month, who);
+    } catch (e) {
+      console.error("close month", month, e.message);
+      return bad("The month's last entries could not be written, so the month is still open. Try again.", 409);
+    }
+    // Closed first and copied after, so nothing can slip in between. Entries with a chosen date
+    // check the lock in the same transaction that posts them; the wait is for those dated "now" at midnight.
+    const lock = (through) =>
+      db()
+        .collection("settings")
+        .doc("main")
+        .set({ ledgerLockedThrough: through, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    await lock(month);
+    try {
+      await new Promise((r) => setTimeout(r, 3000));
+      const made = await prepareMonth(month, who, { entries: false });
+      if (!made.every((x) => x.balanced)) throw new Error("unbalanced");
+    } catch (e) {
+      await lock(lockedThrough);
+      if (e.message === "unbalanced")
+        return bad("The two sides of the books do not agree. Ask the accountant to look first.", 409);
+      console.error("close month", month, e.message);
+      return bad("The month could not be closed, so it is still open. Try again.", 409);
+    }
     await audit(g.staff, "ledger.lock", { id: "main" }, { through: month });
     return json({ ok: true, message: `${monthName(month)} is closed.` });
   }

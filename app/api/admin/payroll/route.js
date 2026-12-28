@@ -213,11 +213,21 @@ export async function POST(req) {
       return json({ error: x.message, code: x.code || null }, 400);
     }
     const approval = { uid: me.uid, name: who, at: Date.now() };
-    if (!chk.completes) {
-      await db()
-        .collection("payrollRuns")
-        .doc(run.id)
-        .update({ approvals: FieldValue.arrayUnion(approval) });
+    // Decided on the run as it is now: when two people approve at the same moment, the later one completes it.
+    let last = chk.completes;
+    if (!last) {
+      const ref = db().collection("payrollRuns").doc(run.id);
+      const no = await db().runTransaction(async (tx) => {
+        const fresh = snap(await tx.get(ref)),
+          c = canApproveRun(fresh, me.uid, Number(config.approvalsRequired) || 1);
+        if (!c.ok) return c.reason;
+        last = c.completes;
+        if (!last) tx.update(ref, { approvals: [...(fresh.approvals || []), approval] });
+        return null;
+      });
+      if (no) return bad(no, 409);
+    }
+    if (!last) {
       await audit(me, "payroll.approve_partial", { id: run.id });
       return json({ ok: true, message: "Your approval is recorded. Another approver is needed." });
     }
