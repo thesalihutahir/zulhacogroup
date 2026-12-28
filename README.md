@@ -57,7 +57,7 @@ If you ever switch the primary host, change all three, then redeploy.
 | `MFA_ENCRYPTION_KEY` | Yes | Long random text that encrypts two-factor secrets. **Never change it afterwards**, or everyone must set up two-factor again. Secret. |
 | `PROTECTED_SUPER_ADMIN_UID` | Optional | Overrides the built-in protected Super Admin account id. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional | Sends email through Resend. Without them the site uses Cloudflare (the `EMAIL` binding), from contact@zulhacogroup.com. On the free Workers plan Cloudflare only delivers to confirmed destination addresses. |
-| `PAYSTACK_SECRET_KEY` | For payments | Key for customer payments. Best: a **restricted key** (`rk_…`) with only transactions, charges, customers, plans, subscriptions, refunds, disputes and settlements. Otherwise the secret key (`sk_test_…` / `sk_live_…`). Secret. |
+| `PAYSTACK_SECRET_KEY` | For payments | Key for customer payments. Best: a **restricted key** (`rk_…`) with only transactions, charges, customers, plans, subscriptions, refunds, disputes, settlements and dedicated virtual accounts. Otherwise the secret key (`sk_test_…` / `sk_live_…`). Secret. |
 | `PAYSTACK_WEBHOOK_SECRET` | For payments | The webhook signing secret (`whsec_…`) from Paystack, used for the new `Paystack-Signature` header. Until it is set, the older `x-paystack-signature` check is used. Secret. |
 | `PAYSTACK_TRANSFER_KEY` | For payroll | A separate restricted key with only transfer, recipient, bank and balance scopes. Sending money uses only this key and stays off without it, so the website's payment key cannot send money out. Secret. |
 | `PAYSTACK_APPROVAL_TOKEN` | For payroll | Long random text in the transfer approval address (8.2). Secret. |
@@ -142,6 +142,7 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 ### 5.1 Testing payments (test keys)
 - In Paystack (test mode), set the webhook URL to `https://zulhacogroup.vercel.app/api/paystack/webhook` and copy the webhook signing secret into `PAYSTACK_WEBHOOK_SECRET`.
 - **Pay with Transfer** must be enabled on your Paystack account; ask Paystack support. Until then the bank-transfer option shows "not switched on"; switch it off in Settings → Online payments.
+- **Own account number for each customer** (Settings → Online payments; off until you switch it on): the first choice on an invoice. Paystack takes 1%, at most ₦300, instead of up to ₦2,000. In live mode Paystack gives these only to registered businesses in Nigeria that have finished going live; businesses it lists as Betting, Financial services or General services must first have each customer's identity checked, which the site does not do. The first 1,000 numbers are included. In test mode, send pretend money to the number from https://demobank.paystackintegrations.com (PIN 0000).
 - From an invoice, choose **Pay now**. Try each option: bank transfer (Paystack's test account details), USSD, and card (Paystack's test cards). The page should turn to "Payment received" by itself, and the invoice, ledger (with the Paystack fee as an expense) and Finance page should update.
 - Close the card window halfway, and let a transfer account expire: nothing should be recorded.
 - In Admin → Online payments: check a pending payment, fetch settlements, refund a test payment (a credit note appears once Paystack completes it).

@@ -38,7 +38,7 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
   });
   const set = (k, v) => setS((p) => ({ ...p, [k]: v }));
   const pay = {
-    methods: { transfer: true, ussd: true, card: true, ...(s.payments?.methods || {}) },
+    methods: { transfer: true, ussd: true, card: true, account: false, ...(s.payments?.methods || {}) },
     useSubaccounts: !!s.payments?.useSubaccounts,
     feeBearer: s.payments?.feeBearer || "account",
     subaccounts: s.payments?.subaccounts || {},
@@ -356,9 +356,15 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
           customers should not see.
         </p>
         <Switch
+          checked={pay.methods.account && !pay.useSubaccounts}
+          disabled={pay.useSubaccounts}
+          onChange={(v) => setPay({ methods: { ...pay.methods, account: v } })}
+          label="Own account number for each customer (shown first; Paystack takes 1%, at most ₦300)"
+        />
+        <Switch
           checked={pay.methods.transfer}
           onChange={(v) => setPay({ methods: { ...pay.methods, transfer: v } })}
-          label="Bank transfer (one-time account number; ask Paystack support to enable Pay with Transfer)"
+          label="Bank transfer in Paystack's window (one-time account number; not shown on invoices while customers get their own number)"
         />
         <Switch
           checked={pay.methods.ussd}

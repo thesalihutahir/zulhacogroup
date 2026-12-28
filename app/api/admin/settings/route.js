@@ -70,7 +70,12 @@ const schema = z.object({
     .optional(),
   payments: z
     .object({
-      methods: z.object({ transfer: z.boolean(), ussd: z.boolean(), card: z.boolean() }),
+      methods: z.object({
+        transfer: z.boolean(),
+        ussd: z.boolean(),
+        card: z.boolean(),
+        account: z.boolean().optional(),
+      }),
       useSubaccounts: z.boolean(),
       feeBearer: z.enum(["account", "subaccount"]),
       subaccounts: z.record(z.string(), z.string().regex(/^(ACCT_[A-Za-z0-9]+)?$/)).default({}),
@@ -95,9 +100,12 @@ export async function POST(req) {
   if (!tech && !biz) return bad("Not permitted.", 403);
   const p = schema.safeParse(await readJson(req));
   if (!p.success) return bad("Check the settings: " + p.error.issues.map((i) => i.path.join(".")).join(", "));
+  const cur = await getSettings();
+  // The phone app does not send this switch yet: keep it as it is rather than turning it off.
+  if (p.data.payments && p.data.payments.methods.account === undefined)
+    p.data.payments.methods.account = !!cur.payments?.methods?.account;
   // Only fields that actually change are checked, so one form can serve both sides.
-  const cur = await getSettings(),
-    same = (k) => JSON.stringify(cur[k] ?? null) === JSON.stringify(p.data[k] ?? null);
+  const same = (k) => JSON.stringify(cur[k] ?? null) === JSON.stringify(p.data[k] ?? null);
   const changed = Object.keys(p.data).filter((k) => !same(k));
   const blocked = changed.filter((k) => (BUSINESS.includes(k) ? !biz : TECHNICAL.includes(k) ? !tech : false));
   if (blocked.length)

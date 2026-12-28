@@ -3,6 +3,8 @@ import { db } from "@/lib/firebase-admin";
 import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { resolvePayable } from "@/lib/payable";
+import { accountFor } from "@/lib/pay-accounts";
+import { ownAccountOn, windowMethods } from "@/lib/core/pay-methods.js";
 import { createAttempt, heldPayment, savedCards, settle } from "@/lib/payments";
 import {
   paystackOn,
@@ -20,11 +22,10 @@ const schema = z.object({
   number: z.string().max(40).optional(),
   id: z.string().max(80).optional(),
   k: z.string().max(200).optional(),
-  method: z.enum(["online", "transfer", "ussd", "card", "saved"]),
+  method: z.enum(["account", "online", "transfer", "ussd", "card", "saved"]),
   saveCard: z.boolean().optional(),
   card: z.string().max(200).optional(),
 });
-const METHODS_DEFAULT = { transfer: true, ussd: true, card: true };
 // The names Paystack's own window uses for each way of paying that is switched on in Settings.
 const CHANNEL = { card: "card", transfer: "bank_transfer", ussd: "ussd" };
 
@@ -38,9 +39,19 @@ export async function POST(req) {
   if (!p.success) return bad("Choose how you would like to pay.");
   const b = p.data,
     settings = await getSettings(),
-    methods = { ...METHODS_DEFAULT, ...(settings.payments?.methods || {}) };
-  const channels = Object.keys(CHANNEL).filter((m) => methods[m]).map((m) => CHANNEL[m]);
-  if (b.method === "online" ? !channels.length : b.method !== "saved" && !methods[b.method]) return bad("That payment option is not available right now.");
+    methods = windowMethods(settings, b.kind),
+    own = ownAccountOn(settings, b.kind);
+  const channels = Object.keys(CHANNEL)
+    .filter((m) => methods[m])
+    .map((m) => CHANNEL[m]);
+  if (
+    b.method === "account"
+      ? !own
+      : b.method === "online"
+        ? !channels.length
+        : b.method !== "saved" && !methods[b.method]
+  )
+    return bad("That payment option is not available right now.");
   const pay = await resolvePayable(req, b);
   if (pay.error) return bad(pay.error, pay.status);
   if (pay.recurring && b.method !== "card") return bad("Monthly giving is set up with a card.");
@@ -50,6 +61,15 @@ export async function POST(req) {
       "We already received a payment for this and are checking it. Please do not pay again; we will confirm shortly.",
       409
     );
+
+  if (b.method === "account") {
+    try {
+      return json({ method: "account", amountKobo: pay.amountKobo, since: Date.now(), ...(await accountFor(pay)) });
+    } catch (e) {
+      console.error("pay account", e.status || "", e.message);
+      return bad("We could not make an account number for you just now. Please choose another way to pay.", 502);
+    }
+  }
 
   const split = pay.kind === "invoice" ? splitFor(pay.division, settings) : splitFor("aid", settings);
   const metadata = {

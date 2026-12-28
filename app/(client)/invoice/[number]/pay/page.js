@@ -5,6 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { jobRow } from "@/lib/core/jobs-list.js";
 import { banksFor } from "@/lib/doc-parts";
+import { ownAccountOn, windowMethods } from "@/lib/core/pay-methods.js";
 import { paystackOn } from "@/lib/paystack";
 import { savedCards } from "@/lib/payments";
 import PageHead from "@/components/shell/PageHead";
@@ -37,7 +38,8 @@ export default async function PayInvoice({ params, searchParams }) {
     Number(order.total) > inv.total;
   const out = outstandingMinor(inv),
     settings = await getSettings();
-  const methods = { transfer: true, ussd: true, card: true, ...(settings.payments?.methods || {}) };
+  const methods = windowMethods(settings),
+    account = paystackOn() && ownAccountOn(settings);
   const sess = await getCustomer(),
     email = (inv.customerEmail || r.customerEmail || "").toLowerCase();
   const signedIn = sess?.email?.toLowerCase() === email;
@@ -82,6 +84,7 @@ export default async function PayInvoice({ params, searchParams }) {
             payable={{ kind: "invoice", number: inv.number, k }}
             amountKobo={out}
             methods={paystackOn() ? methods : { card: false, transfer: false, ussd: false }}
+            account={account}
             cards={paystackOn() ? cards : []}
             manualBanks={banks}
             reference={inv.number}
