@@ -4,6 +4,8 @@ import { post } from "@/lib/api-client";
 import { naira } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { parseCsv, detectColumns, statementLines } from "@/lib/core/records.js";
+import { openPdf, checkStatement, PDF_WORDS } from "@/lib/core/statement-pdf.js";
+import { pdfText } from "@/lib/pdf-text";
 import { guessSpend } from "@/lib/core/spend.js";
 import { EXPENSE_ACCOUNT } from "@/lib/core/ledger.js";
 import { dayText } from "@/lib/core/bank-match.js";
@@ -12,7 +14,7 @@ import { Button, EmptyState } from "@/components/ui/core";
 import { IconCircle } from "@/components/ui/app";
 import { Drawer } from "@/components/ui/overlay";
 import { Head, Item, Items } from "@/components/ui/rows";
-import { Field, Select, TextInput } from "@/components/ui/forms";
+import { Field, PasswordInput, Select, TextInput } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 import { Hint } from "@/components/admin/jobs/parts";
 import { useAct } from "@/components/admin/useAct";
@@ -30,7 +32,8 @@ const arrow = (x) => (x.in ? "arrow-in" : "arrow-out");
 /** "5 Dec to 28 Dec", whichever way round the file runs. */
 const spanOf = (lines) => {
   const d = lines.map((l) => l.date).sort();
-  return [...new Set([d[0], d.at(-1)])].map(dayText).join(" to ");
+  const years = d[0].slice(0, 4) !== d.at(-1).slice(0, 4); // a statement of several years names them
+  return [...new Set([d[0], d.at(-1)])].map((x) => dayText(x) + (years ? ` ${x.slice(0, 4)}` : "")).join(" to ");
 };
 const Figure = ({ children }) => <span className="shrink-0 font-semibold tabular-nums">{children}</span>;
 
@@ -41,6 +44,8 @@ export default function MatchDesk({ account, name, other, period, empty, left, m
     file = useRef(null);
   const [first, setFirst] = useState(null), // the row the person tapped, shown on the card
     [imp, setImp] = useState(null),
+    [reading, setReading] = useState(false),
+    [locked, setLocked] = useState(null), // a PDF that needs its password: { name, data, password, wrong }
     [line, setLine] = useState(null),
     [kind, setKind] = useState(""),
     [memo, setMemo] = useState(""),
@@ -52,19 +57,37 @@ export default function MatchDesk({ account, name, other, period, empty, left, m
     play(r ? "success" : "error", { voice: "admin" });
     return r;
   };
+  const refuse = (words) => {
+    play("error", { voice: "admin" });
+    toast.error(words);
+  };
+  const readPdf = async (name, data, password) => {
+    setReading(true);
+    try {
+      const pdf = openPdf(await pdfText(data, password));
+      setLocked(null);
+      if (pdf.error) refuse(pdf.error);
+      else setImp({ name, ...pdf });
+    } catch (err) {
+      if (err?.name === "PasswordException") setLocked({ name, data, password: "", wrong: err.code === 2 });
+      else refuse("This PDF could not be opened. Download the statement again, or choose CSV.");
+    } finally {
+      setReading(false);
+    }
+  };
   const read = async (e) => {
     const f = e.target.files[0];
     e.target.value = "";
     if (!f) return;
+    if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) return readPdf(f.name, await f.arrayBuffer());
     const rows = parseCsv(await f.text()),
       det = detectColumns(rows);
-    if (det.headerRow < 0) {
-      play("error", { voice: "admin" });
-      return toast.error("No Date column was found. In the bank's app, choose CSV when you download the statement.");
-    }
+    if (det.headerRow < 0)
+      return refuse("No Date column was found. In the bank's app, choose PDF or CSV when you download the statement.");
     setImp({ rows, name: f.name, ...det });
   };
-  const lines = imp ? statementLines(imp.rows, imp.headerRow, imp.map) : [];
+  const lines = imp ? statementLines(imp.rows, imp.headerRow, imp.map) : [],
+    misread = !!imp?.read && !checkStatement(imp.read, imp.headerRow, imp.map).ok;
   const openLine = (l) => {
     if (l.match) {
       setFirst(l.id);
@@ -98,6 +121,7 @@ export default function MatchDesk({ account, name, other, period, empty, left, m
             size="sm"
             icon="upload"
             className="!bg-card shadow-sm"
+            loading={reading}
             onClick={() => file.current.click()}
           >
             Upload statement
@@ -107,7 +131,7 @@ export default function MatchDesk({ account, name, other, period, empty, left, m
       <input
         ref={file}
         type="file"
-        accept=".csv,text/csv"
+        accept=".pdf,.csv,application/pdf,text/csv"
         onChange={read}
         className="hidden"
         aria-label="Bank statement"
@@ -152,8 +176,8 @@ export default function MatchDesk({ account, name, other, period, empty, left, m
         )}
         {empty && (
           <EmptyState icon="bank" title="No bank statement yet">
-            Download the statement from the {name} app as a CSV file, then upload it here. Uploading the same one twice
-            adds nothing.
+            Download the statement from the {name} app as a PDF or CSV file, then upload it here. Uploading the same one
+            twice adds nothing.
           </EmptyState>
         )}
         {rest.length > 0 && (
@@ -225,7 +249,7 @@ export default function MatchDesk({ account, name, other, period, empty, left, m
           <Button
             className="flex-1"
             loading={busy}
-            disabled={!lines.length}
+            disabled={!lines.length || misread}
             onClick={async () => {
               if (await call("bank.import", { statement: { bank: name, account, lines } }, "Added.")) setImp(null);
             }}
@@ -240,6 +264,10 @@ export default function MatchDesk({ account, name, other, period, empty, left, m
               {imp.name}, for {name}
               {lines.length > 0 && `, ${spanOf(lines)}`}
             </p>
+            {misread && <Hint icon="alert">{PDF_WORDS.wrong} Choose the right columns below, or use the CSV.</Hint>}
+            {imp.read && !misread && (
+              <p className="text-sm text-muted">The payments add up to the balances printed on the statement.</p>
+            )}
             {lines.length > 0 && (
               <Items label="The first few" className="!bg-tint !shadow-none">
                 {lines.slice(0, 3).map((l, i) => (
@@ -278,6 +306,47 @@ export default function MatchDesk({ account, name, other, period, empty, left, m
               ))}
             </div>
           </div>
+        )}
+      </Drawer>
+
+      <Drawer
+        open={!!locked}
+        onClose={() => setLocked(null)}
+        title="This PDF has a password"
+        footer={
+          <Button
+            className="flex-1"
+            loading={reading}
+            disabled={!locked?.password}
+            onClick={() => readPdf(locked.name, locked.data, locked.password)}
+          >
+            Open it
+          </Button>
+        }
+      >
+        {locked && (
+          <form
+            className="soft-fields space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (locked.password) readPdf(locked.name, locked.data, locked.password);
+            }}
+          >
+            <Field
+              label="Password"
+              hint="The bank gives it with the statement. It is used here only and is not kept."
+              error={locked.wrong ? "That password did not open the file." : undefined}
+            >
+              {(f) => (
+                <PasswordInput
+                  {...f}
+                  autoComplete="off"
+                  value={locked.password}
+                  onChange={(e) => setLocked({ ...locked, password: e.target.value, wrong: false })}
+                />
+              )}
+            </Field>
+          </form>
         )}
       </Drawer>
 
