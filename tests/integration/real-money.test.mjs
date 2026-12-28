@@ -41,7 +41,11 @@ globalThis.fetch = async (url, opts = {}) => {
     "/transaction":
       u.searchParams.get("page") === "1"
         ? Array.from({ length: 100 }, (_, i) => ({ reference: `elsewhere-${i}` }))
-        : [{ reference: "R1" }],
+        : [
+            { reference: "R1", status: "success" },
+            { reference: "R3", status: "reversed" }, // paid, then refunded in full
+            { reference: "T1", status: "abandoned" },
+          ],
     "/transfer": [{ reference: "zgt-real" }],
     "/settlement": [{ id: 77 }],
   }[u.pathname];
@@ -90,6 +94,11 @@ await set("payees", "p1", {});
 await set("payees", "p2", {});
 await set("paystackSettlements", "77", {});
 await set("counters", "INV-2026", { n: 2 });
+await set("orders", "o3", customer("back@x.com"));
+await set("invoices", "i3", { orderId: "o3", ...customer("back@x.com") });
+await set("payments", "ps-R3", { orderId: "o3", invoiceId: "i3", reference: "R3", method: "paystack" });
+await set("paymentAttempts", "R3", { kind: "invoice", targetId: "i3", email: "back@x.com" });
+await set("refunds", "zgr-3", { orderId: "o3", reference: "R3", status: "processed" });
 await set("tasks", "t", {});
 
 test("nothing is cleared when Paystack cannot say what is real", async () => {
@@ -101,7 +110,7 @@ test("nothing is cleared when Paystack cannot say what is real", async () => {
   await assert.rejects(clearAll({ by: "x" }), /Make both live/);
   process.env.PAYSTACK_TRANSFER_KEY = "rk_live_sending";
   pay.down = false;
-  assert.equal((await ids("orders")).length, 2);
+  assert.equal((await ids("orders")).length, 3);
 });
 
 test("a live account number on record stops a clear made with test keys", async () => {
@@ -142,11 +151,11 @@ test("real money stays with its job, customer and books; the rest goes", async (
   for (const [c, want] of [
     ["requests", ["r1"]],
     ["quotes", ["q1"]],
-    ["orders", ["o1"]],
-    ["invoices", ["i1"]],
-    ["payments", ["ps-R1"]],
-    ["paymentAttempts", ["R1"]],
-    ["refunds", ["zgr-1"]],
+    ["orders", ["o1", "o3"]],
+    ["invoices", ["i1", "i3"]],
+    ["payments", ["ps-R1", "ps-R3"]],
+    ["paymentAttempts", ["R1", "R3"]],
+    ["refunds", ["zgr-1", "zgr-3"]],
     ["customers", ["real@x.com"]],
     ["payAccounts", ["a1"]],
     ["transfers", ["zgt-real"]],
@@ -168,7 +177,7 @@ test("real money stays with its job, customer and books; the rest goes", async (
 
 test("clearing again changes nothing that is real", async () => {
   await clearAll({ by: "x" });
-  assert.deepEqual(await ids("orders"), ["o1"]);
+  assert.deepEqual(await ids("orders"), ["o1", "o3"]);
   assert.equal(
     (await loadBalances()).reduce((n, r) => n + r.debit, 0),
     102000
