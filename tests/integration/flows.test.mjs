@@ -472,7 +472,7 @@ test("new online payments: settle exactly once, fee booked, mismatch held, donat
     email: "a@x.com",
     method: "card",
   });
-  assert.equal(await Pay.settle(ref3, { status: "success", amount: 400000 }), "mismatch");
+  assert.equal(await Pay.settle(ref3, { status: "success", amount: 400000, requested_amount: 400000 }), "mismatch");
   assert.equal(await Pay.settle("ZGI-nope-00000000", { status: "success", amount: 1 }), "unknown");
   // donation
   await db().collection("donations").doc("DON-1").set({ amount: 2500, email: "d@x.com", status: "pending", key: "k" });
@@ -506,6 +506,78 @@ test("new online payments: settle exactly once, fee booked, mismatch held, donat
   assert.match(rf.creditNote, /^CN-/);
   const t2 = await tb();
   assert.equal(t2.debit, t2.credit);
+});
+
+test("online payment with Paystack's fee added on top for the customer: the invoice is paid, the fee is not ours", async () => {
+  const Pay = await import("../../lib/payments.js");
+  await db()
+    .collection("orders")
+    .doc("o10")
+    .set({
+      ref: "ZG-PR-2026-0010",
+      requestId: "r10",
+      division: "prints",
+      divisionLabel: "Zulhaco Prints",
+      total: 207600,
+      paid: 0,
+      customer: { name: "Ada" },
+      customerEmail: "a@x.com",
+    });
+  const order = snap(await db().collection("orders").doc("o10").get());
+  const inv = await issueInvoice({
+    staff,
+    order,
+    kind: "custom",
+    items: [{ description: "Banners", qty: 1, unitPrice: 207600 }],
+  });
+  const attempt = () =>
+    Pay.createAttempt({
+      kind: "invoice",
+      targetId: inv.id,
+      number: inv.number,
+      division: "prints",
+      amountKobo: 20760000,
+      email: "a@x.com",
+      method: "card",
+    });
+  // the two real test payments of 28 December, held as "wrong amount" by the old rule
+  const charge = {
+    status: "success",
+    amount: 20960000,
+    requested_amount: 20760000,
+    fees: 200000,
+    currency: "NGN",
+    channel: "card",
+  };
+  const one = await attempt(),
+    two = await attempt();
+  for (const r of [one, two])
+    await db().collection("paymentAttempts").doc(r).update({ status: "amount_mismatch", paidKobo: 20960000 });
+  assert.equal(await Pay.heldPayment(inv.id), true);
+  const fee0 = await bal("6160"),
+    clearing0 = await bal("1020", "prints");
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, o) =>
+    String(url).startsWith("https://api.paystack.co/transaction/verify/")
+      ? new Response(JSON.stringify({ status: true, data: charge }), { status: 200 })
+      : real(url, o);
+  try {
+    assert.equal((await Pay.checkAttempt(one)).status, "success");
+    // the second one is real money for an invoice that is already paid: a person decides
+    assert.equal((await Pay.checkAttempt(two)).status, "review");
+    // a webhook that leaves out requested_amount: the full record is fetched
+    const { requested_amount: _, ...short } = charge;
+    assert.equal(await Pay.settle(two, short), "review");
+  } finally {
+    globalThis.fetch = real;
+  }
+  const paid = snap(await db().collection("invoices").doc(inv.id).get());
+  assert.equal(paid.status, "paid");
+  assert.equal(paid.paid, 207600);
+  assert.equal((await bal("6160")) - fee0, 0);
+  assert.equal((await bal("1020", "prints")) - clearing0, 20760000); // what Paystack will send to the bank
+  const t = await tb();
+  assert.equal(t.debit, t.credit);
 });
 
 test("idempotency: the same key gets the first answer and the action runs once", async () => {

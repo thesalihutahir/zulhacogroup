@@ -96,11 +96,11 @@ export default function Checkout({
           play("payment");
           return;
         }
-        if (["failed", "abandoned", "reversed", "amount_mismatch", "mismatch"].includes(r.status)) {
+        if (["failed", "abandoned", "reversed"].includes(r.status)) {
           setState("failed");
           return;
         }
-        if (r.status === "needs_review" || r.status === "review") {
+        if (["needs_review", "review", "amount_mismatch", "mismatch", "resolved"].includes(r.status)) {
           setState("review");
           return;
         }
@@ -263,7 +263,8 @@ export default function Checkout({
       {state === "failed" && (
         <p className="flex items-start gap-2 rounded-xl bg-danger-bg p-3 text-sm text-danger-fg" role="alert">
           <Icon name="error" size={18} className="mt-0.5" />
-          That payment did not go through. Nothing was taken. Please try again or choose another option.
+          That payment did not go through. If your bank shows the money has left your account, contact us before paying
+          again. Otherwise, try again or choose another option.
         </p>
       )}
       {cards.length > 0 && !recurring && (
