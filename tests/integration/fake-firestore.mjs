@@ -172,7 +172,9 @@ export function installFakeGoogle() {
       let rows = [...docs].filter(([p]) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"));
       const filters = q.where ? (q.where.compositeFilter ? q.where.compositeFilter.filters : [q.where]) : [];
       for (const f of filters) {
-        const { field, value } = f.fieldFilter;
+        // The real one refuses "equal to null": it wants IS_NULL.
+        if (f.fieldFilter?.value && "nullValue" in f.fieldFilter.value) return err(400, "use IS_NULL for null");
+        const { field, value } = f.unaryFilter ? { ...f.unaryFilter, value: { nullValue: null } } : f.fieldFilter;
         rows = rows.filter(([, d]) => {
           const x = getAt(d.fields, field.fieldPath);
           return x !== undefined && eq(x, value);
