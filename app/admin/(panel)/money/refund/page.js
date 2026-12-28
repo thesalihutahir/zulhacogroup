@@ -10,7 +10,8 @@ import RefundForm from "@/components/admin/money/RefundForm";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Refund a payment" };
 
-/** Return a customer's online payment (approved 27 Dec 2026). Another person approves it before any money moves. */
+/** Return a customer's online payment (approved 27 Dec 2026). Another person approves it before any money moves; the
+ *  CEO and the CFO confirm their own instead. */
 export default async function Refund({ searchParams }) {
   const { payment = "" } = await searchParams,
     me = await requireStaff();

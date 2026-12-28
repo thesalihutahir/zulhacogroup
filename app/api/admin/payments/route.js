@@ -7,11 +7,13 @@ import { postJournal } from "@/lib/ledger";
 import * as L from "@/lib/core/ledger.js";
 import { checkAttempt } from "@/lib/payments";
 import { ps, paystackOn } from "@/lib/paystack";
-import { requestRefund, approveRefund, declineRefund, checkRefund, seesRefund } from "@/lib/refunds";
+import { requestRefund, sendRefund, approveRefund, declineRefund, checkRefund, seesRefund } from "@/lib/refunds";
 import { retryIssue, closeIssue } from "@/lib/money-issues";
 import { notifyDirectors } from "@/lib/notify";
 import { idempotent } from "@/lib/idempotency";
 
+/** Who is asking, proved again (lib/prove.js): the CEO or CFO refunding alone. */
+const proof = { idToken: z.string().max(5000).optional(), phoneKey: z.string().max(200).optional() };
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("check"), reference: z.string().max(80) }),
   z.object({ action: z.literal("resolve"), reference: z.string().max(80), note: z.string().min(3).max(300) }),
@@ -21,7 +23,14 @@ const schema = z.discriminatedUnion("action", [
     amount: z.number().positive().max(1e10).optional(),
     reason: z.string().min(3).max(300),
   }),
-  z.object({ action: z.literal("refund.approve"), id: z.string().max(80) }),
+  z.object({
+    action: z.literal("refund.send"),
+    paymentId: z.string().max(80),
+    amount: z.number().positive().max(1e10),
+    reason: z.string().min(3).max(300),
+    ...proof,
+  }),
+  z.object({ action: z.literal("refund.approve"), id: z.string().max(80), ...proof }),
   z.object({ action: z.literal("refund.decline"), id: z.string().max(80), note: z.string().max(300).optional() }),
   z.object({ action: z.literal("refund.check"), id: z.string().max(80) }),
   z.object({ action: z.literal("issue.retry"), id: z.string().max(200) }),
@@ -91,16 +100,19 @@ async function handlePOST(req) {
     );
     return json({ ok: true, message: "Asked for approval. No money moves before that." });
   }
-  if (b.action === "refund.approve") {
+  if (b.action === "refund.approve" || b.action === "refund.send") {
     let r;
     try {
-      r = await approveRefund({ staff: me, id: b.id });
+      r =
+        b.action === "refund.send"
+          ? await sendRefund({ staff: me, paymentId: b.paymentId, amount: b.amount, reason: b.reason, proof: b })
+          : await approveRefund({ staff: me, id: b.id, proof: b });
     } catch (e) {
-      return bad(e.message, 403);
+      return json({ error: e.message, code: e.code || null }, e.status || (b.action === "refund.send" ? 400 : 403));
     }
     await audit(
       me,
-      "payment.refund",
+      r.requestedByUid === me.uid ? "payment.refund_alone" : "payment.refund",
       { id: r.paymentId, ref: r.orderRef || r.reference },
       { amount: r.amountKobo / 100, reason: r.reason, status: r.status }
     );

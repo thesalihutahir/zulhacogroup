@@ -160,7 +160,7 @@ test("transactions download safely for a spreadsheet", async () => {
   assert.ok(!text.includes("Paystack payout"));
 });
 
-test("a refund names who approves it, and never the person asking", async () => {
+test("a refund names who else approves it, and never the person asking", async () => {
   const d = await loadRefund(cfo, "ps-A");
   assert.equal(d.payment.max, 35000);
   assert.equal(d.payment.back, "The same card");
@@ -168,5 +168,9 @@ test("a refund names who approves it, and never the person asking", async () => 
   await requestRefund({ staff: cfo, paymentId: "ps-A", amount: 5000, reason: "Paid too much" });
   assert.equal((await loadRefund(cfo, "ps-A")).payment.max, 30000);
   const mine = (await loadPaystack(cfo)).needs;
-  assert.equal(mine.filter((n) => n.actions.some((a) => a.main)).length, 0);
+  // The CFO finishes their own (with a password); nobody else could "approve" it by asking themselves.
+  assert.deepEqual(
+    mine.flatMap((n) => n.actions.filter((a) => a.main).map((a) => [a.label, !!a.prove])),
+    [["Refund now", true]]
+  );
 });

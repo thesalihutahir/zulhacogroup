@@ -12,13 +12,17 @@ import { Hint, Lines } from "@/components/admin/jobs/parts";
 import { num, show } from "@/components/admin/jobs/TakePayment";
 import AmountInput from "./AmountInput";
 import Approver from "./Approver";
+import ProveBox from "./ProveBox";
 
-export default function RefundForm({ payment: p, approvers, reasons }) {
+/** `alone`: the CEO or CFO, who confirm with their password instead of asking someone. */
+export default function RefundForm({ payment: p, approvers, reasons, alone, email }) {
   const router = useRouter(),
     toast = useToast();
   const [amount, setAmount] = useState(show(p.max)),
     [why, setWhy] = useState(""),
     [other, setOther] = useState(""),
+    [proving, setProving] = useState(false),
+    [maybeSent, setMaybeSent] = useState(false), // no answer came back: a second try could pay twice
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const own = why === reasons[reasons.length - 1],
@@ -36,6 +40,26 @@ export default function RefundForm({ payment: p, approvers, reasons }) {
       play("error", { voice: "admin" });
       setError(e.message);
       setBusy(false);
+    }
+  };
+  const refund = async (proof) => {
+    try {
+      const r = await post("/api/admin/payments", {
+        action: "refund.send",
+        paymentId: p.id,
+        amount: num(amount),
+        reason,
+        ...proof,
+      });
+      play("success", { voice: "admin" });
+      toast.success(r.message);
+      router.push("/admin/finance/payments");
+    } catch (e) {
+      play("error", { voice: "admin" });
+      if (["bad_password", "need_password"].includes(e.code)) throw e; // shown in the box, to try again
+      setProving(false);
+      if (e.noAnswer) setMaybeSent(true);
+      else setError(e.message);
     }
   };
   if (!p.max)
@@ -85,12 +109,26 @@ export default function RefundForm({ payment: p, approvers, reasons }) {
           ]}
         />
       </div>
-      <Approver
-        names={approvers}
-        note="Refunds always need a second person"
-        nobody="Nobody else can approve a refund yet."
-      />
+      {alone ? (
+        <Hint icon="lock" className="mt-4 px-2">
+          You will confirm with your password. The other director is told.
+        </Hint>
+      ) : (
+        <Approver
+          names={approvers}
+          note="Another person approves every refund"
+          nobody="Nobody else can approve a refund yet."
+        />
+      )}
       <Hint className="mt-4 px-2">The first payment stays in the records. The refund is added beside it.</Hint>
+      {maybeSent && (
+        <p role="alert" className="mt-3 rounded-card bg-warning-bg p-4 text-warning-fg">
+          No answer came back, so the refund may already be on its way. Do not send it again.{" "}
+          <a href="/admin/finance/payments" className="font-semibold underline">
+            See what happened
+          </a>
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-3 rounded-card bg-danger-bg p-4 text-danger-fg">
           {error}
@@ -100,12 +138,23 @@ export default function RefundForm({ payment: p, approvers, reasons }) {
         <Button
           className="flex-1"
           loading={busy}
-          disabled={busy || !(num(amount) > 0) || over || reason.length < 3 || !approvers.length}
-          onClick={ask}
+          disabled={
+            busy || maybeSent || !(num(amount) > 0) || over || reason.length < 3 || (!alone && !approvers.length)
+          }
+          onClick={alone ? () => setProving(true) : ask}
         >
-          Ask for approval
+          {alone ? "Refund" : "Ask for approval"}
         </Button>
       </StickyBar>
+      <ProveBox
+        open={proving}
+        title={`Refund ${naira(num(amount))}?`}
+        text={`To ${p.name}. It cannot be called back.`}
+        email={email}
+        action="Refund now"
+        onClose={() => setProving(false)}
+        onDone={refund}
+      />
     </div>
   );
 }

@@ -38,7 +38,7 @@ export default async function Paystack() {
             <Badge tone="warning">Test mode: no real money moves</Badge>
           </p>
         )}
-        <PaystackDesk needs={d.needs} tabs={d.tabs} silent={d.silent} />
+        <PaystackDesk needs={d.needs} tabs={d.tabs} silent={d.silent} email={d.email} />
       </div>
     </div>
   );

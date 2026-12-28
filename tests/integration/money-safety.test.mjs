@@ -194,6 +194,7 @@ test("money that moves while the books are closed is kept and posted later, not 
 
 const cfo = { uid: "cfo", name: "CFO", director: true, assignments: [{ roleId: "cfo", divisions: ["*"] }] },
   ceo = { uid: "ceo", name: "CEO", director: true, assignments: [{ roleId: "ceo", divisions: ["*"] }] },
+  books = { uid: "fo", name: "Books", assignments: [{ roleId: "accountant", divisions: [] }] },
   desk = { uid: "fd", name: "Desk", assignments: [{ roleId: "staff", divisions: ["prints"] }] };
 async function paidOrder(id, reference) {
   await db()
@@ -228,16 +229,16 @@ test("a refund needs two people and is sent once", async () => {
     pay.refunds.set(b.reference, { id: posts, reference: b.reference, amount: b.amount, status: "pending" });
     return res(200, { status: true, data: { id: posts } });
   };
-  const a = await R.requestRefund({ staff: cfo, paymentId, amount: 40, reason: "Short" });
-  await assert.rejects(() => R.requestRefund({ staff: cfo, paymentId, amount: 70, reason: "Too much" }), /up to ₦60/);
+  const a = await R.requestRefund({ staff: books, paymentId, amount: 40, reason: "Short" });
+  await assert.rejects(() => R.requestRefund({ staff: books, paymentId, amount: 70, reason: "Too much" }), /up to ₦60/);
   assert.equal(posts, 0);
-  await assert.rejects(() => R.approveRefund({ staff: cfo, id: a.id }), /Another person/);
+  await assert.rejects(() => R.approveRefund({ staff: books, id: a.id }), /Another person/);
   await assert.rejects(() => R.approveRefund({ staff: desk, id: a.id }), /cannot approve/);
   assert.equal((await R.approveRefund({ staff: ceo, id: a.id })).status, "pending");
   await assert.rejects(() => R.approveRefund({ staff: ceo, id: a.id }), /already been dealt with/);
   assert.equal(posts, 1);
   // two part refunds on one payment: each message closes its own
-  const b = await R.requestRefund({ staff: cfo, paymentId, amount: 60, reason: "Rest" });
+  const b = await R.requestRefund({ staff: books, paymentId, amount: 60, reason: "Rest" });
   await R.approveRefund({ staff: ceo, id: b.id });
   const evt = { transaction_reference: "ZGI-rf-1", refund_reference: b.id, amount: "6000" };
   assert.equal(await R.refundProcessed(evt), "ok");
@@ -258,17 +259,17 @@ test("a refund with no answer holds the amount until Paystack is asked", async (
     pay.refunds.set(b.reference, { id: 9, reference: b.reference, amount: b.amount, status: "processed" });
     return res(504, {});
   };
-  const a = await R.requestRefund({ staff: cfo, paymentId, reason: "All" });
+  const a = await R.requestRefund({ staff: books, paymentId, reason: "All" });
   assert.equal((await R.approveRefund({ staff: ceo, id: a.id })).status, "unconfirmed");
-  await assert.rejects(() => R.requestRefund({ staff: cfo, paymentId, reason: "Again" }), /up to ₦0/);
+  await assert.rejects(() => R.requestRefund({ staff: books, paymentId, reason: "Again" }), /up to ₦0/);
   assert.equal(await R.checkRefund(a.id), "processed");
   assert.match(snap(await db().collection("refunds").doc(a.id).get()).creditNote, /^CN-/);
   // refused outright: no money moved, so it may be asked for again
   const p3 = await paidOrder("RF3", "ZGI-rf-3");
   pay.refundPost = () => res(400, { status: false, message: "Insufficient balance" });
-  const c = await R.requestRefund({ staff: cfo, paymentId: p3, reason: "All" });
+  const c = await R.requestRefund({ staff: books, paymentId: p3, reason: "All" });
   assert.equal((await R.approveRefund({ staff: ceo, id: c.id })).status, "failed");
-  const d = await R.requestRefund({ staff: cfo, paymentId: p3, reason: "Again" });
+  const d = await R.requestRefund({ staff: books, paymentId: p3, reason: "Again" });
   await R.declineRefund({ staff: ceo, id: d.id });
   await assert.rejects(() => R.approveRefund({ staff: ceo, id: d.id }), /already been dealt with/);
 });
@@ -286,7 +287,7 @@ test("a refunded deposit comes off customer deposits, not sales", async () => {
     paymentId: "ps-ZGI-rf-4",
   });
   pay.refundPost = () => res(200, { status: true, data: { id: 4 } });
-  const a = await R.requestRefund({ staff: cfo, paymentId: "ps-ZGI-rf-4", reason: "Cancelled" });
+  const a = await R.requestRefund({ staff: books, paymentId: "ps-ZGI-rf-4", reason: "Cancelled" });
   await R.approveRefund({ staff: ceo, id: a.id });
   await R.refundProcessed({ refund_reference: a.id, transaction_reference: "ZGI-rf-4", amount: 5000 });
   assert.equal(await bal("4000"), sales);
