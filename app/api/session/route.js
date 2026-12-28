@@ -1,6 +1,5 @@
-import { cookies } from "next/headers";
 import { adminAuth, db, FieldValue } from "@/lib/firebase-admin";
-import { COOKIE, SESSION_DAYS, APP_SESSION_DAYS } from "@/lib/session";
+import { sessionSeconds, setSessionCookie, clearSessionCookie } from "@/lib/session";
 import { signSession } from "@/lib/jwt";
 import { json, bad, readJson, limited, sameOrigin } from "@/lib/api";
 import { protectedUid } from "@/lib/roles-store";
@@ -68,32 +67,30 @@ export async function POST(req) {
     }
     // The admin app (staff only) gets the signed session back as a token instead of relying on a cookie.
     const app = body.client === "app" && decoded.staff === true;
-    const maxAge = (app ? APP_SESSION_DAYS : SESSION_DAYS) * 24 * 60 * 60;
-    const cookie = await signSession(
-      {
-        uid: decoded.uid,
-        email: decoded.email || null,
-        staff: decoded.staff === true,
-        ...(decoded.staff === true ? { mfa } : {}),
-        ...(app ? { app: true } : {}),
-      },
-      maxAge
-    );
-    if (app) return json({ ok: true, mfa, token: cookie, expiresIn: maxAge });
-    (await cookies()).set(COOKIE, cookie, {
-      maxAge,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-    });
+    const payload = {
+      uid: decoded.uid,
+      email: decoded.email || null,
+      staff: decoded.staff === true,
+      ...(decoded.staff === true ? { mfa } : {}),
+      ...(app ? { app: true } : {}),
+    };
+    if (app)
+      return json({
+        ok: true,
+        mfa,
+        token: await signSession(payload, sessionSeconds(payload)),
+        expiresIn: sessionSeconds(payload),
+      });
+    await setSessionCookie(payload);
     return json({ ok: true, mfa });
   } catch (e) {
     console.error("session sign-in", e.message);
     return bad("Sign-in failed", 401);
   }
 }
-export async function DELETE() {
-  (await cookies()).delete(COOKIE);
+/** Signs out of one side: the admin (?side=staff) or the customer account. The other side stays signed in. */
+export async function DELETE(req) {
+  if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
+  await clearSessionCookie(new URL(req.url).searchParams.get("side") === "staff" ? "staff" : "customer");
   return json({ ok: true });
 }

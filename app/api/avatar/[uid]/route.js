@@ -1,12 +1,13 @@
 import { bucket } from "@/lib/firebase-admin";
-import { getSession } from "@/lib/session";
+import { getCustomer, getStaffSession } from "@/lib/session";
 import { avatarPath } from "@/lib/core/avatar.js";
 
 /** Serves an uploaded profile picture. Staff can see everyone's (directory, accounts); a customer only their own. */
 export async function GET(_req, { params }) {
   const { uid } = await params;
-  const s = await getSession();
-  if (!s || (s.staff !== true && s.uid !== uid)) return new Response("Not found", { status: 404 });
+  // A picture can be asked for from either side, and one browser may be signed in to both.
+  if (!(await getStaffSession()) && (await getCustomer())?.uid !== uid)
+    return new Response("Not found", { status: 404 });
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return new Response("Not found", { status: 404 });
   const r = await bucket().file(avatarPath(uid)).stream();
   if (!r.ok) return new Response("Not found", { status: 404 });

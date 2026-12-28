@@ -1,6 +1,6 @@
 import { db, snap } from "@/lib/firebase-admin";
 import { customerAuth, loadRequest, siteUrl } from "@/lib/api";
-import { getSession } from "@/lib/session";
+import { getCustomer } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { banksFor } from "@/lib/doc-parts";
@@ -40,7 +40,7 @@ export default async function PayInvoice({ params, searchParams }) {
   const out = outstandingMinor(inv),
     settings = await getSettings();
   const methods = { transfer: true, ussd: true, card: true, ...(settings.payments?.methods || {}) };
-  const sess = await getSession(),
+  const sess = await getCustomer(),
     email = (inv.customerEmail || r.customerEmail || "").toLowerCase();
   const signedIn = !!(sess && sess.staff !== true && sess.email?.toLowerCase() === email);
   const cards = signedIn ? (await savedCards(email)).map(({ code, ...c }) => c) : [];

@@ -1,13 +1,15 @@
 import { db, snap } from "@/lib/firebase-admin";
 import { redirect } from "next/navigation";
 import { customerAuth, loadRequestByRef } from "@/lib/api";
-import { getSession } from "@/lib/session";
+import { getCustomer } from "@/lib/session";
 import { REQUEST_STATUS, ORDER_STATUS } from "@/lib/constants";
 import { jobStep, owedOn, JOB_STEPS, CLIENT_HINT } from "@/lib/core/job-flow.js";
 import { trackKeyFor } from "@/lib/api";
 import { statusTone } from "@/lib/status";
 import { fmtDate, naira, waLink } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
+import Chat from "@/components/chat/Chat";
+import { shapeChat } from "@/lib/chat";
 import TrackActions from "@/components/TrackActions";
 import FeedbackForm from "@/components/site/FeedbackForm";
 import { PageHeader, HeroCard, QuickActions, StatusPill, Figure, RowList, Row, StepTracker } from "@/components/ui/app";
@@ -22,7 +24,7 @@ export const metadata = { title: "Your job", robots: { index: false, follow: fal
 /** One job in the client's account: status, quote, proofs, files and messages. Clients follow their jobs here only. */
 export default async function JobPage({ params }) {
   const ref = decodeURIComponent((await params).ref).toUpperCase();
-  const s = await getSession();
+  const s = await getCustomer();
   if (!s || s.staff === true || !s.email) redirect(`/account/login?next=${encodeURIComponent(`/account/jobs/${ref}`)}`);
   const k = "";
   const r = await loadRequestByRef(ref);
@@ -59,7 +61,8 @@ export default async function JobPage({ params }) {
     .map(snap)
     .filter((m) => m.visibility === "customer")
     .sort((a, b) => a.at - b.at);
-  const files = fs.docs.map(snap).filter((f) => f.visibility === "customer" && f.status === "clean");
+  const allFiles = fs.docs.map(snap),
+    files = allFiles.filter((f) => f.visibility === "customer" && f.status === "clean" && !f.chat);
   const events = [
     ...(r.history || []).filter((h) => h.to),
     ...(order?.history || []).filter((h) => h.to && h.visible !== false),
@@ -88,7 +91,7 @@ export default async function JobPage({ params }) {
     <div data-world={r.division} className="wrap pb-10 pt-4">
       <WorldMark world={r.division} />
       <PageHeader title="Your request" sub={r.divisionLabel} back="/account/jobs" backLabel="My jobs" />
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:gap-6">
+      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:gap-6 [&>*]:min-w-0">
         <div className="space-y-4">
           <HeroCard>
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -234,33 +237,21 @@ export default async function JobPage({ params }) {
 
         <div className="space-y-4">
           <section className={card}>
-            <h2 className="mb-4 !text-lg !font-semibold">Messages</h2>
-            {messages.length ? (
-              <ul className="mb-5 space-y-3">
-                {messages.map((m) => (
-                  <li key={m.id} className={`flex ${m.from === "customer" ? "justify-end" : ""}`}>
-                    <div
-                      className={`max-w-[88%] rounded-2xl px-4 py-2.5 ${m.from === "customer" ? "bg-primary text-on-primary" : "bg-panel"}`}
-                    >
-                      <p className="whitespace-pre-wrap">{m.body}</p>
-                      <p className={`mt-1 text-xs ${m.from === "customer" ? "text-on-primary/75" : "text-muted"}`}>
-                        {m.authorName} · {fmtDate(m.at)}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mb-5 text-muted">No messages yet.</p>
+            {proofWaiting && (
+              <div className="mb-5 border-b border-line pb-5">
+                <h2 className="mb-3 !text-lg !font-semibold">Your proof</h2>
+                <TrackActions refCode={r.ref} k={k} quoteId={null} proofWaiting signIn={signIn} />
+              </div>
             )}
+            <h2 className="mb-4 !text-lg !font-semibold">Messages</h2>
+            <Chat job={{ ref: r.ref, k }} initial={shapeChat(messages, allFiles, "customer")} />
             {files.length > 0 && (
-              <RowList label="Files" className="mb-5">
+              <RowList label="Files" className="mt-5">
                 {files.map((f) => (
-                  <Row key={f.id} href={`/api/files/${f.id}?k=${k}`} icon="download" title={f.name} />
+                  <Row key={f.id} href={`/api/files/${f.id}?k=${k}`} download icon="download" title={f.name} />
                 ))}
               </RowList>
             )}
-            <TrackActions refCode={r.ref} k={k} quoteId={null} proofWaiting={proofWaiting} signIn={signIn} />
           </section>
           {askFeedback && <FeedbackForm refCode={r.ref} k={k} />}
         </div>

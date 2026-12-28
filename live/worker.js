@@ -1,0 +1,21 @@
+// The Cloudflare entry point: the website as OpenNext builds it, plus the live rooms, which Next.js cannot host.
+import site from "../.open-next/worker.js";
+import { readNote } from "../lib/core/ticket.js";
+
+export { LiveRoom } from "./room.js";
+
+const worker = {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname !== "/api/live/socket") return site.fetch(request, env, ctx);
+    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket")
+      return new Response("Expected a WebSocket", { status: 426 });
+    // The pass comes from /api/live, which checked who is signed in and what they may follow.
+    const pass = await readNote(env.SESSION_SECRET, "live", url.searchParams.get("pass"));
+    if (!pass?.room) return new Response("Not authorised", { status: 403 });
+    const headers = new Headers(request.headers);
+    headers.set("x-live-who", JSON.stringify({ id: pass.id, side: pass.side, name: pass.name, chat: pass.chat }));
+    return env.LIVE.getByName(pass.room).fetch(new Request(request, { headers }));
+  },
+};
+export default worker;

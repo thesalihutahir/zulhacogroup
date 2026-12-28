@@ -30,14 +30,18 @@ export async function GET(req, { params }) {
   else {
     const r = await loadRequest(f.requestId);
     if (!r) return bad("Not found", 404);
-    ok = !!staff && can(staff, "requests:view", r.division);
+    ok = !!staff && (can(staff, "requests:view", r.division) || can(staff, "orders:view", r.division));
     if (!ok && f.visibility === "customer") ok = await customerAuth(req, r, new URL(req.url).searchParams.get("k"));
   }
   if (!ok) return bad("Not authorised", 403);
-  const res = await bucket().file(f.path).stream();
+  const q = new URL(req.url).searchParams;
+  // ?view=1&small=1: the light copy a chat shows (when there is one); the full picture opens on a tap.
+  const res = await bucket()
+    .file(q.has("small") && f.small ? f.small : f.path)
+    .stream();
   if (!res.ok) return bad("File unavailable", 404);
   const type = res.headers.get("content-type") || "application/octet-stream",
-    show = new URL(req.url).searchParams.has("view") && PICTURE.test(type);
+    show = q.has("view") && PICTURE.test(type);
   return new Response(res.body, {
     headers: {
       "Content-Type": type,

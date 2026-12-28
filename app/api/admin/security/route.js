@@ -1,6 +1,5 @@
-import { cookies } from "next/headers";
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { COOKIE, SESSION_DAYS, APP_SESSION_DAYS, getSession } from "@/lib/session";
+import { sessionSeconds, setSessionCookie, clearSessionCookie, getStaffSession } from "@/lib/session";
 import { signSession } from "@/lib/jwt";
 import { json, bad, readJson, staffGuard, limited } from "@/lib/api";
 import { getSecurity, startEnroll, confirmEnroll, verifyChallenge, disableMfa, newRecovery } from "@/lib/mfa";
@@ -25,21 +24,13 @@ export async function POST(req) {
   if (b?.action === "totp.confirm") {
     try {
       const codes = await confirmEnroll(me.uid, b.code);
-      const app = (await getSession())?.app === true; // enrolling from the admin app: hand it the upgraded token too
-      const maxAge = (app ? APP_SESSION_DAYS : SESSION_DAYS) * 86400,
-        cookie = await signSession(
-          { uid: me.uid, email: me.email || null, staff: true, mfa: "ok", ...(app ? { app: true } : {}) },
-          maxAge
-        );
-      (await cookies()).set(COOKIE, cookie, {
-        maxAge,
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-      });
+      const app = (await getStaffSession())?.app === true; // enrolling from the admin app: hand it the upgraded token too
+      const payload = { uid: me.uid, email: me.email || null, staff: true, mfa: "ok", ...(app ? { app: true } : {}) },
+        expiresIn = sessionSeconds(payload);
+      const token = app ? await signSession(payload, expiresIn) : null;
+      if (!app) await setSessionCookie(payload);
       await audit(me, "mfa.enabled", { id: me.uid });
-      return json({ ok: true, recoveryCodes: codes, ...(app ? { token: cookie, expiresIn: maxAge } : {}) });
+      return json({ ok: true, recoveryCodes: codes, ...(app ? { token, expiresIn } : {}) });
     } catch (e) {
       return bad(e.message);
     }
@@ -72,7 +63,7 @@ export async function POST(req) {
       .collection("staff")
       .doc(me.uid)
       .set({ sessionsValidFrom: Date.now(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    (await cookies()).delete(COOKIE);
+    await clearSessionCookie("staff");
     await audit(me, "session.revoke_all", { id: me.uid });
     return json({ ok: true });
   }
