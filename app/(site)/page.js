@@ -25,7 +25,7 @@ export default async function Home() {
     foundingDate: "2024-09-26",
     address: {
       "@type": "PostalAddress",
-      streetAddress: "A05, Clara Street, Rafin Guza",
+      streetAddress: "Nc2 Jama’a Road, by Lagos Street, Kaduna North",
       addressLocality: "Kaduna",
       addressRegion: "Kaduna State",
       addressCountry: "NG",
