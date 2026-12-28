@@ -1,8 +1,8 @@
 // An in-memory stand-in for Google's Firestore and OAuth REST endpoints. The app's real data layer talks to it unchanged.
 import crypto from "node:crypto";
 
-/** Emails that have a sign-in account (Firebase Authentication). */
-export const signIns = new Set();
+/** Emails that have a sign-in account (Firebase Authentication), and whether the address is confirmed. */
+export const signIns = new Map();
 export function installFakeGoogle() {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -120,7 +120,10 @@ export function installFakeGoogle() {
       });
     if (url.endsWith("accounts:lookup")) {
       const [email] = JSON.parse(opts.body).email || [];
-      return json(200, signIns.has(email) ? { users: [{ localId: email, email }] } : {});
+      return json(
+        200,
+        signIns.has(email) ? { users: [{ localId: email, email, emailVerified: signIns.get(email) }] } : {}
+      );
     }
     const m = url.match(/\/documents(.*)$/);
     if (!url.includes("firestore.googleapis.com") || !m) return err(404, `unhandled ${url}`);

@@ -87,24 +87,26 @@ test("a customer left waiting reaches the person on the job, then the directors,
   assert.equal(await count("inbox"), before + 2);
   assert.equal((await emails()).length, mails);
 });
-test("progress is never emailed; a proof and a message are, only to someone without an account", async () => {
+test("progress is never emailed; a proof and a message are, only to someone who cannot sign in", async () => {
   const { moveOrder } = await import("../../lib/jobs.js");
   const { sendChat } = await import("../../lib/chat.js");
-  signIns.add("amina@example.com");
+  signIns.set("amina@example.com", true);
+  signIns.set("unconfirmed@example.com", false); // signed up, but cannot sign in yet
   for (const [id, email] of [
     ["ra", "amina@example.com"],
     ["rb", "walkin@example.com"],
+    ["rc", "unconfirmed@example.com"],
   ]) {
     await put("requests", id, { ref: id, customerEmail: email, contact: { name: "X" }, division: "prints" });
     await put("orders", id, { ref: id, requestId: id, customerEmail: email, status: "confirmed", history: [] });
   }
   const start = (await emails()).length;
-  for (const id of ["ra", "rb"]) {
+  for (const id of ["ra", "rb", "rc"]) {
     const order = {
       id,
       ref: id,
       requestId: id,
-      customerEmail: id === "ra" ? "amina@example.com" : "walkin@example.com",
+      customerEmail: { ra: "amina@example.com", rb: "walkin@example.com", rc: "unconfirmed@example.com" }[id],
     };
     for (const to of ["awaiting_specs", "proof_sent", "in_production", "completed"])
       await moveOrder({ ...order, status: "confirmed" }, to, { by: "A" });
@@ -116,6 +118,8 @@ test("progress is never emailed; a proof and a message are, only to someone with
   }
   const mails = (await emails()).slice(start);
   assert.deepEqual(mails.map((m) => [m.to[0], m.event]).sort(), [
+    ["unconfirmed@example.com", "order.status"],
+    ["unconfirmed@example.com", "request.message"],
     ["walkin@example.com", "order.status"],
     ["walkin@example.com", "request.message"],
   ]);
