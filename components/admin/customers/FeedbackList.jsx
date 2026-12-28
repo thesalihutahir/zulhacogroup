@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { post } from "@/lib/api-client";
 import { Button, Badge, EmptyState, Icon } from "@/components/ui/core";
 import { useDialogs } from "@/components/ui/feedback";
