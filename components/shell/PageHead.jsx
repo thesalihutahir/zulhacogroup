@@ -8,16 +8,28 @@ import { parentOf } from "@/lib/nav";
 
 const ROUND =
   "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-fg no-underline shadow-sm transition-transform active:scale-95";
-const TOOLS = { scan: { icon: "qr", label: "Hand over a job", href: "/admin/scan" } };
+const TOOLS = {
+  scan: { icon: "qr", label: "Hand over a job", href: "/admin/scan" },
+  updates: { icon: "bell", label: "What happened", href: "/account/updates", always: true },
+};
 
 /**
- * The top of every admin page (approved 27 Dec 2026).
- * Phone: the menu button (six main screens) or a back button, round buttons on the right, then the title.
+ * The top of every admin and client account page (approved 27 Dec 2026).
+ * Phone: the menu button (main screens) or a back button, round buttons on the right, then the title.
  * Computer: the title, search, notifications and the page's main button in one line.
  * `action` holds Buttons with icons: on phones they become round icon buttons. `tools` are phone-only round buttons:
- * "search", "scan", "bell". `close` shows a cross instead of the back arrow, for a finished step such as a receipt.
+ * "search", "scan", "bell", and "updates" for customers. `dot`: something new behind the updates button. `close` shows a cross instead of the back arrow, for a finished step such as a receipt.
  */
-export default function PageHead({ title, sub, back, action, tools = [], close = false, centered = false }) {
+export default function PageHead({
+  title,
+  sub,
+  back,
+  action,
+  tools = [],
+  dot = false,
+  close = false,
+  centered = false,
+}) {
   const path = usePathname() || "/admin",
     shell = useShell();
   const up = back === undefined ? parentOf(path) : back;
@@ -34,16 +46,18 @@ export default function PageHead({ title, sub, back, action, tools = [], close =
             <Icon name={close ? "close" : "left"} size={20} />
           </Link>
         ) : (
-          <button
-            ref={shell?.menuBtn}
-            type="button"
-            onClick={shell?.openMenu}
-            aria-label="Open menu"
-            aria-expanded={!!shell?.menuOpen}
-            className={ROUND}
-          >
-            <Icon name="menu" size={20} />
-          </button>
+          shell?.openMenu && (
+            <button
+              ref={shell.menuBtn}
+              type="button"
+              onClick={shell.openMenu}
+              aria-label="Open menu"
+              aria-expanded={!!shell.menuOpen}
+              className={ROUND}
+            >
+              <Icon name="menu" size={20} />
+            </button>
+          )
         )}
       </div>
       {title && (
@@ -55,14 +69,16 @@ export default function PageHead({ title, sub, back, action, tools = [], close =
         </div>
       )}
       <div className="ph-act">
-        <button
-          type="button"
-          onClick={shell?.openSearch}
-          className="hidden h-11 w-[200px] items-center gap-2.5 rounded-full bg-card px-[18px] text-left text-[15px] text-muted shadow-sm transition-shadow hover:shadow-md lg:flex xl:w-[260px]"
-        >
-          <Icon name="search" size={18} />
-          Search
-        </button>
+        {shell?.openSearch && (
+          <button
+            type="button"
+            onClick={shell?.openSearch}
+            className="hidden h-11 w-[200px] items-center gap-2.5 rounded-full bg-card px-[18px] text-left text-[15px] text-muted shadow-sm transition-shadow hover:shadow-md lg:flex xl:w-[260px]"
+          >
+            <Icon name="search" size={18} />
+            Search
+          </button>
+        )}
         {tools.includes("search") && (
           <button type="button" onClick={shell?.openSearch} aria-label="Search" className={`${ROUND} lg:hidden`}>
             <Icon name="search" size={20} />
@@ -71,11 +87,19 @@ export default function PageHead({ title, sub, back, action, tools = [], close =
         {tools
           .filter((t) => TOOLS[t])
           .map((t) => (
-            <Link key={t} href={TOOLS[t].href} aria-label={TOOLS[t].label} className={`${ROUND} lg:hidden`}>
+            <Link
+              key={t}
+              href={TOOLS[t].href}
+              aria-label={TOOLS[t].label}
+              className={`relative ${ROUND} ${TOOLS[t].always ? "" : "lg:hidden"}`}
+            >
               <Icon name={TOOLS[t].icon} size={20} />
+              {t === "updates" && dot && (
+                <span className="absolute right-[11px] top-[10px] h-2 w-2 rounded-full bg-danger-solid ring-2 ring-card" />
+              )}
             </Link>
           ))}
-        {shell && (
+        {shell?.inbox && (
           <div className={tools.includes("bell") ? "" : "hidden lg:block"}>
             <NotificationBell inbox={shell.inbox} className={ROUND} />
           </div>

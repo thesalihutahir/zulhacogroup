@@ -7,10 +7,11 @@ import ThemeToggle from "@/components/theme/ThemeToggle";
 import WorldLogo from "./WorldLogo";
 import { DIVISION_SHORT } from "@/lib/world";
 import { LEGAL_LINKS, isActive } from "@/lib/app-nav";
+import { seemsSignedIn } from "@/lib/signed-in";
 import site from "@/lib/site.json";
 
 /* The public website's own chrome (approved 23 Dec 2026): a normal website header with links, a phone menu and a
-   footer. The pill nav bar belongs to the signed-in account and the admin only. */
+   footer. The signed-in account and the admin have their own frame. */
 
 /** Header links. Sections with nothing published (`hide`) are left out. */
 export const SITE_LINKS = [
@@ -31,11 +32,14 @@ const shown = (hide) => (l) => !hide.some((x) => l[0].startsWith(x));
 const current = (path, href) =>
   href === "/services" ? path === "/services" || path.startsWith("/divisions") : isActive(path, href);
 
-export function SiteHeader({ path, div, hide = [] }) {
-  const [menu, setMenu] = useState(false);
+export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
+  const [menu, setMenu] = useState(false),
+    [mine, setMine] = useState(false);
+  useEffect(() => setMine(seemsSignedIn()), [path]);
   useEffect(() => setMenu(false), [path]);
   const links = SITE_LINKS.filter(shown(hide));
-  const quote = div && div !== "aid" ? `/request-quote?division=${div}` : div === "aid" ? "/donate" : "/request-quote";
+  const ask = quotes[div || "group"] || { open: true, href: "/request-quote" },
+    quote = div === "aid" ? "/donate" : ask.href;
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-page/90 backdrop-blur-md safe-t print:hidden">
@@ -68,7 +72,7 @@ export function SiteHeader({ path, div, hide = [] }) {
               className="hidden min-h-[44px] items-center gap-2 rounded-full border-2 border-line px-4 text-[15px] font-semibold text-fg no-underline transition-colors hover:border-fg/40 sm:inline-flex"
             >
               <Icon name="user" size={18} />
-              Sign in
+              {mine ? "My account" : "Sign in"}
             </Link>
             <Link
               href={quote}
@@ -76,6 +80,8 @@ export function SiteHeader({ path, div, hide = [] }) {
             >
               {div === "aid" ? (
                 "Donate"
+              ) : !ask.open ? (
+                "Contact us"
               ) : (
                 <>
                   <span className="sm:hidden">Get a quote</span>
@@ -136,7 +142,7 @@ export function SiteHeader({ path, div, hide = [] }) {
             className="flex min-h-[50px] items-center justify-center gap-2 rounded-full border-2 border-line font-semibold text-fg no-underline"
           >
             <Icon name="user" size={18} />
-            Sign in to your account
+            {mine ? "My account" : "Sign in to your account"}
           </Link>
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted">Appearance</span>

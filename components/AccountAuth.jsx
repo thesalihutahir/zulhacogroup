@@ -12,11 +12,13 @@ import {
   signInWithRedirect,
   getRedirectResult,
   isSignInWithEmailLink,
+  sendSignInLinkToEmail,
   signInWithEmailLink,
   signOut,
 } from "firebase/auth";
 import { fbAuth } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
+import { rememberSignedIn } from "@/lib/signed-in";
 import { Button, Icon } from "@/components/ui/core";
 import { Field, TextInput } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
@@ -54,8 +56,56 @@ async function startSession(user) {
   try {
     localStorage.removeItem("zg_signup");
   } catch {}
+  rememberSignedIn(true);
 }
-const GoogleMark = () => (
+
+/** Google sign-in from another form (the request form). Returns the signed-in user, or null when the customer closed
+ *  Google's window or was sent to Google's own page (googleBack picks it up on return). */
+export async function googleSignIn() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    const r = await signInWithPopup(fbAuth(), provider);
+    await startSession(r.user);
+    return r.user;
+  } catch (e) {
+    if (e?.code === "auth/popup-closed-by-user" || e?.code === "auth/cancelled-popup-request") return null;
+    if (e?.code !== "auth/popup-blocked" && e?.code !== "auth/operation-not-supported-in-this-environment") throw e;
+    await signInWithRedirect(fbAuth(), provider);
+    return null;
+  }
+}
+/** The user coming back from Google's own page, or null. */
+export async function googleBack() {
+  let auth;
+  try {
+    auth = fbAuth();
+  } catch {
+    return null; // sign-in is not configured here
+  }
+  const r = await getRedirectResult(auth);
+  if (!r?.user) return null;
+  await startSession(r.user);
+  return r.user;
+}
+export const sayAuth = (e) => say(e);
+
+/** Sends a link that signs this address in without a password, then opens `next`. True when it was sent. */
+export async function sendSignInLink(email, next) {
+  try {
+    await sendSignInLinkToEmail(fbAuth(), email, {
+      url: `${window.location.origin}/account/verify`,
+      handleCodeInApp: true,
+    });
+    localStorage.setItem("zg_email", email);
+    localStorage.setItem("zg_next", safeNext(next));
+    return true;
+  } catch (e) {
+    console.error("sign-in link", e?.code || e);
+    return false;
+  }
+}
+export const GoogleMark = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
     <path
       fill="#FFC107"
@@ -137,6 +187,15 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
       setBusy(false);
     }
   }
+  async function link() {
+    const email = f.email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return toast.error("Type your email address first.");
+    setBusy(true);
+    const ok = await sendSignInLink(email, safeNext(next));
+    setBusy(false);
+    if (ok) setState({ kind: "link", email });
+    else toast.error("We could not send the link. Use Google or your password, or try again later.");
+  }
   async function submit(e) {
     e?.preventDefault();
     setBusy(true);
@@ -179,17 +238,21 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
     }
   }
 
-  if (state?.kind === "verify" || state?.kind === "reset")
+  if (state)
     return (
       <div className="max-w-md animate-scale-in rounded-card bg-card p-8 text-center shadow-sm">
         <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-success-bg text-success-fg">
           <Icon name="mail" size={28} />
         </span>
         <h2 className="mb-2 !text-xl !font-semibold">
-          {state.kind === "reset" ? "Check your inbox" : "Confirm your email"}
+          {state.kind === "verify" ? "Confirm your email" : "Check your inbox"}
         </h2>
         <p className="mb-6 text-muted">
-          {state.kind === "reset" ? (
+          {state.kind === "link" ? (
+            <>
+              We sent a sign-in link to <strong className="text-fg">{state.email}</strong>. Open it on this device.
+            </>
+          ) : state.kind === "reset" ? (
             <>
               If an account exists for <strong className="text-fg">{state.email}</strong>, we sent a link to set a new
               password.
@@ -328,6 +391,11 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
           {mode === "signup" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}
         </Button>
       </form>
+      {mode === "signin" && (
+        <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={link}>
+          Email me a sign-in link
+        </Button>
+      )}
       <p className="text-center text-sm">
         {mode === "signin" && (
           <button type="button" className="font-medium text-link underline" onClick={() => setMode("reset")}>
@@ -350,7 +418,7 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
   );
 }
 
-/** Older one-time email links (sent before passwords and Google) still work. */
+/** Opens the one-time link from an email: it proves the address and signs them in without a password. */
 export function AccountVerify() {
   const router = useRouter();
   const [msg, setMsg] = useState("Signing you in…"),
@@ -435,6 +503,7 @@ export function SignOutEverywhere() {
       try {
         await signOut(fbAuth());
       } catch {}
+      rememberSignedIn(false);
       router.replace("/account/login");
       router.refresh();
     } catch (e) {
@@ -445,27 +514,6 @@ export function SignOutEverywhere() {
   return (
     <Button variant="outline" size="sm" icon="logout" loading={busy} onClick={go}>
       Sign out on all devices
-    </Button>
-  );
-}
-
-export function SignOutButton({ to = "/" }) {
-  const router = useRouter();
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      icon="logout"
-      onClick={async () => {
-        await fetch("/api/session", { method: "DELETE" });
-        try {
-          await signOut(fbAuth());
-        } catch {}
-        router.replace(to);
-        router.refresh();
-      }}
-    >
-      Sign out
     </Button>
   );
 }

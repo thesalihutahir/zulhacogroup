@@ -462,7 +462,17 @@ function Calendar({ value, onPick, min, max, close }) {
   );
 }
 /** Custom date picker. value/onChange use "YYYY-MM-DD". */
-export function DatePicker({ value, onChange, placeholder = "Choose a date", min, max, disabled, id, ariaLabel }) {
+export function DatePicker({
+  value,
+  onChange,
+  placeholder = "Choose a date",
+  min,
+  max,
+  disabled,
+  id,
+  ariaLabel,
+  show = fmtISO,
+}) {
   return (
     <Popover
       sheetOnPhone
@@ -479,7 +489,7 @@ export function DatePicker({ value, onChange, placeholder = "Choose a date", min
           onClick={toggle}
           className="input flex items-center justify-between gap-2 text-left"
         >
-          <span className={value ? "" : "text-muted/70"}>{value ? fmtISO(value) : placeholder}</span>
+          <span className={value ? "" : "text-muted/70"}>{value ? show(value) : placeholder}</span>
           <Icon name="calendar" size={18} className="text-muted" />
         </button>
       )}
@@ -557,6 +567,7 @@ export function FileDropzone({
   disabled,
   hint,
   label = "Drop files here or tap to choose",
+  slim = false,
 }) {
   const [over, setOver] = useState(false),
     ref = useRef(null);
@@ -581,9 +592,9 @@ export function FileDropzone({
         setOver(false);
         if (!disabled) take(e.dataTransfer.files);
       }}
-      className={`grid cursor-pointer place-items-center rounded-3xl border-2 border-dashed px-6 py-8 text-center transition ${over ? "border-primary bg-tint" : "border-line hover:bg-panel/50"} ${disabled ? "pointer-events-none opacity-50" : ""}`}
+      className={`grid cursor-pointer place-items-center border-dashed text-center ${slim ? "rounded-2xl border px-4 py-5" : "rounded-3xl border-2 px-6 py-8"} transition ${over ? "border-primary bg-tint" : "border-line hover:bg-panel/50"} ${disabled ? "pointer-events-none opacity-50" : ""}`}
     >
-      <Icon name="upload" size={28} className="mb-2 text-link" />
+      <Icon name="upload" size={slim ? 24 : 28} className={`mb-2 ${slim ? "text-fg" : "text-link"}`} />
       <p>{label}</p>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
       <input

@@ -1,3 +1,5 @@
+import { getSettings } from "@/lib/settings";
+import { requestLink } from "@/lib/core/quote-divisions.js";
 import { notFound } from "next/navigation";
 import { getServices, getService, getDivision } from "@/lib/content";
 import { FORM_FIELDS } from "@/lib/forms";
@@ -31,7 +33,7 @@ export default async function ServicePage({ params }) {
     .filter((f) => f.type !== "textarea" || f.required)
     .slice(0, 5)
     .map((f) => f.label);
-  const quote = `/request-quote?division=${s.division}&service=${s.slug}`;
+  const quote = requestLink(await getSettings(), s.division, { service: s.slug });
   return (
     <div data-world={s.division} className="bg-page">
       <WorldMark world={s.division} />
@@ -69,8 +71,8 @@ export default async function ServicePage({ params }) {
             </div>
           )}
           <StickyBar>
-            <Button href={quote} icon="plus" block size="lg" className="sm:!w-auto">
-              Request a quote for this
+            <Button href={quote.href} icon={quote.open ? "plus" : "mail"} block size="lg" className="sm:!w-auto">
+              {quote.open ? "Request a quote for this" : "Contact us about this"}
             </Button>
           </StickyBar>
         </div>

@@ -4,17 +4,18 @@ import { getPortfolio, getPosts, getFaqs } from "@/lib/content";
 import PublicNav from "./PublicNav";
 import AttributionCapture from "@/components/site/AttributionCapture";
 import { WorldSync } from "@/components/theme/WorldSync";
-import { waLink } from "@/lib/format";
+import { DIVISION_IDS, requestLink } from "@/lib/core/quote-divisions.js";
 import site from "@/lib/site.json";
 
 /** Public shell. The page colour world is kept on <html> by WorldSync, so header and page follow the division.
- *  Public pages get the website header and footer; the signed-in account gets the app navigation (PublicNav). */
+ *  The signed-in account does not use this shell: see app/(client)/layout.js. */
 export default async function PublicShell({ children }) {
   const [s, work, posts, faqs] = await Promise.all([getSettings(), getPortfolio(), getPosts(), getFaqs()]);
   // Sections with nothing published are left out of the menus until they have content.
   const hide = [!work.length && "/portfolio", !posts.length && "/insights", !faqs.length && "/faq"].filter(Boolean);
+  const quote = Object.fromEntries(DIVISION_IDS.map((d) => [d, requestLink(s, d)]));
+  quote.group = requestLink(s);
   const contact = {
-    whatsapp: waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry."),
     phones: s.phones || [],
     email: s.email,
     hours: s.hoursText || site.company.hours || [],
@@ -31,7 +32,7 @@ export default async function PublicShell({ children }) {
         <WorldSync />
       </Suspense>
       <AttributionCapture />
-      <PublicNav hide={hide} contact={contact}>
+      <PublicNav hide={hide} contact={contact} quote={quote}>
         <main id="main" tabIndex={-1} className="outline-none">
           {children}
         </main>

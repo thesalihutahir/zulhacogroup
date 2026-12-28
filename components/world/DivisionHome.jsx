@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requestLink } from "@/lib/core/quote-divisions.js";
 import site from "@/lib/site.json";
 import { Icon } from "@/components/ui/core";
 import WorldLogo from "@/components/shell/WorldLogo";
@@ -84,9 +85,11 @@ const onBand =
 export default function DivisionHome({ d, services = [], work = [], settings = {}, children }) {
   const slug = d.slug;
   const cfg = CONFIG[slug] || {};
-  const quote = `/request-quote?division=${slug}`;
+  // While the division is switched off for requests (Settings > Request form), its buttons lead to the contact page.
+  const ask = requestLink(settings, slug),
+    quote = ask.href;
   const chipField = cfg.chip && FORM_FIELDS[slug]?.find((x) => x.key === cfg.chip);
-  const chips = chipField ? chipField.options.filter((o) => o !== "Other") : [];
+  const chips = chipField && ask.open ? chipField.options.filter((o) => o !== "Other") : [];
   const aid = slug === "aid";
   const shots = work.filter((w) => w.images?.[0]).slice(0, 8);
   const c = site.company;
@@ -117,7 +120,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
                   </Link>
                 )}
                 <Link
-                  href="/request-quote?division=aid&type=Partnership"
+                  href={requestLink(settings, "aid", { type: "Partnership" }).href}
                   className={`${onBand} ${settings.donationsEnabled ? "border-2 border-on-band/30 text-on-band" : "bg-on-band text-band"}`}
                 >
                   Get involved
@@ -126,7 +129,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
             ) : (
               <>
                 <Link href={quote} className={`${onBand} bg-on-band text-band`}>
-                  Request a quote
+                  {ask.label}
                 </Link>
                 {wa && (
                   <a
@@ -223,7 +226,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
                 <div>
                   <H3>{t}</H3>
                   <p className="mt-1 text-[15px] text-muted">{x}</p>
-                  <MoreLink href={`/request-quote?division=aid&type=${encodeURIComponent(type)}`} className="mt-2">
+                  <MoreLink href={requestLink(settings, "aid", { type }).href} className="mt-2">
                     Start
                   </MoreLink>
                 </div>
@@ -316,7 +319,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href={quote} className={`${onBand} bg-on-band text-band`}>
-              Request a quote
+              {ask.label}
             </Link>
             <Link href="/services" className={`${onBand} border-2 border-on-band/30 text-on-band`}>
               Other services

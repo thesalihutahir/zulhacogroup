@@ -20,13 +20,15 @@ const schema = z.object({
   number: z.string().max(40).optional(),
   id: z.string().max(80).optional(),
   k: z.string().max(200).optional(),
-  method: z.enum(["transfer", "ussd", "card", "saved"]),
+  method: z.enum(["online", "transfer", "ussd", "card", "saved"]),
   saveCard: z.boolean().optional(),
   card: z.string().max(200).optional(),
 });
 const METHODS_DEFAULT = { transfer: true, ussd: true, card: true };
+// The names Paystack's own window uses for each way of paying that is switched on in Settings.
+const CHANNEL = { card: "card", transfer: "bank_transfer", ussd: "ussd" };
 
-/** Start one way of paying. Bank transfer and USSD are shown on our own page; card opens Paystack's secure popup. */
+/** Start a payment. "online" (and "card" for monthly gifts) opens Paystack's secure window; "saved" charges a kept card. */
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (await limited(req, "paystart", 12, 10 * 60000)) return bad("Too many attempts. Please wait a few minutes.", 429);
@@ -37,7 +39,8 @@ export async function POST(req) {
   const b = p.data,
     settings = await getSettings(),
     methods = { ...METHODS_DEFAULT, ...(settings.payments?.methods || {}) };
-  if (b.method !== "saved" && !methods[b.method]) return bad("That payment option is not available right now.");
+  const channels = Object.keys(CHANNEL).filter((m) => methods[m]).map((m) => CHANNEL[m]);
+  if (b.method === "online" ? !channels.length : b.method !== "saved" && !methods[b.method]) return bad("That payment option is not available right now.");
   const pay = await resolvePayable(req, b);
   if (pay.error) return bad(pay.error, pay.status);
   if (pay.recurring && b.method !== "card") return bad("Monthly giving is set up with a card.");
@@ -89,8 +92,8 @@ export async function POST(req) {
     if (b.saveCard && pay.signedInEmail)
       await db().collection("paymentAttempts").doc(reference).update({ saveCard: true });
     const plan = pay.recurring ? await planFor(pay.amountKobo, pay.recurring) : null;
-    const c = await initializeCard({ ...base, plan, channels: ["card"] });
-    return json({ reference, method: "card", accessCode: c.accessCode });
+    const c = await initializeCard({ ...base, plan, channels: b.method === "online" ? channels : ["card"] });
+    return json({ reference, method: b.method, accessCode: c.accessCode });
   } catch (e) {
     await db()
       .collection("paymentAttempts")

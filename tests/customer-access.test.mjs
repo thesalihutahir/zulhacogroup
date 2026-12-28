@@ -10,6 +10,7 @@ test("online requests: committing actions need the owner's account; messages wor
   assert.equal(mayAct({ request: online, action: "accept_quote", keyOk: true, sessionEmail: null }).needsLogin, true);
   assert.ok(mayAct({ request: online, action: "accept_quote", keyOk: false, sessionEmail: "ADA@x.com" }).ok);
   assert.ok(!mayAct({ request: online, action: "approve_proof", keyOk: true, sessionEmail: "eve@x.com" }).ok); // someone else's account
+  assert.equal(mayAct({ request: online, action: "pay_balance", keyOk: true, sessionEmail: null }).needsLogin, true);
   assert.ok(mayAct({ request: online, action: "message", keyOk: true, sessionEmail: null }).ok);
   assert.ok(!mayAct({ request: online, action: "message", keyOk: false, sessionEmail: null }).ok);
 });

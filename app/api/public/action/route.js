@@ -6,7 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { sendEmail, wrap, button } from "@/lib/email";
 import { esc, naira } from "@/lib/format";
 import { billAccepted, switchToFull } from "@/lib/orders";
-import { moveOrder, closeJob } from "@/lib/jobs";
+import { moveOrder, closeJob, balanceToPay } from "@/lib/jobs";
 
 // Customer actions from the tracking page or account: message, accept/reject quote, approve proof / ask for changes.
 export async function POST(req) {
@@ -66,6 +66,12 @@ export async function POST(req) {
     }
     await ping(`Paying in full on ${r.ref}`, `${r.contact.name} chose to pay in full. Deposit invoice ${inv.number} was replaced by ${full.number} (${naira(full.total)}).`);
     return json({ ok: true, payUrl: `/invoice/${encodeURIComponent(full.number)}/pay?k=${trackKeyFor(r)}` });
+  }
+  if (b.action === "pay_balance") {
+    const os = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();
+    const inv = os.empty ? null : await balanceToPay({ id: os.docs[0].id, ...os.docs[0].data() });
+    if (!inv) return bad("There is nothing to pay online for this job right now. Try again in a minute, or message us.");
+    return json({ ok: true, payUrl: `/invoice/${encodeURIComponent(inv.number)}/pay` });
   }
   if (b.action === "approve_proof" || b.action === "request_changes") {
     const os = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();
