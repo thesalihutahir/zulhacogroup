@@ -15,6 +15,9 @@ import {
   isSuper,
 } from "@/lib/core/roles.js";
 import { audit } from "@/lib/audit";
+import { sendLetter } from "@/lib/email";
+import { passwordUrl } from "@/lib/account-links";
+import { welcomeStaff } from "@/lib/core/email-letters.js";
 
 const assignment = z.object({ roleId: z.string().min(2).max(80), divisions: z.array(z.string()).default([]) });
 const schema = z.object({
@@ -124,12 +127,26 @@ export async function POST(req) {
       },
       { merge: true }
     );
-  const resetLink = isNew ? await adminAuth().generatePasswordResetLink(email) : null;
+  const resetLink = isNew
+    ? passwordUrl(await adminAuth().generatePasswordResetLink(email), { staff: true, first: true })
+    : null;
+  // The link is also shown to whoever added them, in case the email does not arrive.
+  const sent =
+    resetLink &&
+    (await sendLetter({
+      to: email,
+      event: "staff.welcome",
+      ...welcomeStaff({
+        name: u.name,
+        position: u.assignments.map((a) => map[a.roleId]?.label || map[a.roleId]?.name || a.roleId).join(", "),
+        href: resetLink,
+      }),
+    }));
   await audit(
     me,
     isNew ? "user.create" : "user.update",
     { id: user.uid, label: u.name || email },
     { email, roles: u.assignments.map((a) => a.roleId), switches, ...(directorChange ? { director: u.director } : {}) }
   );
-  return json({ ok: true, resetLink });
+  return json({ ok: true, resetLink, emailed: sent?.status === "sent" });
 }

@@ -2,9 +2,9 @@ import { z } from "zod";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, unsubUrl } from "@/lib/api";
 import { recipients } from "@/lib/marketing";
-import { sendEmail, wrap } from "@/lib/email";
+import { sendLetter } from "@/lib/email";
+import { news } from "@/lib/core/email-letters.js";
 import { audit } from "@/lib/audit";
-import { esc } from "@/lib/format";
 
 export const maxDuration = 60;
 const BATCH = 40;
@@ -64,19 +64,13 @@ export async function POST(req) {
     const total = x.status === "sending" ? x.total : list.length,
       cursor = x.status === "sending" ? x.cursor : 0;
     const slice = list.slice(cursor, cursor + BATCH);
-    const paras = x.body
-      .split(/\n\n+/)
-      .map((t) => `<p>${esc(t).replace(/\n/g, "<br>")}</p>`)
-      .join("");
     for (const c of slice) {
-      await sendEmail({
+      const stop = unsubUrl(c.email);
+      await sendLetter({
         to: c.email,
         event: "broadcast",
-        subject: x.subject,
-        html: wrap(
-          x.subject,
-          `${paras}<p style="font-size:12px;color:#667">You receive this because you agreed to news and offers from Zulhaco. <a href="${unsubUrl(c.email)}">Unsubscribe</a></p>`
-        ),
+        headers: { "List-Unsubscribe": `<${stop}>` },
+        ...news({ subject: x.subject, body: x.body, stop }),
       });
     }
     const next = cursor + slice.length,

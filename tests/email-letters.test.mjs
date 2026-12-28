@@ -19,7 +19,7 @@ const job = { division: "prints", name: "<b>Eve</b> X", ref: "ZG-1", href: "http
 test("every picture an email can ask for exists", () => {
   for (const [kind, worlds] of Object.entries(KINDS))
     for (const w of worlds)
-      assert.ok(existsSync(new URL(`../public/email/${w}-${kind}.png`, import.meta.url)), `${w}-${kind}`);
+      assert.ok(existsSync(new URL(`../public/brand/email/${w}-${kind}.png`, import.meta.url)), `${w}-${kind}`);
 });
 
 test("what people type is never read as HTML", () => {

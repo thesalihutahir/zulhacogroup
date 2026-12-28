@@ -1,4 +1,4 @@
-// Draws the pictures at the top of our emails: public/email/<division>-<kind>.png, 1200 x 420 (shown at 600 x 210).
+// Draws the pictures at the top of our emails: public/brand/email/<division>-<kind>.png, 1200 x 420 (shown at 600 x 210).
 // They are pictures, with the logo and its colour baked in, because no mail app recolours a picture in dark mode.
 // Run only after changing a drawing or a logo: node scripts/email-pictures.mjs [kind]. Needs Playwright.
 import { readFileSync, mkdirSync } from "node:fs";
@@ -107,7 +107,7 @@ function page(slug, kind) {
 <div class="l">${logo(slug, L)}</div><svg class="i" width="320" height="210" viewBox="0 0 320 210" color="${L.onAccent}">${DRAW[kind](c)}</svg>`;
 }
 
-mkdirSync(at("public/email/"), { recursive: true });
+mkdirSync(at("public/brand/email/"), { recursive: true });
 const browser = await chromium.launch(),
   tab = await browser.newPage({ viewport: { width: 600, height: 210 }, deviceScaleFactor: 2 });
 for (const [kind, worlds] of Object.entries(KINDS)) {
@@ -116,7 +116,7 @@ for (const [kind, worlds] of Object.entries(KINDS)) {
     await tab.setContent(page(slug, kind));
     await sharp(await tab.screenshot())
       .png({ palette: true, colours: 96, effort: 10, dither: 0 })
-      .toFile(at(`public/email/${slug}-${kind}.png`).pathname);
+      .toFile(at(`public/brand/email/${slug}-${kind}.png`).pathname);
   }
 }
 await browser.close();

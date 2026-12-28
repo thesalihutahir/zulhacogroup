@@ -14,7 +14,9 @@ import {
   outstandingMinor,
   computeInvoice,
 } from "@/lib/core/invoice.js";
-import { sendEmail, wrap, button } from "@/lib/email";
+import { sendLetter } from "@/lib/email";
+import { invoiceSent } from "@/lib/core/email-letters.js";
+import { docDate } from "@/lib/doc-parts";
 import { audit } from "@/lib/audit";
 import { naira, esc } from "@/lib/format";
 import { pricingRules } from "@/lib/core/pricing.js";
@@ -87,14 +89,20 @@ async function handlePOST(req) {
     }
     const r = await loadRequest(order.requestId);
     if (r && order.customerEmail)
-      await sendEmail({
+      await sendLetter({
         to: order.customerEmail,
         event: "invoice.issued",
-        subject: `Invoice ${inv.number} for ${order.ref}`,
-        html: wrap(
-          `Invoice ${inv.number}`,
-          `<p>Amount due: <strong>${naira(inv.total)}</strong><br>Due by ${esc(due)}.</p>${button(`${siteUrl()}/invoice/${inv.number}?k=${trackKeyFor(r)}`, "View and pay your invoice")}`
-        ),
+        ...invoiceSent({
+          division: order.division,
+          name: r.contact?.name,
+          ref: order.ref,
+          number: inv.number,
+          kind: p.data.kind,
+          amount: inv.total,
+          total: order.total,
+          due: docDate(due),
+          href: `${siteUrl()}/invoice/${inv.number}?k=${trackKeyFor(r)}`,
+        }),
       });
     await pushToCustomer(order.customerEmail, {
       title: `Invoice ${inv.number}`,

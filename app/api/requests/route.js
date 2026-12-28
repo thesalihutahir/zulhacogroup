@@ -6,10 +6,10 @@ import { getCustomer, getStaffSession } from "@/lib/session";
 import { nextRef } from "@/lib/refs";
 import { getSettings } from "@/lib/settings";
 import { getDivision } from "@/lib/content";
-import { sendEmail, wrap, button } from "@/lib/email";
+import { sendLetter } from "@/lib/email";
+import { requestReceived } from "@/lib/core/email-letters.js";
 import { processPendingFor } from "@/lib/scan";
 import { MAX_FILES, MAX_FILE_BYTES, ALLOWED_EXT, DIVISION_CODES } from "@/lib/constants";
-import { esc } from "@/lib/format";
 import { customerId } from "@/lib/customers";
 import { audit } from "@/lib/audit";
 import { notifyCapability } from "@/lib/notify";
@@ -167,14 +167,17 @@ export async function POST(req) {
   await audit(null, "request.created", { id: rq.id, ref }, { division: b.division });
 
   const hoursNote = `We respond within ${settings.responseTargetMinutes} minutes during working hours (${(settings.hoursText || []).join("; ")}).`;
-  await sendEmail({
+  await sendLetter({
     to: email,
     event: "request.confirmation",
-    subject: `We received your request ${ref}`,
-    html: wrap(
-      "We received your request",
-      `<p>Hello ${esc(b.contact.name)},</p><p>Your reference number is <strong>${ref}</strong>. ${esc(hoursNote)}</p>${button(trackUrl({ ref, customerEmail: email, salt }), "See your request")}`
-    ),
+    ...requestReceived({
+      division: b.division,
+      name: b.contact.name,
+      ref,
+      summary: b.summary || label,
+      reply: hoursNote,
+      href: trackUrl({ ref, customerEmail: email, salt }),
+    }),
   });
   // The request goes straight to the Sales person with the fewest open requests; if the division has no Sales
   // person yet, everyone who works its requests is told instead.

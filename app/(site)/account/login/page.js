@@ -18,7 +18,11 @@ export default async function Login({ searchParams }) {
         title="Your Zulhaco account"
         sub="Request quotes, accept them, approve proofs, pay invoices and follow every order in one place."
       />
-      <AccountLogin next={next} verified={q?.verified === "1"} startWith={q?.mode === "signup" ? "signup" : "signin"} />
+      <AccountLogin
+        next={next}
+        verified={q?.verified === "1"}
+        startWith={["signup", "reset"].includes(q?.mode) ? q.mode : "signin"}
+      />
       <PhoneQr
         className="mt-6"
         url={`${siteUrl()}/account/login${next !== "/account" ? `?next=${encodeURIComponent(next)}` : ""}`}

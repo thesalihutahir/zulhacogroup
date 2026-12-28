@@ -91,6 +91,13 @@ says what happened, is short, and slows down as it arrives. Android twin: `lib/u
 `StatTile`, `StatusPill`, `StepTracker`, `Segmented`, `FilterChips`, `StickyBar`, `TileGrid`, `IconCircle`.
 `components/ui/core.jsx`, `forms.jsx`, `overlay.jsx` hold buttons, inputs and overlays. Reuse before adding.
 
+## Emails
+- Words live in `lib/core/email-letters.js`, the look in `lib/core/email-design.js`; send with `sendLetter` from `lib/email.js`. Never write email HTML in a route.
+- **One design for light and dark.** Mail apps recolour emails, so the logo and division colour are inside the top picture (`public/brand/email`, drawn by `scripts/email-pictures.mjs`), the letter sets no background, lines are mid-tone and only the button puts words on colour (with a border).
+- Each division writes from its own address (`prints@…`); accounts and the Group write from `contact@`.
+- Links that set a password, confirm an email or sign in open our own pages (`lib/account-links.js`), never Firebase's.
+- A new email needs its letter there, a line in `tests/email-letters.test.mjs` and no directors' names.
+
 ## Pattern sources (for reference only; their colours and fonts are not used)
 
 23 Dec 2026: a gadget-shop app (green, white and navy cards) and a Metrics/Teams/Calendar app (soft cards, big titles,

@@ -19,6 +19,7 @@ import {
 import { mainUrl } from "@/lib/core/division-address.js";
 import { fbAuth } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";
+import { emailLink } from "@/lib/email-link";
 import { readNote, writeNote } from "@/lib/shared-note";
 import { rememberSignedIn } from "@/lib/signed-in";
 import { Button, Icon } from "@/components/ui/core";
@@ -95,11 +96,13 @@ export const sayAuth = (e) => say(e);
 /** Sends a link that signs this address in without a password, then opens `next`. True when it was sent. */
 export async function sendSignInLink(email, next) {
   try {
-    await sendSignInLinkToEmail(fbAuth(), email, {
-      // The account is on the main address, also when the request form was a division's.
-      url: new URL(mainUrl("/account/verify"), window.location.origin).href,
-      handleCodeInApp: true,
-    });
+    await emailLink("signin", { email }, () =>
+      sendSignInLinkToEmail(fbAuth(), email, {
+        // The account is on the main address, also when the request form was a division's.
+        url: new URL(mainUrl("/account/verify"), window.location.origin).href,
+        handleCodeInApp: true,
+      })
+    );
     writeNote("zg_email", email, 1);
     writeNote("zg_next", safeNext(next), 1);
     return true;
@@ -199,6 +202,10 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
     if (ok) setState({ kind: "link", email });
     else toast.error("We could not send the link. Use Google or your password, or try again later.");
   }
+  const confirmLink = async (user, back) =>
+    emailLink("confirm", { idToken: await user.getIdToken(true), next: safeNext(next) }, () =>
+      sendEmailVerification(user, { url: back })
+    );
   async function submit(e) {
     e?.preventDefault();
     setBusy(true);
@@ -206,9 +213,11 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
       back = `${window.location.origin}/account/login?verified=1&next=${encodeURIComponent(safeNext(next))}`;
     try {
       if (mode === "reset") {
-        await sendPasswordResetEmail(fbAuth(), email, {
-          url: `${window.location.origin}/account/login?next=${encodeURIComponent(safeNext(next))}`,
-        });
+        await emailLink("reset", { email, next: safeNext(next) }, () =>
+          sendPasswordResetEmail(fbAuth(), email, {
+            url: `${window.location.origin}/account/login?next=${encodeURIComponent(safeNext(next))}`,
+          })
+        );
         setState({ kind: "reset", email });
         setBusy(false);
         return;
@@ -219,7 +228,7 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
         const c = await createUserWithEmailAndPassword(fbAuth(), email, f.password);
         await updateProfile(c.user, { displayName: f.name.trim() });
         localStorage.setItem("zg_signup", JSON.stringify({ email, name: f.name.trim(), phone: f.phone.trim() }));
-        await sendEmailVerification(c.user, { url: back });
+        await confirmLink(c.user, back);
         await signOut(fbAuth());
         setState({ kind: "verify", email });
         setBusy(false);
@@ -227,7 +236,7 @@ export function AccountLogin({ next, intro, verified = false, startWith = "signi
       }
       const c = await signInWithEmailAndPassword(fbAuth(), email, f.password);
       if (!c.user.emailVerified) {
-        await sendEmailVerification(c.user, { url: back }).catch(() => {});
+        await confirmLink(c.user, back).catch(() => {});
         await signOut(fbAuth());
         setState({ kind: "verify", email, again: true });
         setBusy(false);
@@ -539,10 +548,12 @@ export function ChangePassword({ email, staff = false }) {
   const send = async () => {
     setBusy(true);
     try {
-      await sendPasswordResetEmail(fbAuth(staff ? "staff" : undefined), email, {
-        // Always the main address, which Firebase knows; the staff sign-in page leads on to the admin's own.
-        url: new URL(mainUrl(staff ? "/admin/login" : "/account/login"), window.location.origin).href,
-      });
+      await emailLink("reset", { email, staff }, () =>
+        sendPasswordResetEmail(fbAuth(staff ? "staff" : undefined), email, {
+          // Always the main address, which Firebase knows; the staff sign-in page leads on to the admin's own.
+          url: new URL(mainUrl(staff ? "/admin/login" : "/account/login"), window.location.origin).href,
+        })
+      );
       setSent(true);
     } catch (e) {
       toast.error(say(e));

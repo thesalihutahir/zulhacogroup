@@ -57,7 +57,7 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
         switches: Object.fromEntries(switches.map((x) => [x.id, f.on.includes(x.id)])),
       });
       play("success", { voice: "admin" });
-      if (r.resetLink) return setLink(r.resetLink);
+      if (r.resetLink) return setLink({ href: r.resetLink, emailed: r.emailed });
       toast.success("Saved.");
       router.push("/admin/users");
       router.refresh();
@@ -185,7 +185,7 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
       <Modal
         open={!!link}
         onClose={() => router.push("/admin/users")}
-        title="Send them this link"
+        title={link?.emailed ? "We emailed them" : "Send them this link"}
         size="md"
         footer={
           <>
@@ -193,7 +193,7 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
               variant="outline"
               size="sm"
               onClick={() => {
-                navigator.clipboard?.writeText(link);
+                navigator.clipboard?.writeText(link.href);
                 toast.success("Link copied.");
               }}
             >
@@ -206,9 +206,11 @@ export default function PersonForm({ person, self, roles, assignable, switches, 
         }
       >
         <p className="mb-3 text-muted">
-          They open it once to choose a password. Send it to {f.name} only, because anyone with the link can use it.
+          {link?.emailed
+            ? `${f.name} has an email with a link to choose a password. If it does not arrive, send this one to them only.`
+            : `They open it once to choose a password. Send it to ${f.name} only, because anyone with the link can use it.`}
         </p>
-        <p className="break-all rounded-xl bg-panel p-3 text-sm">{link}</p>
+        <p className="break-all rounded-xl bg-panel p-3 text-sm">{link?.href}</p>
       </Modal>
     </div>
   );
