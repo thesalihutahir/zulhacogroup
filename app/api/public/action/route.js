@@ -7,6 +7,7 @@ import { sendEmail, wrap, button } from "@/lib/email";
 import { esc, naira } from "@/lib/format";
 import { billAccepted, switchToFull } from "@/lib/orders";
 import { moveOrder, closeJob, balanceToPay } from "@/lib/jobs";
+import { sendChat } from "@/lib/chat";
 
 // Customer actions from the tracking page or account: message, accept/reject quote, approve proof / ask for changes.
 export async function POST(req) {
@@ -24,14 +25,11 @@ export async function POST(req) {
   const ping = async (subject, text) => { if (r.assignedTo) await notifyUser(r.assignedTo, { title: subject, body: text, href: `/admin/jobs/${r.id}`, type: "request" }); else await notifyCapability("requests:edit", r.division, { title: subject, body: text, href: `/admin/jobs/${r.id}`, type: "request" }); return sendEmail({ to: inbox, event: "customer.action", subject, html: wrap(subject, `<p>${esc(text)}</p>${button(`${siteUrl()}/admin/jobs/${r.id}`, "Open in admin")}`) }); };
 
   if (b.action === "message") {
-    const body = String(b.message || "").trim().slice(0, 4000);
-    if (!body) return bad("Write a message first.");
-    await reqRef.collection("messages").add({ at: FieldValue.serverTimestamp(), from: "customer", authorName: r.contact.name, body, visibility: "customer" });
-    await ping(`Customer message on ${r.ref}`, body);
-    // The production person on the job hears it too (proof changes are often sent as messages).
-    const os = await db().collection("orders").where("requestId", "==", r.id).limit(1).get();
-    const prod = os.empty ? null : os.docs[0].data().assignedTo;
-    if (prod && prod !== r.assignedTo) await notifyUser(prod, { title: `Customer message on ${r.ref}`, body, href: `/admin/jobs/${r.id}`, type: "request" });
+    try {
+      await sendChat({ request: r, side: "customer", name: r.contact.name }, { body: b.message });
+    } catch (e) {
+      return bad(e.message);
+    }
     return json({ ok: true });
   }
   if (b.action === "accept_quote" || b.action === "reject_quote") {

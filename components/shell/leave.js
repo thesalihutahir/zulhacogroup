@@ -19,9 +19,9 @@ export async function leave() {
     const ks = await caches.keys();
     await Promise.all(ks.filter((k) => k.endsWith("-pages")).map((k) => caches.delete(k)));
   } catch {}
-  await fetch("/api/session", { method: "DELETE" });
+  await fetch("/api/session?side=staff", { method: "DELETE" });
   try {
-    await signOut(fbAuth());
+    await signOut(fbAuth("staff"));
   } catch {}
   window.location.assign("/admin/login");
 }

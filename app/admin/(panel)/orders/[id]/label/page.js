@@ -21,7 +21,7 @@ export default async function JobLabel({ params }) {
       </div>
       <div className="doc job-label" data-doc={l.world} data-type="label">
         <div className="job-label-brand">
-          <img src="/brand/symbol.svg" alt="" width="40" height="23" />
+          <img src="/brand/symbol.svg" alt="" width="48" height="28" />
           <span>{l.name}</span>
         </div>
         <p className="job-label-ref">{l.ref}</p>

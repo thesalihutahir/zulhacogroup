@@ -6,6 +6,8 @@ import { statusTone } from "@/lib/status";
 import { requestRow } from "@/lib/core/app-shape.js";
 import { pricingRules } from "@/lib/core/pricing.js";
 import { shortDay } from "@/lib/core/jobs-list.js";
+import { shapeChat } from "@/lib/chat";
+import { chatPreview } from "@/lib/core/chat.js";
 import { naira } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +25,7 @@ function proofForApp({ proofs, order, messages }) {
     file: clean ? last.id : null,
     picture: clean && /\.(png|jpe?g|webp|gif)$/i.test(last.name),
     sentAt: (order?.history || []).filter((h) => h.to === "proof_sent").pop()?.at || null,
-    reply: reply ? { at: reply.at, text: reply.body } : null,
+    reply: reply ? { at: reply.at, text: chatPreview(reply) } : null,
   };
 }
 
@@ -79,11 +81,12 @@ export async function GET(_req, { params }) {
       at: m.at,
       from: m.from,
       by: m.authorName || "",
-      text: m.body || "",
+      text: chatPreview(m), // app builds before the live chat; newer ones read `chat`
       internal: m.visibility === "internal",
       kind: msgKind(m),
       who: m.visibility === "internal" ? "team note" : m.from === "customer" ? "client" : "sent to client",
     })),
+    chat: shapeChat(p.messages, p.files, "staff"),
     history: [...(r.history || [])].reverse().map((h) => ({
       at: h.at,
       by: h.by,

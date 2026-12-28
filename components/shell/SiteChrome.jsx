@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/core";
 import { Modal } from "@/components/ui/overlay";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import WorldLogo from "./WorldLogo";
+import { DIVISION_ICON } from "@/components/site/web";
 import { DIVISION_SHORT } from "@/lib/world";
 import { LEGAL_LINKS, isActive } from "@/lib/app-nav";
 import { seemsSignedIn } from "@/lib/signed-in";
@@ -43,13 +44,19 @@ export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-page/90 backdrop-blur-md safe-t print:hidden">
-        <div className="wrap flex h-[68px] items-center gap-3 sm:gap-4">
+        <div className="wrap flex h-[68px] items-center gap-3 sm:h-[76px] sm:gap-4">
           <Link
             href={div ? `/divisions/${div}` : "/"}
             aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
             className="flex min-h-[44px] shrink-0 items-center gap-2.5 text-fg no-underline"
           >
-            <WorldLogo world={div || "group"} className="h-7 min-[360px]:h-9 min-[380px]:h-10 sm:h-11" label="" />
+            {/* Below 380px the full logo would be too small to read beside the button, so the symbol stands alone. */}
+            <WorldLogo shape="symbol" className="h-8 -translate-y-[3px] min-[380px]:hidden" label="" />
+            <WorldLogo
+              world={div || "group"}
+              className="hidden h-10 -translate-y-[3px] min-[380px]:block sm:h-12"
+              label=""
+            />
           </Link>
           <nav aria-label="Main" className="mx-auto hidden lg:block">
             <ul className="flex items-center gap-1">
@@ -129,7 +136,7 @@ export function SiteHeader({ path, div, hide = [], quote: quotes = {} }) {
                     data-world={d.slug}
                     className="flex min-h-[52px] items-center gap-2 rounded-row bg-band px-3 text-on-band no-underline"
                   >
-                    <WorldLogo shape="symbol" className="h-4" label="" />
+                    <Icon name={DIVISION_ICON[d.slug]} size={20} />
                     <span className="font-semibold">{DIVISION_SHORT[d.slug]}</span>
                   </Link>
                 </li>
@@ -161,8 +168,8 @@ export function SiteFooter({ hide = [], hours = [], phones = [], email }) {
       <div className="wrap pb-8 pt-12 sm:pt-16">
         <div className="grid grid-cols-2 gap-8 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div className="col-span-2 lg:col-span-1">
-            <WorldLogo world="group" onBand className="h-12 text-on-band" label="Zulhaco Group" />
-            <p className="mt-4 max-w-xs text-[15px] leading-relaxed">
+            <WorldLogo world="group" onBand className="h-14 text-on-band" label="Zulhaco Group" />
+            <p className="mt-5 max-w-xs text-[15px] leading-relaxed">
               {c.legal} · {c.rc}
               <br />
               {c.address.replace(/, Nigeria$/, "")}

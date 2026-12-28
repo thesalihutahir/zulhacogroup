@@ -31,6 +31,8 @@ The code runs on both. Both can share the same Firebase project, so they see the
 
 If you ever switch the primary host, change all three, then redeploy.
 
+**Live updates need Cloudflare.** Open pages and chats hear about changes at once through the `LIVE` Durable Object (`live/`, set up in `wrangler.jsonc`; `npx @opennextjs/cloudflare deploy` creates it). On Vercel and in `next dev` the same pages check for changes every few seconds instead. Rooms carry only "something changed" and "is typing", never contents: each page then reloads what its own sign-in may see.
+
 ## 3. Setup
 
 ### 3.1 Firebase console

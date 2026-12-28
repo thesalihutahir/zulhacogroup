@@ -1,6 +1,5 @@
-import { cookies } from "next/headers";
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { COOKIE } from "@/lib/session";
+import { clearSessionCookie } from "@/lib/session";
 import { customerId } from "@/lib/customers";
 import { json, bad, customerEmail, sameOrigin } from "@/lib/api";
 
@@ -14,6 +13,6 @@ export async function POST() {
     .collection("customers")
     .doc(customerId(email))
     .set({ sessionsValidFrom: Date.now() + 1000, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  (await cookies()).delete(COOKIE);
+  await clearSessionCookie("customer");
   return json({ ok: true });
 }

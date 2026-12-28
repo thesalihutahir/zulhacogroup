@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { AccountLogin } from "@/components/AccountAuth";
-import { getSession } from "@/lib/session";
+import { getCustomer } from "@/lib/session";
 import { PageHeader } from "@/components/ui/app";
 import { siteUrl } from "@/lib/api";
 import PhoneQr from "@/components/site/PhoneQr";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function Login({ searchParams }) {
   const q = await searchParams,
     next = typeof q?.next === "string" && q.next.startsWith("/") && !q.next.startsWith("//") ? q.next : "/account";
-  const s = await getSession();
+  const s = await getCustomer();
   if (s && s.staff !== true && s.email) redirect(next);
   return (
     <div className="wrap max-w-md pb-10 pt-4">

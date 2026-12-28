@@ -2,7 +2,6 @@ import Link from "next/link";
 import { requestLink } from "@/lib/core/quote-divisions.js";
 import site from "@/lib/site.json";
 import { Icon } from "@/components/ui/core";
-import WorldLogo from "@/components/shell/WorldLogo";
 import WorldImage from "@/components/ui/WorldImage";
 import { Band, Heading, MoreLink } from "@/components/site/web";
 import { FORM_FIELDS } from "@/lib/forms";
@@ -101,11 +100,10 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
     <>
       <Band tone="dark" className="!pb-12 !pt-10 sm:!pt-16" inner="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <WorldLogo world={slug} onBand className="h-14 sm:h-16" label="" />
           {/* Taglines only where the founders approved one; otherwise the division's name leads. */}
-          {(d.tagline || cfg.headline) && <p className="mt-6 text-sm font-medium text-on-band/70">{d.name}</p>}
+          {(d.tagline || cfg.headline) && <p className="text-sm font-medium text-on-band/70">{d.name}</p>}
           <h1
-            className={`max-w-2xl !text-[clamp(2.25rem,6vw,3.5rem)] !font-bold !leading-[1.03] !tracking-[-0.04em] ${d.tagline || cfg.headline ? "mt-1" : "mt-6"}`}
+            className={`max-w-2xl !text-[clamp(2.25rem,6vw,3.5rem)] !font-bold !leading-[1.03] !tracking-[-0.04em] ${d.tagline || cfg.headline ? "mt-2" : ""}`}
           >
             {d.tagline || cfg.headline || d.name}
           </h1>

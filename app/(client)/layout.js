@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import ClientNav from "@/components/shell/ClientNav";
+import LiveUpdates from "@/components/live/LiveUpdates";
 import { PageFrame } from "@/components/shell/SlideFrame";
 import AttributionCapture from "@/components/site/AttributionCapture";
 import { WorldSync } from "@/components/theme/WorldSync";
@@ -25,7 +26,10 @@ export default async function ClientLayout({ children }) {
       </Suspense>
       <AttributionCapture />
       {me ? (
-        <ClientNav me={{ name: me.name, photo: me.photo }}>{children}</ClientNav>
+        <ClientNav me={{ name: me.name, photo: me.photo }}>
+          <LiveUpdates side="customer" />
+          {children}
+        </ClientNav>
       ) : (
         <PageFrame>{children}</PageFrame>
       )}

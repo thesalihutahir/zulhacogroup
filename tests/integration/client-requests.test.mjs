@@ -132,6 +132,7 @@ test("paying the rest early: one balance bill, made once, for its owner only", a
       requestId: q.id,
       ref: r.ref,
       kind: "deposit",
+      net: 45000,
       status: "paid",
       total: 45000,
       paid: 45000,

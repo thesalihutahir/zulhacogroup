@@ -12,6 +12,6 @@ const config = [
       "@next/next/no-img-element": "off",
     },
   },
-  { ignores: ["node_modules/**", ".next/**", ".open-next/**", "out/**", "backups/**", "public/**"] },
+  { ignores: ["node_modules/**", ".next/**", ".open-next/**", ".wrangler/**", "out/**", "backups/**", "public/**"] },
 ];
 export default config;

@@ -1,5 +1,5 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
-import { getSession } from "@/lib/session";
+import { getCustomer } from "@/lib/session";
 import { json, bad, siteUrl, limited, sameOrigin } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { notifyCapability } from "@/lib/notify";
@@ -10,7 +10,7 @@ import { esc } from "@/lib/format";
 export async function POST(req) {
   if (!(await sameOrigin())) return bad("Request blocked: it did not come from this site.", 403);
   if (await limited(req, "erase", 3, 60 * 60000)) return bad("Too many requests.", 429);
-  const s = await getSession();
+  const s = await getCustomer();
   if (!s || s.staff === true || !s.email) return bad("Not signed in", 401);
   const email = s.email.toLowerCase(),
     open = await db().collection("privacyRequests").where("email", "==", email).limit(10).get();

@@ -4,6 +4,7 @@ import AdminShell from "@/components/shell/AdminShell";
 import { getSettings } from "@/lib/settings";
 import { getSecurity } from "@/lib/mfa";
 import SecurityPanel from "@/components/security/SecurityPanel";
+import LiveUpdates from "@/components/live/LiveUpdates";
 import AdminApp from "@/components/admin/AdminApp";
 
 export const metadata = {
@@ -30,6 +31,7 @@ export default async function PanelLayout({ children }) {
   return (
     <AdminShell staff={staff} modules={settings.modules}>
       <AdminApp />
+      <LiveUpdates side="staff" />
       {children}
     </AdminShell>
   );

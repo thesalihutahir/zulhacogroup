@@ -188,29 +188,3 @@ export function QuoteButtons({ refCode, quoteId, total, back }) {
     </StickyBar>
   );
 }
-
-/** One line of text to our team. */
-export function WriteToUs({ refCode }) {
-  const router = useRouter(),
-    { busy, send, setBusy } = useSend(refCode);
-  const [text, setText] = useState("");
-  return (
-    <form
-      className="soft-fields mt-3 rounded-card bg-card p-[18px] shadow-sm"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!text.trim() || !(await send("message", { message: text }, "message"))) return;
-        setText("");
-        setBusy("");
-        router.refresh();
-      }}
-    >
-      <Field label="Your message">
-        {(p) => <Textarea {...p} rows={3} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} />}
-      </Field>
-      <Button type="submit" block className="mt-3.5" loading={!!busy} disabled={!!busy || !text.trim()}>
-        Send
-      </Button>
-    </form>
-  );
-}

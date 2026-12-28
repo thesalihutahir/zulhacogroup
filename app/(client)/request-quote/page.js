@@ -1,6 +1,6 @@
 import { getServices, divisions } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
-import { getSession } from "@/lib/session";
+import { getStaffSession } from "@/lib/session";
 import { loadRequestByRef } from "@/lib/api";
 import { accountHolder } from "@/lib/account-data";
 import { db, snap } from "@/lib/firebase-admin";
@@ -22,11 +22,11 @@ const NAME = Object.fromEntries(divisions.map((d) => [d.slug, d.name]));
 export default async function RequestQuote({ searchParams }) {
   const q = await searchParams,
     asked = NAME[q?.division] ? q.division : "";
-  const [sess, me, settings] = await Promise.all([getSession(), accountHolder(), getSettings()]);
+  const [sess, me, settings] = await Promise.all([getStaffSession(), accountHolder(), getSettings()]);
   const home = me ? "/account" : asked ? `/divisions/${asked}` : "/";
 
   // Staff signed in on the public site: customers who visit or call are recorded in the admin.
-  if (sess?.staff === true)
+  if (sess && !me)
     return (
       <Screen world={asked || "prints"}>
         <PageHead title="Request a quote" back={home} />
