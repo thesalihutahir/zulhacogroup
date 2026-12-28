@@ -1,19 +1,24 @@
 import { cronAuthorized } from "@/lib/cron";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
-import { json, bad } from "@/lib/api";
-import { notifyCapability } from "@/lib/notify";
+import { json, bad, siteUrl } from "@/lib/api";
+import { notifyCapability, staffWith } from "@/lib/notify";
+import { getSettings } from "@/lib/settings";
+import { sendEmail, wrap, button } from "@/lib/email";
+import { esc } from "@/lib/format";
 import { daysUntil, dueStep, FILING_STEPS, DOC_STEPS } from "@/lib/core/reminders.js";
 import { todayISO } from "@/lib/core/metrics.js";
 import { remindCustomers } from "@/lib/customer-notices";
 import { LEAD_KEEP_DAYS } from "@/lib/core/lead.js";
 export const maxDuration = 60;
 // Called once a day: reminds staff about filing deadlines and expiring documents, reminds customers about what waits for
-// them, and tidies old notifications. Reminders are notifications, never emails.
+// them, and tidies old notifications. Reminders are notifications. Only the company's own legal dates (annual returns, tax,
+// expiring papers) are emailed too, in one email a day at most.
 export async function GET(req) {
   if (!cronAuthorized(req)) return bad("Unauthorized", 401);
   const today = todayISO(),
     now = Date.now();
   let sent = 0;
+  const legal = [];
   const items = [
     ...(await db().collection("filings").where("status", "==", "open").limit(200).get()).docs
       .map(snap)
@@ -35,11 +40,28 @@ export async function GET(req) {
       href: "/admin/governance",
       type: "approval",
     });
+    legal.push([it.title, label]);
     await db()
       .collection(it.col)
       .doc(it.id)
       .update(step === "overdue" ? { lastOverdueMs: now } : { reminded: FieldValue.arrayUnion(step) });
     sent++;
+  }
+  if (legal.length) {
+    const [people, s] = await Promise.all([staffWith("governance:filings").catch(() => []), getSettings()]);
+    await sendEmail({
+      to: [
+        ...new Set(
+          [...people.map((p) => p.email), ...(s.notifyEmails || [])].filter(Boolean).map((e) => e.toLowerCase())
+        ),
+      ],
+      event: "company.deadlines",
+      subject: legal.length === 1 ? `${legal[0][0]}: ${legal[0][1]}` : `${legal.length} company deadlines need you`,
+      html: wrap(
+        "Company deadlines",
+        `<ul>${legal.map(([t, l]) => `<li><strong>${esc(t)}</strong>: ${esc(l)}</li>`).join("")}</ul>${button(`${siteUrl()}/admin/governance`, "Open company papers")}`
+      ),
+    });
   }
   const customers = await remindCustomers(now).catch((e) => {
     console.error("customer reminders", e.message);

@@ -13,7 +13,7 @@ const schema = z.object({
     .array(z.object({ label: z.string().max(40), address: z.string().max(300) }))
     .max(5)
     .default([]),
-  prefs: z.object({ emailUpdates: z.boolean(), marketing: z.boolean() }),
+  prefs: z.object({ marketing: z.boolean() }),
 });
 async function me() {
   const s = await getCustomer();

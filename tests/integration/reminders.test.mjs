@@ -1,8 +1,8 @@
-// The daily reminders: customers and staff are told by notification, once each, and no email goes out.
+// Reminders and progress are notifications. Only the company's legal dates are emailed, and people without an account.
 import "./boot.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { installFakeGoogle } from "./fake-firestore.mjs";
+import { installFakeGoogle, signIns } from "./fake-firestore.mjs";
 
 installFakeGoogle();
 process.env.LINK_SECRET = "test-link-secret";
@@ -19,9 +19,14 @@ const run = async (h) => {
   return r.json();
 };
 const count = async (c) => (await db().collection(c).limit(100).get()).docs.length;
+const emails = async () =>
+  (await db().collection("notifications").limit(100).get()).docs
+    .map((d) => d.data())
+    .sort((a, b) => (a.at?.toMillis?.() || 0) - (b.at?.toMillis?.() || 0));
 const put = (c, id, x) => db().collection(c).doc(id).set(x);
 
-test("a customer is reminded about a proof once, and staff about a deadline, with no email", async () => {
+test("a customer is reminded about a proof once, and the company's deadline is the only email", async () => {
+  await put("settings", "main", { notifyEmails: ["office@x.com"] });
   await put("staff", "abdul", {
     email: "a@x.com",
     name: "A",
@@ -50,7 +55,10 @@ test("a customer is reminded about a proof once, and staff about a deadline, wit
   );
   assert.equal((await noticesFor("someone@else.com")).length, 0);
   assert.equal(await count("inbox"), 1);
-  assert.equal(await count("notifications"), 0); // the record of emails sent
+  const mails = await emails();
+  assert.equal(mails.length, 1);
+  assert.equal(mails[0].subject, "Tax return: due in 5 day(s)");
+  assert.deepEqual(mails[0].to.sort(), ["a@x.com", "office@x.com"]);
 });
 test("a customer left waiting reaches the person on the job, then the directors, with no email", async () => {
   await put("staff", "fd", {
@@ -67,7 +75,8 @@ test("a customer left waiting reaches the person on the job, then the directors,
     contact: { name: "Musa" },
     createdMs: now - 10 * DAY,
   });
-  const before = await count("inbox");
+  const before = await count("inbox"),
+    mails = (await emails()).length;
   await run(often);
   const rows = (await db().collection("inbox").limit(100).get()).docs
     .map((d) => d.data())
@@ -76,5 +85,40 @@ test("a customer left waiting reaches the person on the job, then the directors,
   assert.equal(await count("inbox"), before + 2);
   await run(often);
   assert.equal(await count("inbox"), before + 2);
-  assert.equal(await count("notifications"), 0);
+  assert.equal((await emails()).length, mails);
+});
+test("progress is never emailed; a proof and a message are, only to someone without an account", async () => {
+  const { moveOrder } = await import("../../lib/jobs.js");
+  const { sendChat } = await import("../../lib/chat.js");
+  signIns.add("amina@example.com");
+  for (const [id, email] of [
+    ["ra", "amina@example.com"],
+    ["rb", "walkin@example.com"],
+  ]) {
+    await put("requests", id, { ref: id, customerEmail: email, contact: { name: "X" }, division: "prints" });
+    await put("orders", id, { ref: id, requestId: id, customerEmail: email, status: "confirmed", history: [] });
+  }
+  const start = (await emails()).length;
+  for (const id of ["ra", "rb"]) {
+    const order = {
+      id,
+      ref: id,
+      requestId: id,
+      customerEmail: id === "ra" ? "amina@example.com" : "walkin@example.com",
+    };
+    for (const to of ["awaiting_specs", "proof_sent", "in_production", "completed"])
+      await moveOrder({ ...order, status: "confirmed" }, to, { by: "A" });
+    await sendChat(
+      { side: "staff", name: "A", staff: { uid: "abdul", email: "a@x.com" }, request: { id, ...order } },
+      { body: "Hello" }
+    );
+    await new Promise((r) => setTimeout(r, 300)); // the follow-up runs after the answer
+  }
+  const mails = (await emails()).slice(start);
+  assert.deepEqual(mails.map((m) => [m.to[0], m.event]).sort(), [
+    ["walkin@example.com", "order.status"],
+    ["walkin@example.com", "request.message"],
+  ]);
+  const bell = await noticesFor("amina@example.com");
+  assert.equal(bell.filter((n) => n.title === "New message from Zulhaco").length, 1);
 });

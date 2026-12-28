@@ -131,8 +131,9 @@ export default function GovernanceView({ filings, resolutions, docs, canFilings,
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-xl text-sm text-muted">
-              Add each filing, remittance or renewal with its due date. You are reminded 30, 14, 7 and 1 days before,
-              and weekly once overdue. Check the actual due dates with your lawyer or accountant.
+              Add each filing, remittance or renewal with its due date. You are reminded by notification and email 30,
+              14, 7 and 1 days before, on the day, and weekly once overdue. Check the actual due dates with your lawyer
+              or accountant.
             </p>
             <Button
               icon="plus"
@@ -250,8 +251,8 @@ export default function GovernanceView({ filings, resolutions, docs, canFilings,
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-xl text-sm text-muted">
-              Certificates, licences and agreements, with expiry reminders (60, 30, 14 and 7 days before). Files are
-              private to staff who manage governance.
+              Certificates, licences and agreements, with expiry reminders by notification and email (60, 30, 14 and 7
+              days before). Files are private to staff who manage governance.
             </p>
             <Button
               icon="plus"
