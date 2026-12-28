@@ -119,7 +119,8 @@ export async function POST(req) {
   await adminAuth().setCustomUserClaims(user.uid, { staff: true });
   await adminAuth().updateUser(user.uid, { disabled: !u.active, displayName: u.name });
   if (!u.active) await adminAuth().revokeRefreshTokens(user.uid);
-  if (newName) await giveMailName(mailName, user.uid);
+  if (newName && !(await giveMailName(mailName, user.uid)))
+    return bad("That company email was given to someone else just now. Choose another name.");
   await db()
     .collection("staff")
     .doc(user.uid)

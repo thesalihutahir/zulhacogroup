@@ -54,7 +54,7 @@ const list = await import("../../app/api/app/mail/route.js");
 const thread = await import("../../app/api/app/mail/thread/route.js");
 const settings = await import("../../app/api/admin/settings/route.js");
 const users = await import("../../app/api/admin/users/route.js");
-const { emptyMailBins } = await import("../../lib/mail.js");
+const { emptyMailBins, giveMailName } = await import("../../lib/mail.js");
 
 const as = async (uid) =>
   (globalThis.__cookie = await signSession({ uid, email: `${uid}@x.com`, staff: true, mfa: "ok" }, 3600));
@@ -369,6 +369,8 @@ test("a staff member's own address: given, used, renamed, and the CEO's once the
   assert.match((await save({ mailName: "h@lima" })).error, /small letters/);
   assert.equal((await save({ mailName: "Halima" })).status, 200);
   assert.match((await save({ email: "maker2@x.com", name: "Two", mailName: "halima" })).error, /is taken/);
+  assert.deepEqual(await Promise.all(["a1", "a2"].map((u) => giveMailName("same", u))), [true, false]); // at once
+  assert.equal(await giveMailName("halima", uid), true); // their own again
   assert.match((await save({ mailName: "" })).error, /not removed/);
   assert.equal((await save({})).status, 200); // an older app, which does not send it
 
