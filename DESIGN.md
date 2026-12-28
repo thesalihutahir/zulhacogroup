@@ -24,8 +24,11 @@ wizard may keep a card surface.
   each light and dark). Never add a hex value in a component; use the Tailwind roles below.
 - **Group colours (27 Dec 2026):** charcoal with a soft blue. Buttons are charcoal (`bg-primary`); the blue marks icons,
   figures and links (`text-primary` and `mark`, `link`). On the deep colour use the light blue (`--c-band-accent`).
-- **Logo:** `components/shell/WorldLogo.jsx`. Horizontal by default, `shape="stacked"` in narrow places,
-  `shape="symbol"` below about 28px, `onBand` on the deep colour. Printed documents use `public/brand/logo-*.svg`.
+- **Logo:** `components/shell/WorldLogo.jsx`, chosen by the space around it. Centred with room above and below
+  (sign-in, error pages): `shape="stacked"`, 104px or taller. From the left edge of a bar or document: the horizontal
+  logo, 40px or taller (56px in print); never centred, its weight is on the left. Too tight for either (side rail,
+  phones under 380px): `shape="symbol"`. One logo per view. Lists of divisions use `DIVISION_ICON`, not the logo.
+  `onBand` on the deep colour. Printed documents use `public/brand/logo-*.svg`.
 - **Font:** Inter only, self-hosted. **Icons:** Phosphor fill only (`lib/icons.js`).
 - **Division worlds:** entering a division recolours everything (`data-world`).
 - **No charts** until the founders ask for one. Show figures with a unit and one plain comparison line.

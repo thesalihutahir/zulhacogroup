@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/core";
 import { Modal } from "@/components/ui/overlay";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import WorldLogo from "./WorldLogo";
+import { DIVISION_ICON } from "@/components/site/web";
 import { useWorld } from "@/components/theme/WorldSync";
 import { worldFromUrl, DIVISION_SHORT } from "@/lib/world";
 import { GROUP_TABS, ACCOUNT_TABS, MORE_LINKS, LEGAL_LINKS, divisionTabs, isActive } from "@/lib/app-nav";
@@ -29,7 +30,7 @@ function MoreList({ hide, contact, onPick }) {
                 data-world={d.slug}
                 className="flex min-h-[64px] items-center gap-2 rounded-row bg-band px-3 text-on-band no-underline"
               >
-                <WorldLogo shape="symbol" className="h-5" label="" />
+                <Icon name={DIVISION_ICON[d.slug]} size={20} />
                 <span className="font-semibold">{DIVISION_SHORT[d.slug]}</span>
               </Link>
             </li>
@@ -105,7 +106,7 @@ function PanelLink({ href, label, icon, active, world, onClick }) {
         aria-current={active ? "page" : undefined}
         className={`flex min-h-[44px] items-center gap-3 rounded-full px-3.5 text-base no-underline transition-colors ${active ? "chip-on font-medium" : "text-fg hover:bg-tint"}`}
       >
-        {world ? <WorldLogo shape="symbol" className="h-3" label="" /> : <Icon name={icon} size={18} />}
+        <Icon name={world ? DIVISION_ICON[world] : icon} size={18} />
         {label}
       </Link>
     </li>
@@ -241,7 +242,7 @@ export default function PublicNav({ hide = [], contact, children }) {
             className="flex min-h-[44px] items-center gap-2.5 text-fg no-underline"
             aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
           >
-            <WorldLogo world={div || "group"} className="h-10" label="" />
+            <WorldLogo world={div || "group"} className="h-10 -translate-y-[3px]" label="" />
           </Link>
           {div && (
             <Link
@@ -287,7 +288,7 @@ export default function PublicNav({ hide = [], contact, children }) {
           aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
           className="mb-3 grid place-items-center text-current no-underline"
         >
-          <WorldLogo world={div || "group"} shape="stacked" onBand className="h-12" label="" />
+          <WorldLogo shape="symbol" onBand className="h-7" label="" />
         </Link>
         {tabs.map(([icon, label, href, isMain]) =>
           isMain ? (
