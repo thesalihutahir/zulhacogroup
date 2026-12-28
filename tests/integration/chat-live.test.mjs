@@ -49,7 +49,7 @@ async function browser(cookies, fn) {
   }
 }
 const both = async () => ({
-  zg_customer: await signSession(CUSTOMER, 3600),
+  zg_client: await signSession(CUSTOMER, 3600),
   zg_admin: await signSession(STAFF, 3600),
 });
 
@@ -62,16 +62,14 @@ test("one browser can be signed in to both sides, and signing out of one keeps t
     await S.clearSessionCookie("staff");
     assert.equal(await S.getStaff(), null);
     assert.equal((await S.getCustomer()).email, "aisha@x.com");
-    assert.ok(jar.zg_customer);
+    assert.ok(jar.zg_client);
   });
 });
 
-test("a customer cookie never counts as staff, and the old shared cookie still works for its own side", async () => {
+test("a customer cookie never counts as staff, and the cookies from before the address change are not accepted", async () => {
   await browser({ zg_admin: await signSession(CUSTOMER, 3600) }, async () => assert.equal(await S.getStaff(), null));
-  await browser({ zg_session: await signSession(CUSTOMER, 3600) }, async () => {
-    assert.equal((await S.getCustomer()).email, "aisha@x.com");
-    assert.equal(await S.getStaff(), null);
-  });
+  const old = await signSession(CUSTOMER, 3600);
+  await browser({ zg_session: old, zg_customer: old }, async () => assert.equal(await S.getCustomer(), null));
 });
 
 test("using the site renews an older sign-in, up to a limit counted from the password sign-in", async () => {
@@ -79,7 +77,7 @@ test("using the site renews an older sign-in, up to a limit counted from the pas
   await browser({}, async (jar) => {
     assert.equal(await S.renewSession({ ...CUSTOMER, iat: now - 60, auth: now - 60 }), false);
     assert.equal(await S.renewSession({ ...CUSTOMER, iat: now - 86400, auth: now - 40 * 86400 }), true);
-    const s = await verifySession(jar.zg_customer);
+    const s = await verifySession(jar.zg_client);
     assert.equal(s.auth, now - 40 * 86400);
     assert.ok(s.exp - now > 29 * 86400);
     assert.equal(await S.renewSession({ ...CUSTOMER, iat: now - 86400, auth: now - 181 * 86400 }), false);
@@ -136,11 +134,11 @@ test("pictures are known by their contents, not their name", () => {
 });
 
 test("chat: the owner and staff may enter, another customer may not", async () => {
-  await browser({ zg_customer: await signSession({ uid: "c2", email: "musa@x.com" }, 3600) }, async () =>
+  await browser({ zg_client: await signSession({ uid: "c2", email: "musa@x.com" }, 3600) }, async () =>
     assert.equal((await chat.chatAccess({ ref: "ZG-PR-2026-0001" })).error.status, 401)
   );
   await browser({}, async () => assert.equal((await chat.chatAccess({ id: "job1" })).error.status, 401));
-  await browser({ zg_customer: await signSession(CUSTOMER, 3600) }, async () => {
+  await browser({ zg_client: await signSession(CUSTOMER, 3600) }, async () => {
     assert.equal((await chat.chatAccess({ ref: "ZG-PR-2026-0001" })).side, "customer");
     assert.equal((await chat.chatAccess({ id: "job1" })).error.status, 401); // the staff door stays shut
   });

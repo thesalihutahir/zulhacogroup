@@ -4,7 +4,7 @@
   "short_name": "Zulhaco Admin",
   "description": "Zulhaco Group internal operations: requests, orders, money, people and reports.",
   "start_url": "/admin",
-  "scope": "/admin/",
+  "scope": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",

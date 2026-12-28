@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { useMemo, useState } from "react";
 import { statusTone } from "@/lib/status";
 import { naira } from "@/lib/format";

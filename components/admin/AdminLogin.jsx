@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { shake } from "@/lib/motion";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "firebase/auth";
 import { fbAuth } from "@/lib/firebase-client";
 import { post } from "@/lib/api-client";

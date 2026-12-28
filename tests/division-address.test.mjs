@@ -1,16 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import {
   adminUrl,
   askUrl,
   divisionOfHost,
   addressRedirects,
-  divisionRewrites,
+  ADMIN_SECTIONS,
+  fullAdminPath,
+  isAdminPage,
+  shortAdminPath,
+  addressRewrites,
   divisionUrl,
   isOurHost,
   mainUrl,
   pathInDivision,
+  quoteUrl,
 } from "../lib/core/division-address.js";
 
 const { match, compile } = createRequire(import.meta.url)("next/dist/compiled/path-to-regexp");
@@ -26,7 +32,7 @@ function visit(url) {
     const to = new URL(r.destination);
     return `to ${to.origin}${compile(to.pathname, { validate: false })(m.params) || "/"}`;
   }
-  for (const r of divisionRewrites(S)) {
+  for (const r of addressRewrites(S)) {
     const m = hit(r);
     if (m) return `shows ${compile(r.destination)(m.params)}`;
   }
@@ -48,7 +54,6 @@ test("account, paying and printed codes stay on the main address", () => {
   for (const p of [
     "/account",
     "/account/login",
-    "/request-quote",
     "/invoice/INV-1/pay",
     "/v/r/INV-1/K7M4PX2R",
     "/services",
@@ -59,21 +64,45 @@ test("account, paying and printed codes stay on the main address", () => {
     assert.equal(visit(`${S}${p}`), "as is");
   }
 });
-test("the admin has its own address, and old links lead to it", () => {
+test("the admin has its own address, without /admin in it, and old links lead to it", () => {
   const A = "https://admin.zulhacogroup.com";
-  assert.equal(visit(`${S}/admin`), `to ${A}/admin`);
-  assert.equal(visit(`${S}/admin/orders/ab12/label`), `to ${A}/admin/orders/ab12/label`);
+  assert.equal(visit(`${S}/admin`), `to ${A}/`);
+  assert.equal(visit(`${S}/admin/orders/ab12/label`), `to ${A}/orders/ab12/label`);
+  assert.equal(visit(`${A}/admin`), `to ${A}/`);
+  assert.equal(visit(`${A}/admin/login`), `to ${A}/login`);
   assert.equal(visit("https://prints.zulhacogroup.com/admin/jobs"), `to ${S}/admin/jobs`);
-  assert.equal(visit(`${A}/`), `to ${A}/admin`);
-  for (const p of ["/admin", "/admin/login", "/admin/customers/a.b@x.ng", "/api/admin/jobs", "/admin-sw.js"])
-    assert.equal(visit(A + p), "as is");
-  for (const p of ["/account", "/v/o/ZG-1/K7M4PX2R", "/invoice/INV-1", "/services", "/administration"])
+  assert.equal(visit(`${A}/`), "shows /admin");
+  assert.equal(visit(`${A}/login`), "shows /admin/login");
+  assert.equal(visit(`${A}/customers/a.b@x.ng`), "shows /admin/customers/a.b@x.ng");
+  for (const p of ["/api/admin/jobs", "/admin-sw.js", "/admin.webmanifest"]) assert.equal(visit(A + p), "as is");
+  for (const p of ["/account", "/v/o/ZG-1/K7M4PX2R", "/invoice/INV-1", "/services", "/administration", "/jobsite"])
     assert.equal(visit(A + p), `to ${S}${p}`);
-  for (const p of ["/admin-sw.js", "/admin.webmanifest", "/api/admin/jobs", "/api/paystack/webhook"])
+  for (const p of ["/admin-sw.js", "/admin.webmanifest", "/api/admin/jobs", "/api/paystack/webhook", "/privacy"])
     assert.equal(visit(S + p), "as is");
-  assert.equal(adminUrl("/admin/jobs/1", S), `${A}/admin/jobs/1`);
+  assert.equal(adminUrl("/admin/jobs/1", S), `${A}/jobs/1`);
+  assert.equal(adminUrl("/admin", S), `${A}/`);
   assert.equal(adminUrl("/admin/jobs/1", "https://zulhacogroup.vercel.app"), "/admin/jobs/1");
   assert.equal(isOurHost("admin.zulhacogroup.com", S), true);
+  assert.ok(isAdminPage(`${A}/jobs`, S) && isAdminPage(`${S}/admin/jobs`, S) && !isAdminPage(`${S}/account`, S));
+});
+test("the admin's sections are its folders", () => {
+  const dirs = (d) => readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? [x.name] : []));
+  const found = [...dirs("app/admin"), ...dirs("app/admin/(panel)")].filter((n) => !n.startsWith("("));
+  assert.deepEqual([...ADMIN_SECTIONS].sort(), found.sort());
+  for (const f of readdirSync("public")) assert.ok(!ADMIN_SECTIONS.includes(f), f);
+});
+test("admin paths, short and as the code knows them", () => {
+  for (const [full, short] of [
+    ["/admin", "/"],
+    ["/admin/jobs?step=quote", "/jobs?step=quote"],
+    ["/admin/me#security", "/me#security"],
+    ["/admin?denied=1", "/?denied=1"],
+  ]) {
+    assert.equal(shortAdminPath(full), short);
+    assert.equal(fullAdminPath(short), full);
+    assert.equal(fullAdminPath(full), full);
+  }
+  for (const p of ["/api/files/1", "/administration", "https://wa.me/1"]) assert.equal(shortAdminPath(p), p);
 });
 test("files and form calls are answered on every address", () => {
   for (const p of ["/api/requests", "/_next/static/a.js", "/images/a.webp", "/robots.txt", "/sitemap.xml"])
@@ -83,7 +112,7 @@ test("other hosts are left alone", () => {
   assert.equal(visit("https://zulhacogroup.vercel.app/divisions/prints"), "as is");
   assert.equal(visit("https://prints-zulhacogroup.com/account"), "as is");
   assert.deepEqual(addressRedirects("https://zulhacogroup.vercel.app"), []);
-  assert.deepEqual(divisionRewrites("https://zulhacogroup.vercel.app"), []);
+  assert.deepEqual(addressRewrites("https://zulhacogroup.vercel.app"), []);
 });
 test("links", () => {
   assert.equal(divisionUrl("prints", "/", S), "https://prints.zulhacogroup.com/");
@@ -104,4 +133,16 @@ test("which hosts are ours", () => {
   assert.equal(divisionOfHost("zulhacogroup.com", S), null);
   assert.equal(isOurHost("ZULHACOGROUP.com:443", S), true);
   assert.equal(isOurHost("prints.zulhacogroup.com.evil.ng", S), false);
+});
+test("each division has its own request form", () => {
+  assert.equal(visit("https://prints.zulhacogroup.com/request-quote"), "as is");
+  assert.equal(visit("https://prints.zulhacogroup.com/request-quote/more"), `to ${S}/request-quote/more`);
+  assert.equal(visit("https://admin.zulhacogroup.com/request-quote"), `to ${S}/request-quote`);
+  assert.equal(quoteUrl("prints", "", S), "https://prints.zulhacogroup.com/request-quote");
+  assert.equal(
+    quoteUrl("prints", "division=aid&service=flyers", S),
+    "https://prints.zulhacogroup.com/request-quote?service=flyers"
+  );
+  const old = "https://zulhacogroup.vercel.app";
+  assert.equal(quoteUrl("prints", "service=flyers", old), "/request-quote?division=prints&service=flyers");
 });

@@ -44,9 +44,10 @@ const nextConfig = {
     return (await import("./lib/core/division-address.js")).addressRedirects();
   },
   async rewrites() {
-    return { beforeFiles: (await import("./lib/core/division-address.js")).divisionRewrites() };
+    return { beforeFiles: (await import("./lib/core/division-address.js")).addressRewrites() };
   },
   async headers() {
+    const { adminSources } = await import("./lib/core/division-address.js");
     return [
       { source: "/:path*", headers: [...secure, { key: "Content-Security-Policy-Report-Only", value: csp }] },
       // service workers must be re-checked on every visit so fixes reach installed apps quickly
@@ -64,6 +65,7 @@ const nextConfig = {
         "/quote/:path*",
         "/unsubscribe",
       ].map((source) => ({ source, headers: noStore })),
+      ...adminSources().map((x) => ({ ...x, headers: noStore })),
     ];
   },
 };

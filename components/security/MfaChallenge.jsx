@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
 import { Button } from "@/components/ui/core";
 import { Field, TextInput } from "@/components/ui/forms";

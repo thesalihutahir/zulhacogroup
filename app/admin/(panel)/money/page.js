@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { requireStaff } from "@/lib/session";
 import { loadMoneyPage } from "@/lib/money-page";
 import { naira } from "@/lib/format";

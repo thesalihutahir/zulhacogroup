@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 /** The filter chips, as links: for lists the server has to work out again. tabs: [{ id, label, href }]. */
 export default function LinkTabs({ tabs, value, label, children }) {
