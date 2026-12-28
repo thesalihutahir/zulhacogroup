@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_FILES, MAX_FILE_BYTES, ALLOWED_EXT } from "@/lib/constants";
 import { OTHER, requestSummary } from "@/lib/core/request-form.js";
 import { post } from "@/lib/api-client";
+import { mainUrl } from "@/lib/core/division-address.js";
 import { getAttribution } from "@/lib/attribution";
 import { shortDay } from "@/lib/core/jobs-list.js";
 import { naira } from "@/lib/format";
@@ -40,14 +41,12 @@ function put(url, file, onPct) {
  * address, and proves it is theirs with Google or the link we send before they can see the job.
  * What is typed is kept on this device for a day, so a closed page or a sign-in loses nothing.
  */
-export default function RequestForm({ divisions, start, fresh, me: signedIn, home }) {
+export default function RequestForm({ division: d, start, fresh, me: signedIn, home }) {
   const toast = useToast();
   const [me, setMe] = useState(signedIn);
   const [s, setS] = useState(() => {
-    const d = divisions.find((x) => x.id === start.division),
-      hit = d?.choices.find((c) => c.name.toLowerCase() === start.item.toLowerCase());
+    const hit = d.choices.find((c) => c.name.toLowerCase() === start.item.toLowerCase());
     return {
-      division: start.division,
       item: hit ? hit.id : start.item ? OTHER : "",
       other: hit ? "" : start.item,
       qty: start.qty,
@@ -68,7 +67,7 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
   const opened = useRef(Date.now()),
     ready = useRef(false);
   const set = (k, v) => {
-    setS((p) => ({ ...p, [k]: v, ...(k === "division" ? { item: "", other: "" } : {}) }));
+    setS((p) => ({ ...p, [k]: v }));
     setErrs((p) => ({ ...p, [k]: undefined }));
   };
   const go = (n) => {
@@ -77,16 +76,15 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
     window.scrollTo({ top: 0 });
   };
 
-  const d = divisions.find((x) => x.id === s.division),
-    choice = d?.choices.find((c) => c.id === s.item) || null;
+  const choice = d.choices.find((c) => c.id === s.item) || null;
   const itemName = s.item === OTHER ? s.other.trim() : choice?.name || "",
-    qty = d?.quantity ? Number(s.qty) || 0 : 0;
+    qty = d.quantity ? Number(s.qty) || 0 : 0;
 
   // Bring back what was typed before, unless they came to order something in particular.
   useEffect(() => {
     try {
       const x = JSON.parse(localStorage.getItem(DRAFT) || "null");
-      if (x && Date.now() - x.at < DRAFT_HOURS * 3600e3 && divisions.some((v) => v.id === x.s.division)) {
+      if (x && Date.now() - x.at < DRAFT_HOURS * 3600e3 && x.division === d.id) {
         const who = { name: x.s.name, phone: x.s.phone, email: x.s.email };
         setS((p) => {
           const n = fresh ? { ...p, ...who } : { ...p, ...x.s };
@@ -110,9 +108,9 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
       const kept = files
         .filter((f) => f.status === "done")
         .map(({ id, name, path, pass }) => ({ id, name, path, pass, status: "done" }));
-      localStorage.setItem(DRAFT, JSON.stringify({ s, step, files: kept, at: Date.now() }));
+      localStorage.setItem(DRAFT, JSON.stringify({ division: d.id, s, step, files: kept, at: Date.now() }));
     } catch {}
-  }, [s, step, files, done]);
+  }, [d.id, s, step, files, done]);
 
   // The guide price follows the item, the number and the date.
   const priced = choice?.priced && qty > 0;
@@ -132,10 +130,9 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
 
   function next() {
     const e = {};
-    if (!s.division) e.division = "Choose one.";
-    else if (!s.item) e.item = "Choose what you need.";
+    if (!s.item) e.item = "Choose what you need.";
     else if (s.item === OTHER && s.other.trim().length < 2) e.other = "Tell us what it is.";
-    if (d?.quantity && qty < 1) e.qty = "How many?";
+    if (d.quantity && qty < 1) e.qty = "How many?";
     if (files.some((f) => f.status === "sending")) e.files = "Wait for your file to finish.";
     setErrs(e);
     if (!Object.keys(e).length) go(2);
@@ -198,7 +195,7 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
     try {
       const summary = requestSummary(itemName, qty);
       const r = await post("/api/requests", {
-        division: s.division,
+        division: d.id,
         serviceSlug: start.service?.title === itemName ? start.service.slug : null,
         serviceTitle: start.service?.title === itemName ? start.service.title : null,
         summary,
@@ -232,11 +229,10 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
   }
 
   const options = useMemo(
-    () =>
-      d ? [...d.choices.map((c) => ({ value: c.id, label: c.name })), { value: OTHER, label: "Something else" }] : [],
+    () => [...d.choices.map((c) => ({ value: c.id, label: c.name })), { value: OTHER, label: "Something else" }],
     [d]
   );
-  const world = s.division || divisions[0].id;
+  const world = d.id;
 
   if (done)
     return (
@@ -256,7 +252,11 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
           )}
           <StickyBar>
             {/* A full page load, so the account opens with its own menu. */}
-            <Button size="lg" className="flex-1" onClick={() => window.location.assign(`/account/jobs/${done.ref}`)}>
+            <Button
+              size="lg"
+              className="flex-1"
+              onClick={() => window.location.assign(mainUrl(`/account/jobs/${done.ref}`))}
+            >
               See my request
             </Button>
           </StickyBar>
@@ -270,20 +270,6 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
         <PageHead title="What do you need?" sub="Step 1 of 2" back={home} />
         <div className="space-y-3 pb-24 sm:pb-0">
           <section className={card}>
-            {divisions.length > 1 && (
-              <Field label="What kind of work?" error={errs.division}>
-                {(p) => (
-                  <Select
-                    {...p}
-                    value={s.division}
-                    onChange={(v) => set("division", v)}
-                    options={divisions.map((x) => ({ value: x.id, label: x.name }))}
-                    ariaLabel="What kind of work?"
-                    placeholder="Choose one"
-                  />
-                )}
-              </Field>
-            )}
             <Field label="Item" error={errs.item}>
               {(p) => (
                 <Select
@@ -291,7 +277,6 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
                   value={s.item}
                   onChange={(v) => set("item", v)}
                   options={options}
-                  disabled={!d}
                   ariaLabel="Item"
                   placeholder="Choose what you need"
                 />
@@ -304,8 +289,8 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
                 )}
               </Field>
             )}
-            <div className={`grid gap-3.5 ${d && !d.quantity ? "" : "grid-cols-2"}`}>
-              {!(d && !d.quantity) && (
+            <div className={`grid gap-3.5 ${d.quantity ? "grid-cols-2" : ""}`}>
+              {d.quantity && (
                 <Field
                   label="How many?"
                   error={errs.qty}
@@ -517,7 +502,7 @@ export default function RequestForm({ divisions, start, fresh, me: signedIn, hom
         </section>
         <p className="px-4 text-center text-[13px] text-muted">
           By sending this you agree to our{" "}
-          <a href="/privacy" target="_blank" rel="noopener" className="font-medium text-link underline">
+          <a href={mainUrl("/privacy")} target="_blank" rel="noopener" className="font-medium text-link underline">
             privacy policy
           </a>
           .

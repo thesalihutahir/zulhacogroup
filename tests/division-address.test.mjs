@@ -11,6 +11,7 @@ import {
   isOurHost,
   mainUrl,
   pathInDivision,
+  quoteUrl,
 } from "../lib/core/division-address.js";
 
 const { match, compile } = createRequire(import.meta.url)("next/dist/compiled/path-to-regexp");
@@ -48,7 +49,6 @@ test("account, paying and printed codes stay on the main address", () => {
   for (const p of [
     "/account",
     "/account/login",
-    "/request-quote",
     "/invoice/INV-1/pay",
     "/v/r/INV-1/K7M4PX2R",
     "/services",
@@ -104,4 +104,16 @@ test("which hosts are ours", () => {
   assert.equal(divisionOfHost("zulhacogroup.com", S), null);
   assert.equal(isOurHost("ZULHACOGROUP.com:443", S), true);
   assert.equal(isOurHost("prints.zulhacogroup.com.evil.ng", S), false);
+});
+test("each division has its own request form", () => {
+  assert.equal(visit("https://prints.zulhacogroup.com/request-quote"), "as is");
+  assert.equal(visit("https://prints.zulhacogroup.com/request-quote/more"), `to ${S}/request-quote/more`);
+  assert.equal(visit("https://admin.zulhacogroup.com/request-quote"), `to ${S}/request-quote`);
+  assert.equal(quoteUrl("prints", "", S), "https://prints.zulhacogroup.com/request-quote");
+  assert.equal(
+    quoteUrl("prints", "division=aid&service=flyers", S),
+    "https://prints.zulhacogroup.com/request-quote?service=flyers"
+  );
+  const old = "https://zulhacogroup.vercel.app";
+  assert.equal(quoteUrl("prints", "service=flyers", old), "/request-quote?division=prints&service=flyers");
 });
