@@ -46,16 +46,22 @@ export default function Composer({
       if (!thread) {
         setSubject(d.subject || "");
         if (!startTo) setTo(d.to || "");
+        if (boxes.some((b) => b.id === d.box)) setBox(d.box);
+        setCc(d.cc || "");
+        setBcc(d.bcc || "");
+        if (d.cc || d.bcc) setCopies(true);
       }
     } catch {}
-  }, [slot, thread, startTo]);
+    // Once, on opening: a page refresh must not put back what has changed since.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const keep = (d) => {
     try {
       if (d) sessionStorage.setItem(slot, JSON.stringify(d));
       else sessionStorage.removeItem(slot);
     } catch {}
   };
-  const typed = (change) => keep({ body, subject, to, ...change });
+  const typed = (change) => keep({ box, body, subject, to, cc, bcc, ...change });
 
   const update = (key, change) => setFiles((l) => l.map((f) => (f.key === key ? { ...f, ...change } : f)));
   const add = (list) => {
@@ -145,7 +151,10 @@ export default function Composer({
             <Select
               {...a}
               value={box}
-              onChange={setBox}
+              onChange={(v) => {
+                setBox(v);
+                typed({ box: v });
+              }}
               options={boxes.map((b) => ({ value: b.id, label: b.address }))}
             />
           )}
@@ -179,7 +188,10 @@ export default function Composer({
                 autoComplete="off"
                 spellCheck={false}
                 value={cc}
-                onChange={(e) => setCc(e.target.value)}
+                onChange={(e) => {
+                  setCc(e.target.value);
+                  typed({ cc: e.target.value });
+                }}
               />
             )}
           </Field>
@@ -192,7 +204,10 @@ export default function Composer({
                 autoComplete="off"
                 spellCheck={false}
                 value={bcc}
-                onChange={(e) => setBcc(e.target.value)}
+                onChange={(e) => {
+                  setBcc(e.target.value);
+                  typed({ bcc: e.target.value });
+                }}
               />
             )}
           </Field>
