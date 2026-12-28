@@ -28,7 +28,7 @@ const VARIANTS = {
 };
 const SIZES = { sm: "min-h-[38px] px-4 text-sm", md: "min-h-[50px] px-6", lg: "min-h-[56px] px-8 text-lg" };
 export function buttonClass({ variant = "primary", size = "md", block = false, className = "" } = {}) {
-  return `inline-flex select-none items-center justify-center gap-2 rounded-full border-2 font-semibold no-underline transition-[background-color,border-color,color,transform] duration-200 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${block ? "w-full" : ""} ${className}`;
+  return `inline-flex select-none items-center justify-center gap-2 rounded-full border-2 font-semibold no-underline transition-[background-color,border-color,color,transform] duration-200 ease-out active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${block ? "w-full" : ""} ${className}`;
 }
 /** Button or link (when href is given). */
 export function Button({ href, variant, size, block, className, children, icon, loading, ...rest }) {
@@ -55,7 +55,7 @@ export const IconButton = ({ icon, label, className = "", size = 40, ...rest }) 
     aria-label={label}
     title={label}
     style={{ width: size, height: size }}
-    className={`grid shrink-0 place-items-center rounded-full text-fg transition duration-200 hover:bg-panel active:scale-95 ${className}`}
+    className={`grid shrink-0 place-items-center rounded-full text-fg transition duration-200 hover:bg-panel active:scale-90 ${className}`}
     {...rest}
   >
     <Icon name={icon} size={20} />
@@ -102,7 +102,10 @@ export const Badge = ({ tone = "neutral", children, dot = false, className = "" 
 /** Count bubble for notifications (solid error colour, white count). */
 export const CountBadge = ({ n }) =>
   n > 0 ? (
-    <span className="inline-grid min-w-[18px] place-items-center rounded-full bg-danger-solid px-1 text-[11px] leading-[18px] text-danger-on">
+    <span
+      key={n}
+      className="inline-grid min-w-[18px] animate-pop place-items-center rounded-full bg-danger-solid px-1 text-[11px] leading-[18px] text-danger-on"
+    >
       {n > 99 ? "99+" : n}
     </span>
   ) : null;

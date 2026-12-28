@@ -28,6 +28,35 @@ export function Field({ label, hint, error, required, children, className = "" }
 export const TextInput = forwardRef(function TextInput({ className = "", ...p }, ref) {
   return <input ref={ref} className={`input ${className}`} {...p} />;
 });
+/** A password box with an eye button to look at what was typed. */
+export function PasswordInput({ className = "", ...p }) {
+  const [shown, setShown] = useState(false),
+    ref = useRef(null);
+  return (
+    <div className="relative">
+      <input
+        ref={ref}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        {...p}
+        type={shown ? "text" : "password"}
+        className={`input password-box !pr-12 ${className}`}
+      />
+      <button
+        type="button"
+        aria-label={shown ? "Hide password" : "Show password"}
+        aria-controls={p.id}
+        title={shown ? "Hide password" : "Show password"}
+        onPointerDown={(e) => e.preventDefault() /* the cursor and the keyboard stay in the box */}
+        onClick={() => setShown(!shown)}
+        className={`absolute inset-y-0 right-0 grid w-12 place-items-center rounded-lg transition-colors hover:text-fg ${shown ? "text-fg" : "text-muted"}`}
+      >
+        <Icon key={shown ? "off" : "on"} name={shown ? "eye-off" : "eye"} size={20} className="animate-scale-in" />
+      </button>
+    </div>
+  );
+}
 export const Textarea = forwardRef(function Textarea({ className = "", rows = 4, ...p }, ref) {
   return <textarea ref={ref} rows={rows} className={`input ${className}`} {...p} />;
 });

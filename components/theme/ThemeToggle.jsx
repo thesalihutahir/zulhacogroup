@@ -45,7 +45,7 @@ export default function ThemeToggle({ compact = false, className = "" }) {
           aria-label={label}
           title={label}
           onClick={() => choose(k)}
-          className={`grid h-8 place-items-center rounded-full px-2.5 transition duration-200 ${pref === k ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"} ${compact ? "w-8 !px-0" : ""}`}
+          className={`grid h-8 place-items-center rounded-full px-2.5 transition duration-200 ease-out active:scale-90 ${pref === k ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg"} ${compact ? "w-8 !px-0" : ""}`}
         >
           <Icon name={icon} size={16} />
         </button>

@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { play } from "@/lib/sound";
 import { useIsoLayoutEffect } from "@/lib/hooks";
+import { calm } from "@/lib/motion";
 
 const SHIFT = 272,
   EASE = "transform .22s cubic-bezier(.2,.8,.2,1), border-radius .22s";
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PHONE = "(max-width: 1023.98px)";
 
 /** True when the finger is on something that uses sideways movement itself (chips, tables, sliders, text fields). */
@@ -34,6 +34,7 @@ export function useSlide() {
     if (!s) return;
     s.transform = `translateX(${SHIFT * p}px) scale(${1 - 0.14 * p})`;
     s.borderRadius = `${30 * p}px`;
+    stage.current.style.setProperty("--out", p); // the menu's rows follow (app/globals.css)
   };
   const lift = useCallback(() => {
     clearTimeout(st.current.timer);

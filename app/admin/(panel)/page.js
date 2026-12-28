@@ -5,7 +5,8 @@ import { naira } from "@/lib/format";
 import PageHead from "@/components/shell/PageHead";
 import { Button, EmptyState, Icon } from "@/components/ui/core";
 import { IconCircle } from "@/components/ui/app";
-import { Head, Item, Items, JobItem, Money } from "@/components/ui/rows";
+import { Head, Item, Items, JobItem } from "@/components/ui/rows";
+import CountMoney from "@/components/ui/CountMoney";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Home" };
@@ -84,7 +85,7 @@ function Company({ h }) {
         className="block rounded-[28px] bg-band p-5 text-on-band no-underline transition-transform active:scale-[0.99] lg:p-7"
       >
         <span className="block text-[13px] text-on-band/75">Total money, all accounts and cash</span>
-        <Money value={h.totals.total} className="mt-1.5 block text-[40px] lg:text-[52px]" />
+        <CountMoney value={h.totals.total} className="mt-1.5 block text-[40px] lg:text-[52px]" />
         <span className="mt-1.5 block text-[13px] text-on-band/75 lg:hidden">3 accounts and the cash box</span>
         <span className="mt-5 hidden flex-wrap gap-x-9 gap-y-3 lg:flex">
           {h.totals.places.map((p) => (

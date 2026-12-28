@@ -68,8 +68,16 @@ No kicker/eyebrow labels above headings.
 
 ## Motion
 
-150–250ms, state changes only (sheets, tabs, pressed buttons). No scroll reveals, count-ups or staggered page loads.
-`prefers-reduced-motion` is respected globally.
+The founders asked for more movement on 28 Dec 2026 (this replaces the earlier "state changes only" rule). Each movement
+says what happened, is short, and slows down as it arrives. Android twin: `lib/ui/motion.dart`.
+
+- A page opens: title, then its blocks, 420ms, 50ms apart. Lists (`.rows-in`, `.jobs-table`): rows 30ms apart, first eight.
+- The page's one big amount counts up (`CountMoney`); screen readers get the figure itself.
+- Pressed things give a little (`.press`, buttons). Sheets, side panels and messages leave faster than they came.
+- Progress fills up to the job's step; a finished action gets `.done-mark`; a wrong password shakes the form.
+- Public pages: sections come in as they scroll into view, in CSS only; without support they are simply there.
+- Never move a parent of something fixed to the screen (fade it), and use `backwards`, not `both`.
+- `prefers-reduced-motion` turns all of it off. Nothing moves in print.
 
 ## Building blocks
 

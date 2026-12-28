@@ -19,17 +19,22 @@ export default function PillNav({ items, label }) {
       <ul className="nav-surface pointer-events-auto relative mx-auto flex h-[68px] max-w-md items-center justify-between gap-1 rounded-full px-2.5">
         {items.map((it) => {
           const cls = it.main
-            ? "grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-transform active:scale-95"
-            : it.active
-              ? "nav-on flex h-12 min-w-0 items-center gap-2 rounded-full pl-3.5 pr-[18px] text-sm font-semibold"
-              : "nav-idle grid h-12 w-12 shrink-0 place-items-center rounded-full transition-colors";
+            ? "grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-transform duration-200 ease-out active:scale-90"
+            : `flex h-12 min-w-0 items-center rounded-full text-sm font-semibold transition-[padding,background-color,color] duration-300 ease-out ${it.active ? "nav-on pl-3.5 pr-[18px]" : "nav-idle px-[13px]"}`;
           const inner = (
             <>
               <Icon name={it.icon} size={22} className="shrink-0" />
-              {it.active && !it.main ? (
-                <span className="truncate">{it.label}</span>
-              ) : (
+              {it.main ? (
                 <span className="sr-only">{it.label}</span>
+              ) : (
+                // The name opens out beside its icon when its tab is chosen; closed, it is still read aloud.
+                <span
+                  className={`grid min-w-0 transition-[grid-template-columns,opacity] duration-300 ease-out ${it.active ? "grid-cols-[1fr]" : "grid-cols-[0fr] opacity-0"}`}
+                >
+                  <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
+                    <span className="pl-2">{it.label}</span>
+                  </span>
+                </span>
               )}
             </>
           );
