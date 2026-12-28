@@ -4,6 +4,8 @@ import { post } from "@/lib/api-client";
 import { useRouter } from "@/lib/navigation";
 import { Avatar, Button, Icon } from "@/components/ui/core";
 import { useToast } from "@/components/ui/feedback";
+import { heardHere } from "@/components/live/LiveUpdates";
+import { shortLink } from "@/lib/core/mailboxes.js";
 import { useAct } from "../useAct";
 import Composer, { sizeOf } from "./Composer";
 
@@ -20,7 +22,9 @@ export default function MailThread({ t }) {
   useEffect(() => {
     if (!t.unread || read.current === newest) return;
     read.current = newest;
-    post("/api/admin/mail", { action: "read", box: t.box.id, id: t.id }).catch(() => {});
+    post("/api/admin/mail", { action: "read", box: t.box.id, id: t.id })
+      .then(() => heardHere(["inbox"])) // the number in the menu goes down at once
+      .catch(() => {});
   }, [t.unread, t.box.id, t.id, newest]);
   const leave = async (action, msg) => {
     if (await run(() => move(action), msg)) router.push("/admin/mail");
@@ -95,7 +99,9 @@ export default function MailThread({ t }) {
 function Message({ m, open: first }) {
   const [open, setOpen] = useState(first),
     [more, setMore] = useState(false),
-    [designed, setDesigned] = useState(false);
+    [pictures, setPictures] = useState(false),
+    d = m.design,
+    earlier = d ? !!d.fold : !!m.quote;
   return (
     <article className="overflow-hidden rounded-card bg-card shadow-sm">
       <button
@@ -106,15 +112,17 @@ function Message({ m, open: first }) {
       >
         <Avatar name={m.from} size={40} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">{m.from}</span>
+          <span className="flex items-baseline gap-3">
+            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{m.from}</span>
+            <span className="shrink-0 text-[13px] text-muted" suppressHydrationWarning>
+              {m.when}
+            </span>
+          </span>
           <span className={`block text-[13px] text-muted ${open ? "break-words" : "truncate"}`}>
             {open
               ? `${m.mine ? (m.by ? `Sent by ${m.by}` : m.email) : m.email} to ${[...m.to, ...m.cc].join(", ") || "us"}`
               : m.text.slice(0, 120)}
           </span>
-        </span>
-        <span className="shrink-0 pt-0.5 text-[13px] text-muted" suppressHydrationWarning>
-          {m.when}
         </span>
       </button>
       {open && (
@@ -127,29 +135,25 @@ function Message({ m, open: first }) {
             </p>
           )}
           {m.bcc.length > 0 && <p className="text-sm text-muted">Hidden copy to {m.bcc.join(", ")}</p>}
-          {designed ? (
-            <Layout html={m.html} />
+          {d?.held && !pictures && (
+            <Button size="sm" variant="soft" icon="image" onClick={() => setPictures(true)}>
+              Show pictures
+            </Button>
+          )}
+          {d ? (
+            <Design d={d} more={more} pictures={pictures} />
           ) : (
             <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">
               <Words text={m.text || "This email has no words."} />
             </p>
           )}
           {m.note && <p className="text-sm text-muted">{m.note}</p>}
-          {(m.html || m.quote) && (
-            <div className="flex flex-wrap gap-2">
-              {m.html && (
-                <Button size="sm" variant="soft" onClick={() => setDesigned(!designed)}>
-                  {designed ? "Show words only" : "Show original layout"}
-                </Button>
-              )}
-              {m.quote && !designed && (
-                <Button size="sm" variant="soft" onClick={() => setMore(!more)}>
-                  {more ? "Hide earlier messages" : "Show earlier messages"}
-                </Button>
-              )}
-            </div>
+          {earlier && (
+            <Button size="sm" variant="soft" onClick={() => setMore(!more)}>
+              {more ? "Hide earlier messages" : "Show earlier messages"}
+            </Button>
           )}
-          {more && !designed && (
+          {more && !d && (
             <p className="whitespace-pre-wrap break-words border-l-2 border-line pl-4 text-sm text-muted">{m.quote}</p>
           )}
           {m.files.length > 0 && (
@@ -175,12 +179,12 @@ function Message({ m, open: first }) {
   );
 }
 
-/** Web and email addresses in the words can be tapped. */
+/** Web addresses in the words can be tapped. Very long ones, as in emails sent by machines, are shown short. */
 function Words({ text }) {
   return text.split(/(https?:\/\/[^\s<>]+[^\s<>.,;:!?)\]])/g).map((s, i) =>
     i % 2 ? (
       <a key={i} href={s} target="_blank" rel="noopener noreferrer nofollow" className="break-words text-link">
-        {s}
+        {shortLink(s)}
       </a>
     ) : (
       s
@@ -188,32 +192,52 @@ function Words({ text }) {
   );
 }
 
-/** The email as its sender designed it, in a sealed frame: nothing in it can run or reach the admin. Pictures from the
- *  internet stay hidden until asked for, because loading them tells the sender the email was opened. */
-function Layout({ html }) {
-  const [pictures, setPictures] = useState(false),
-    [height, setHeight] = useState(240),
-    remote = /<img\b[^>]*src\s*=\s*["']?https?:/i.test(html);
-  const doc = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:${pictures ? " https:" : ""}"><meta name="referrer" content="no-referrer"><base target="_blank"><style>:root{color-scheme:light}body{margin:0;padding:16px;font:15px/1.5 Arial,sans-serif;overflow-wrap:break-word}img{max-width:100%;height:auto}${pictures ? "" : `img[src^="http"]{visibility:hidden}`}</style></head><body>${html}</body></html>`;
+/** The email as its sender designed it, in a sealed frame: nothing in it can run or reach the admin. The frame is as
+ *  tall as the email, and a layout wider than the page is made smaller to fit, as on a phone. */
+function Design({ d, more, pictures }) {
+  const ref = useRef(null),
+    [height, setHeight] = useState(160),
+    doc = (pictures || !d.held ? d.head : d.held) + (d.fold && !more ? d.fold : "") + d.html;
+  useEffect(() => {
+    const frame = ref.current;
+    let width = 0;
+    const measure = () => {
+      const root = frame.contentDocument?.documentElement,
+        body = frame.contentDocument?.body;
+      if (!body || !root.clientWidth) return;
+      if (root.clientWidth !== width) body.style.zoom = "";
+      width = root.clientWidth;
+      if (root.scrollWidth > width + 1) body.style.zoom = (Number(body.style.zoom) || 1) * (width / root.scrollWidth);
+      setHeight(Math.min(30000, Math.max(60, Math.ceil(root.getBoundingClientRect().height))));
+    };
+    // Pictures arrive one by one, and the frame's own "loaded" waits for the slowest.
+    const early = setInterval(measure, 300);
+    let grows;
+    const loaded = () => {
+      clearInterval(early);
+      measure();
+      grows?.disconnect();
+      grows = new ResizeObserver(measure);
+      if (frame.contentDocument?.body) grows.observe(frame.contentDocument.body);
+    };
+    frame.addEventListener("load", loaded);
+    window.addEventListener("resize", measure);
+    return () => {
+      clearInterval(early);
+      grows?.disconnect();
+      frame.removeEventListener("load", loaded);
+      window.removeEventListener("resize", measure);
+    };
+  }, [doc]);
   return (
-    <div className="space-y-2">
-      <iframe
-        title="The original email"
-        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-        referrerPolicy="no-referrer"
-        srcDoc={doc}
-        onLoad={(e) => {
-          const b = e.currentTarget.contentDocument?.documentElement;
-          if (b) setHeight(Math.min(6000, Math.max(120, b.scrollHeight)));
-        }}
-        style={{ height, colorScheme: "light" }}
-        className="w-full rounded-row bg-white"
-      />
-      {remote && !pictures && (
-        <Button size="sm" variant="soft" icon="image" onClick={() => setPictures(true)}>
-          Show pictures
-        </Button>
-      )}
-    </div>
+    <iframe
+      ref={ref}
+      title="The email"
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      referrerPolicy="no-referrer"
+      srcDoc={doc}
+      style={{ height, colorScheme: "light" }}
+      className="-mx-5 block last:-mb-5 w-[calc(100%+40px)] max-w-none bg-white"
+    />
   );
 }

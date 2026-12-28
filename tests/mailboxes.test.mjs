@@ -66,3 +66,19 @@ test("references keep the first message and stay short", () => {
   );
   assert.ok(r.length <= 1900 && r.startsWith(`<${"x".repeat(150)}0@`) && r.endsWith("<last@a.com>"));
 });
+test("an email's design: pictures, earlier messages and long links", () => {
+  assert.equal(
+    M.safeHtml(`<a target="_top" href="https://a.b">x</a><img src="http://a.b/c.png">`),
+    `<a href="https://a.b">x</a><img src="https://a.b/c.png">`
+  );
+  assert.ok(!M.mailHead({ pictures: false }).includes("https:"));
+  assert.ok(
+    M.hasRemotePictures(`<td style="background:url('https://a.b/c.png')">`) &&
+      !M.hasRemotePictures(`<img src="/api/x">`)
+  );
+  const answer = `Fine<div class="gmail_quote">On Monday</div>`;
+  assert.ok(M.folds(answer, "On Monday, Musa wrote:"));
+  assert.ok(!M.folds(answer, "") && !M.folds(answer, "---------- Forwarded message ---------"));
+  assert.equal(M.shortLink("https://client.com/logo"), "https://client.com/logo");
+  assert.equal(M.shortLink(`https://www.a.com/verify?token=${"x".repeat(300)}`), "a.com/verify…");
+});

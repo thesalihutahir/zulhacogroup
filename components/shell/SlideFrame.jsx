@@ -50,7 +50,8 @@ function SideMenu({ sections, me, counts, current, onSignOut }) {
               >
                 <Icon name={s.icon} size={22} />
                 {s.label}
-                {counts[s.id] > 0 && !on && (
+                {/* The page itself shows its number, except Email, whose number is the emails not read. */}
+                {counts[s.id] > 0 && (!on || s.id === "mail") && (
                   <span className="ml-auto grid h-[22px] min-w-[22px] place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold tabular-nums text-on-primary">
                     {counts[s.id] > 9 ? "9+" : counts[s.id]}
                     <span className="sr-only"> waiting</span>

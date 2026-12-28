@@ -17,6 +17,10 @@ export function useLive(fn) {
   }, []);
 }
 
+/** Something this page just did, for the parts of it that count (the menu, the bell), without waiting for the news to
+ *  come back. The page's own data is not loaded again. */
+export const heardHere = (what) => window.dispatchEvent(new CustomEvent(EVENT, { detail: { what, mine: true } }));
+
 const SETTLE = 700, // one action writes several records: wait for the last of them
   GAP = 3000, // never reload more often than this…
   BUSY = 30000; // …nor this, once a page has reloaded 10 times in a minute
