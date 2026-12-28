@@ -1,0 +1,348 @@
+// Company email: arriving, who may read which address, answering, sorting and the attachments.
+import "./boot.mjs";
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { installFakeGoogle, signIns } from "./fake-firestore.mjs";
+
+const { docs } = installFakeGoogle();
+process.env.CRON_SECRET = "c".repeat(40);
+process.env.MAIL_FORWARD = JSON.stringify({
+  prints: "prints-gmail@x.com",
+  thesalihutahir: "cfo@x.com",
+  aikhaleel: "ceo@x.com",
+  nonsense: "a@x.com",
+});
+process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = "b";
+// Private storage, in memory.
+const store = new Map(),
+  google = globalThis.fetch;
+globalThis.fetch = async (url, opts = {}) => {
+  url = String(url);
+  if (!url.startsWith("https://storage.googleapis.com/")) return google(url, opts);
+  const u = new URL(url);
+  if (u.searchParams.get("uploadType") === "resumable")
+    return new Response("", { headers: { location: `https://up/${u.searchParams.get("name")}` } });
+  if (u.searchParams.get("uploadType") === "multipart") {
+    store.set(u.searchParams.get("name"), Buffer.from(opts.body).length);
+    return new Response("{}");
+  }
+  const name = decodeURIComponent(u.pathname.split("/o/")[1]);
+  if (opts.method === "DELETE")
+    return store.delete(name) ? new Response(null, { status: 204 }) : new Response("", { status: 404 });
+  if (!store.has(name)) return new Response("", { status: 404 });
+  return u.searchParams.get("alt") === "media"
+    ? new Response("file bytes", { headers: { "content-type": "image/png" } })
+    : new Response(JSON.stringify({ size: "10" }));
+};
+const outbox = [];
+globalThis.__testMailer = {
+  async send(m) {
+    if (m.to[0] === "gone@client.com") throw Object.assign(new Error("no"), { code: "E_RECIPIENT_SUPPRESSED" });
+    outbox.push(m);
+    return { messageId: `<sent-${outbox.length}@zulhacogroup.com>` };
+  },
+};
+
+const { db } = await import("../../lib/firebase-admin.js");
+const { signSession } = await import("../../lib/jwt.js");
+const { takeMail, WHOLE } = await import("../../live/mail.js");
+const { MAILBOXES, addressOf } = await import("../../lib/core/mailboxes.js");
+const incoming = await import("../../app/api/mail/in/route.js");
+const act = await import("../../app/api/admin/mail/route.js");
+const upload = await import("../../app/api/admin/mail/upload/route.js");
+const file = await import("../../app/api/admin/mail/file/route.js");
+const list = await import("../../app/api/app/mail/route.js");
+const thread = await import("../../app/api/app/mail/thread/route.js");
+const { emptyMailBins } = await import("../../lib/mail.js");
+
+const as = async (uid) =>
+  (globalThis.__cookie = await signSession({ uid, email: `${uid}@x.com`, staff: true, mfa: "ok" }, 3600));
+const person = (uid, roleId, divisions = ["*"]) => {
+  signIns.set(`${uid}@x.com`, true);
+  return db()
+    .collection("staff")
+    .doc(uid)
+    .set({ email: `${uid}@x.com`, name: uid, active: true, assignments: [{ roleId, divisions }] });
+};
+const post = async (h, body) => {
+  globalThis.__testHeaders = { "cf-connecting-ip": "10.0.0.1" };
+  const r = await h(new Request("http://x/api", { method: "POST", body: JSON.stringify(body) }));
+  return { status: r.status, ...(await r.json()) };
+};
+const get = async (h, q = {}) => {
+  const r = await h(new Request(`http://x/api?${new URLSearchParams(q)}`));
+  return { status: r.status, ...(await r.json()) };
+};
+const boxes = async () => (await get(list.GET)).boxes.map((b) => b.id);
+const mime = (
+  to,
+  { id, from = "Musa Ali <musa@client.com>", subject = "500 flyers", extra = [], body = "Good morning.\r\nHow much?" }
+) => [`From: ${from}`, `To: ${to}`, `Subject: ${subject}`, `Message-ID: <${id}>`, ...extra, "", body].join("\r\n");
+/** As Cloudflare hands an email to the Worker. */
+const arrive = async (to, raw, { refuse } = {}) => {
+  const seen = { forwarded: [], rejected: null };
+  await takeMail(
+    {
+      to,
+      raw: new Response(raw).body,
+      forward: async (a) => {
+        if (refuse) throw new Error("busy");
+        seen.forwarded.push(a);
+      },
+      setReject: (why) => (seen.rejected = why),
+    },
+    process.env,
+    (req) => incoming.POST(req)
+  );
+  return seen;
+};
+
+test("the Worker may send from exactly the addresses in the list", () => {
+  const text = fs.readFileSync(new URL("../../wrangler.jsonc", import.meta.url), "utf8");
+  const allowed = JSON.parse(text.match(/"allowed_sender_addresses":\s*(\[[^\]]*\])/)[1]);
+  assert.deepEqual(
+    allowed,
+    MAILBOXES.map((b) => addressOf(b.id))
+  );
+});
+
+test("each person sees only the addresses that are theirs", async () => {
+  await Promise.all([
+    person("ceo", "ceo"),
+    person("cfo", "cfo"),
+    person("coo", "coo"),
+    person("desk", "sales_support", ["prints"]),
+    person("maker", "operations", ["prints"]),
+  ]);
+  const shared = ["info", "contact"],
+    divisions = ["prints", "multimedia", "apparel", "aid"];
+  await as("cfo");
+  assert.deepEqual(await boxes(), [...shared, "accounts", ...divisions, "thesalihutahir"]);
+  await as("ceo");
+  assert.deepEqual(await boxes(), [...shared, "accounts", ...divisions, "aikhaleel"]);
+  await as("coo");
+  assert.deepEqual(await boxes(), [...shared, ...divisions]);
+  await as("desk");
+  assert.deepEqual(await boxes(), [...shared, "prints"]);
+  await as("maker");
+  assert.equal((await get(list.GET)).status, 403);
+  globalThis.__cookie = undefined;
+  assert.equal((await get(list.GET)).status, 401);
+});
+
+test("an email is forwarded, kept once, and announced to those who read that address", async () => {
+  const raw = mime("prints@zulhacogroup.com", { id: "m1@client.com" });
+  assert.deepEqual((await arrive("Prints@zulhacogroup.com", raw)).forwarded, ["prints-gmail@x.com"]);
+  await arrive("prints@zulhacogroup.com", raw); // the same email a second time
+  await as("desk");
+  const v = await get(list.GET, { box: "prints" });
+  assert.equal(v.items.length, 1);
+  assert.deepEqual(
+    [v.items[0].who, v.items[0].subject, v.items[0].unread, v.unread],
+    ["Musa Ali", "500 flyers", true, 1]
+  );
+  const told = (await db().collection("inbox").get()).docs.map((d) => d.data());
+  assert.deepEqual(told.map((n) => n.uid).sort(), ["ceo", "cfo", "coo", "desk"]);
+  assert.equal(told[0].href, v.items[0].href);
+  const r = await incoming.POST(
+    new Request("http://x", { method: "POST", headers: { "x-mail-box": "prints" }, body: raw })
+  );
+  assert.equal(r.status, 401); // only our own Worker
+});
+
+test("Gmail being busy does not lose an email, and losing both asks the sender to try again", async () => {
+  const seen = await arrive("prints@zulhacogroup.com", mime("p", { id: "m2@client.com", subject: "Banner" }), {
+    refuse: true,
+  });
+  assert.deepEqual(seen.forwarded, []);
+  await as("desk");
+  assert.equal((await get(list.GET, { box: "prints" })).items[0].subject, "Banner");
+  await assert.rejects(
+    takeMail(
+      {
+        to: "prints@zulhacogroup.com",
+        raw: new Response("x").body,
+        forward: async () => Promise.reject(new Error("busy")),
+      },
+      process.env,
+      async () => new Response("no", { status: 500 })
+    ),
+    /Try again later/
+  );
+  assert.match((await arrive("nobody@zulhacogroup.com", "x")).rejected, /no such address/);
+});
+
+test("an answer goes out in the same conversation, and their answer comes back to it", async () => {
+  await as("desk");
+  const m = (await get(list.GET, { box: "prints" })).items.find((x) => x.subject === "500 flyers");
+  const t = await get(thread.GET, { box: "prints", id: m.id });
+  assert.deepEqual(t.reply, { to: ["musa@client.com"], cc: [] });
+  const r = await post(act.POST, {
+    action: "send",
+    box: "prints",
+    thread: m.id,
+    to: t.reply.to.join(),
+    body: "₦45,000 <delivered>.",
+  });
+  assert.deepEqual([r.status, r.id, r.kept], [200, m.id, true]);
+  const sent = outbox.at(-1);
+  assert.deepEqual(sent.from, { email: "prints@zulhacogroup.com", name: "Zulhaco Prints" });
+  assert.equal(sent.subject, "Re: 500 flyers");
+  assert.equal(sent.headers["In-Reply-To"], "<m1@client.com>");
+  assert.match(sent.html, /&lt;delivered&gt;/);
+  assert.match(sent.text, /Musa Ali wrote:\n> Good morning/);
+
+  await arrive(
+    "prints@zulhacogroup.com",
+    mime("prints", {
+      id: "m3@client.com",
+      subject: "Re: 500 flyers",
+      extra: ["In-Reply-To: <sent-1@zulhacogroup.com>"],
+      body: "Yes please.\r\n\r\nOn Mon, 28 Dec 2026 at 20:00, Zulhaco Prints wrote:\r\n> 45,000\r\n> ok",
+    })
+  );
+  const full = await get(thread.GET, { box: "prints", id: m.id });
+  assert.deepEqual(
+    full.messages.map((x) => [x.mine, x.text]),
+    [
+      [false, "Good morning.\nHow much?"],
+      [true, "₦45,000 <delivered>."],
+      [false, "Yes please."],
+    ]
+  );
+  assert.equal(full.messages[1].by, "desk");
+});
+
+test("nobody reads or writes from an address that is not theirs", async () => {
+  await arrive(
+    "thesalihutahir@zulhacogroup.com",
+    mime("t", { id: "p1@bank.com", subject: "Private", from: "bank@bank.com" })
+  );
+  const told = (await db().collection("inbox").get()).docs
+    .map((d) => d.data())
+    .filter((n) => /bank@bank/.test(n.title));
+  assert.deepEqual(
+    told.map((n) => n.uid),
+    ["cfo@x.com"]
+  ); // its owner alone (the test's sign-in ids are emails)
+  await as("cfo");
+  const id = (await get(list.GET, { box: "thesalihutahir" })).items[0].id;
+  for (const who of ["ceo", "coo", "desk"]) {
+    await as(who);
+    assert.equal((await get(thread.GET, { box: "thesalihutahir", id })).status, 404);
+    assert.equal((await post(act.POST, { action: "bin", box: "thesalihutahir", id })).status, 403);
+    const send = { action: "send", box: "thesalihutahir", to: "a@b.com", subject: "x", body: "x" };
+    assert.equal((await post(act.POST, send)).status, 403);
+    assert.ok(!(await get(list.GET)).items.some((x) => x.subject === "Private"));
+  }
+});
+
+test("mistakes are explained and nothing is sent", async () => {
+  await as("desk");
+  const n = outbox.length,
+    send = (x) => post(act.POST, { action: "send", box: "prints", to: "a@b.com", subject: "Hi", body: "Hi", ...x });
+  assert.match((await send({ to: "musa at gmail" })).error, /does not look right/);
+  assert.match((await send({ to: "" })).error, /who it is for/);
+  assert.match((await send({ subject: "" })).error, /subject/);
+  assert.match((await send({ body: " " })).error, /message/);
+  assert.match((await send({ to: "x@y.test" })).error, /test address/);
+  assert.match((await send({ to: "gone@client.com" })).error, /refused an earlier email/);
+  assert.equal(outbox.length, n);
+});
+
+test("attachments: theirs are private, ours are checked and sent", async () => {
+  const png = Buffer.from("89504e470d0a1a0a0000", "hex").toString("base64");
+  const raw = [
+    "From: Musa <musa@client.com>",
+    "To: prints@zulhacogroup.com",
+    "Subject: Logo",
+    "Message-ID: <f1@client.com>",
+    'Content-Type: multipart/mixed; boundary="b"',
+    "",
+    "--b",
+    "Content-Type: text/html",
+    "",
+    '<style>p{}</style><p onclick="x()">See <img src="cid:pic"></p><script>alert(1)</script>',
+    "--b",
+    'Content-Type: image/png; name="logo.png"',
+    "Content-Disposition: attachment; filename=logo.png",
+    "Content-ID: <pic>",
+    "Content-Transfer-Encoding: base64",
+    "",
+    png,
+    "--b",
+    'Content-Type: image/png; name="fake.png"',
+    "Content-Disposition: attachment; filename=fake.png",
+    "",
+    "<html>not a picture</html>",
+    "--b--",
+  ].join("\r\n");
+  await arrive("prints@zulhacogroup.com", raw);
+  await as("desk");
+  const row = (await get(list.GET, { box: "prints" })).items[0],
+    t = await get(thread.GET, { box: "prints", id: row.id }),
+    [logo, fake] = t.messages[0].files;
+  assert.ok(row.files && logo.picture && logo.view && !fake.picture && !fake.view);
+  assert.equal(t.messages[0].text, "See");
+  const page = await (
+    await import("../../lib/mail.js")
+  ).loadMailThread(
+    { uid: "desk", email: "desk@x.com", assignments: [{ roleId: "sales_support", divisions: ["prints"] }] },
+    "prints",
+    row.id
+  );
+  assert.ok(!/script|onclick|cid:/.test(page.messages[0].html) && page.messages[0].html.includes(logo.view));
+  const open = async (u) => file.GET(new Request(`http://x${u}`));
+  assert.equal((await open(logo.view)).headers.get("content-disposition"), 'inline; filename="logo.png"');
+  assert.equal((await open(`${fake.url}&view=1`)).headers.get("content-type"), "application/octet-stream");
+  await as("maker");
+  assert.equal((await open(logo.view)).status, 403);
+
+  await as("desk");
+  assert.match((await post(upload.POST, { name: "run.exe", size: 5 })).error, /cannot be sent/);
+  assert.match((await post(upload.POST, { name: "big.pdf", size: 16 * 1048576 })).error, /15 MB/);
+  const up = await post(upload.POST, { name: "quote.pdf", size: 10, contentType: "application/pdf" });
+  const send = {
+    action: "send",
+    box: "prints",
+    to: "musa@client.com",
+    subject: "Quote",
+    body: "",
+    files: [up.receipt],
+  };
+  assert.match((await post(act.POST, send)).error, /did not finish uploading/);
+  store.set(up.url.replace("https://up/", ""), 10);
+  assert.equal((await post(act.POST, send)).status, 200);
+  assert.deepEqual(
+    [outbox.at(-1).attachments[0].filename, outbox.at(-1).attachments[0].type],
+    ["quote.pdf", "application/pdf"]
+  );
+  await as("ceo"); // someone else's receipt
+  assert.match((await post(act.POST, send)).error, /expired/);
+});
+
+test("done, back, and the bin, which empties itself after a month", async () => {
+  await as("desk");
+  const id = (await get(list.GET, { box: "prints" })).items.find((x) => x.subject === "500 flyers").id;
+  const has = async (view) => (await get(list.GET, { box: "prints", view })).items.some((x) => x.id === id);
+  const move = (action) => post(act.POST, { action, box: "prints", id });
+  await move("done");
+  assert.deepEqual([await has("inbox"), await has("done"), await has("sent")], [false, true, true]);
+  await move("bin");
+  assert.deepEqual([await has("done"), await has("sent"), await has("bin")], [false, false, true]);
+  await move("inbox");
+  assert.deepEqual([await has("inbox"), await has("sent"), await has("bin")], [true, true, false]);
+  await move("bin");
+  assert.equal(await emptyMailBins(Date.now() + 29 * 864e5), 0);
+  assert.equal(await emptyMailBins(Date.now() + 31 * 864e5), 1);
+  assert.ok(![...docs.keys()].some((k) => k.includes(id)));
+});
+
+test("a very large email is kept without its attachments", async () => {
+  const raw = mime("p", { id: "big@client.com", subject: "Big", body: "Hello\r\n" + "x".repeat(WHOLE) });
+  await arrive("prints@zulhacogroup.com", raw);
+  await as("desk");
+  const id = (await get(list.GET, { box: "prints" })).items[0].id;
+  assert.match((await get(thread.GET, { box: "prints", id })).messages[0].note, /attachments are in Gmail/);
+});

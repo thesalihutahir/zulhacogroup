@@ -16,7 +16,7 @@ const why = (e) =>
       ? "This account is switched off. Please contact us."
       : e?.code === "auth/network-request-failed"
         ? "No connection. Check your internet and try again."
-        : e?.code === "auth/weak-password" || e?.code === "auth/password-does-not-meet-requirements"
+        : /^auth\/(weak|password)-/.test(e?.code)
           ? "Choose a stronger password."
           : "Something went wrong. Please try again.";
 

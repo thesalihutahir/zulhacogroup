@@ -9,6 +9,7 @@ import { companyDeadlines } from "@/lib/core/email-letters.js";
 import { daysUntil, dueStep, FILING_STEPS, DOC_STEPS } from "@/lib/core/reminders.js";
 import { todayISO } from "@/lib/core/metrics.js";
 import { remindCustomers } from "@/lib/customer-notices";
+import { emptyMailBins } from "@/lib/mail";
 import { LEAD_KEEP_DAYS } from "@/lib/core/lead.js";
 export const maxDuration = 60;
 // Called once a day: reminds staff about filing deadlines and expiring documents, reminds customers about what waits for
@@ -87,6 +88,8 @@ export async function GET(req) {
   const leads = await db().collection("leads").limit(300).get();
   const leadsOld = leads.docs.filter((d) => (d.data().createdMs || now) < now - LEAD_KEEP_DAYS * 86400000);
   await Promise.all(leadsOld.map((d) => d.ref.delete()));
+  // tidy: emails that have been in the bin for a month
+  await emptyMailBins(now).catch((e) => console.error("email bin", e.message));
   await db()
     .collection("system")
     .doc("health")
