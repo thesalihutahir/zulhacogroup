@@ -6,11 +6,11 @@ import { Button, Icon, Spinner } from "@/components/ui/core";
 import { StickyBar } from "@/components/ui/app";
 import { Item, Items } from "@/components/ui/rows";
 import { Modal } from "@/components/ui/overlay";
+import { windowLabel } from "@/lib/core/pay-methods.js";
 import { useToast } from "@/components/ui/feedback";
 
 const naira = (kobo) =>
   "₦" + (kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 });
-const WAY = { card: "card", transfer: "transfer", ussd: "USSD" };
 
 function loadPaystack() {
   if (typeof window === "undefined") return Promise.reject(new Error("no window"));
@@ -255,9 +255,7 @@ export default function Checkout({
       </div>
     );
 
-  const on = Object.keys(WAY).filter((m) => (recurring ? m === "card" : methods[m] !== false)),
-    names = on.map((m) => WAY[m]);
-  const label = (names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]) || "";
+  const label = windowLabel(recurring ? { card: methods.card } : methods);
   return (
     <div ref={top} className="space-y-3 pb-24 sm:pb-0">
       {state === "failed" && (
@@ -272,19 +270,19 @@ export default function Checkout({
           <Pick
             on={way === "account"}
             onPick={() => setWay("account")}
-            alone={!on.length && !cards.length}
+            alone={!label && !cards.length}
             icon="bank"
             title="Bank transfer"
             sub="Your own number. Confirmed at once"
           />
         )}
-        {on.length > 0 && (
+        {label && (
           <Pick
             on={way === "online"}
             onPick={() => setWay("online")}
             alone={!cards.length && !account}
             icon="card"
-            title={label[0].toUpperCase() + label.slice(1)}
+            title={label}
             sub="Paystack. Confirmed at once"
           />
         )}
@@ -322,7 +320,7 @@ export default function Checkout({
           To make your account number we give Paystack your name, email and phone number.
         </p>
       )}
-      {(on.length > 0 || account) && (
+      {(label || account) && (
         <StickyBar>
           <Button
             size="lg"

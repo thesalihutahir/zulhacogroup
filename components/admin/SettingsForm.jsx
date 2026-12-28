@@ -38,7 +38,15 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
   });
   const set = (k, v) => setS((p) => ({ ...p, [k]: v }));
   const pay = {
-    methods: { transfer: true, ussd: true, card: true, account: false, ...(s.payments?.methods || {}) },
+    methods: {
+      transfer: true,
+      ussd: true,
+      card: true,
+      account: false,
+      bank: false,
+      googlePay: false,
+      ...(s.payments?.methods || {}),
+    },
     useSubaccounts: !!s.payments?.useSubaccounts,
     feeBearer: s.payments?.feeBearer || "account",
     subaccounts: s.payments?.subaccounts || {},
@@ -358,6 +366,17 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
           checked={pay.methods.card}
           onChange={(v) => setPay({ methods: { ...pay.methods, card: v } })}
           label="Debit card (Paystack's secure window)"
+        />
+        <Switch
+          checked={pay.methods.googlePay && pay.methods.card}
+          disabled={!pay.methods.card}
+          onChange={(v) => setPay({ methods: { ...pay.methods, googlePay: v } })}
+          label="Google Pay (needs cards on; switch it on in Paystack first)"
+        />
+        <Switch
+          checked={pay.methods.bank}
+          onChange={(v) => setPay({ methods: { ...pay.methods, bank: v } })}
+          label="OPay (and other banks in Paystack's window; switch it on in Paystack first)"
         />
         <Switch
           checked={pay.useSubaccounts}

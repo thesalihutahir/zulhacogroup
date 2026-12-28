@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { matchInvoice, ngPhone, receivingAccount, splitName } from "../lib/core/pay-account.js";
-import { ownAccountOn, windowMethods } from "../lib/core/pay-methods.js";
+import { channelsFor, ownAccountOn, windowLabel, windowMethods } from "../lib/core/pay-methods.js";
 import { askedFor, ourFee, paidInFull } from "../lib/core/paystack-amount.js";
 
 test("names and phones the way Paystack wants them", () => {
@@ -38,10 +38,20 @@ test("the fee on an own account number comes out of our money (figures from a re
 test("the own number replaces Paystack's dearer transfer, on invoices only", () => {
   const s = { payments: { methods: { transfer: true, ussd: true, card: true, account: true } } };
   assert.equal(ownAccountOn(s), true);
-  assert.deepEqual(windowMethods(s), { transfer: false, ussd: true, card: true });
+  assert.equal(windowMethods(s).transfer, false);
+  assert.equal(windowLabel(windowMethods(s)), "Card or USSD");
   assert.equal(ownAccountOn(s, "donation"), false);
   assert.equal(windowMethods(s, "donation").transfer, true);
   assert.equal(ownAccountOn({ payments: { ...s.payments, useSubaccounts: true } }), false);
   assert.equal(ownAccountOn({}), false);
-  assert.deepEqual(windowMethods({}), { transfer: true, ussd: true, card: true });
+  assert.equal(windowLabel(windowMethods({})), "Card, transfer or USSD");
+});
+
+test("OPay and Google Pay join Paystack's window when switched on", () => {
+  const w = (methods) => windowMethods({ payments: { methods } });
+  const m = w({ account: true, bank: true, googlePay: true });
+  assert.deepEqual(channelsFor(m), ["card", "google_pay", "bank", "ussd"]);
+  assert.equal(windowLabel(m), "Card, Google Pay, OPay or USSD");
+  assert.deepEqual(channelsFor(w({ card: false, googlePay: true, transfer: false })), ["ussd"]); // never without cards
+  assert.equal(windowLabel(w({ card: false, ussd: false, transfer: false })), "");
 });
