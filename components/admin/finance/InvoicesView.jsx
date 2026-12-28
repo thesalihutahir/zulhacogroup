@@ -8,9 +8,9 @@ import { Tabs } from "@/components/ui/nav";
 import { SearchInput } from "@/components/ui/forms";
 
 const LABEL = { issued: "Unpaid", part_paid: "Part paid", paid: "Paid", void: "Void" };
-export default function InvoicesView({ rows, start = "open" }) {
+export default function InvoicesView({ rows, find = "", start = "all" }) {
   const [tab, setTab] = useState(start),
-    [q, setQ] = useState("");
+    [q, setQ] = useState(find);
   const today = new Date().toISOString().slice(0, 10);
   const od = (r) => ["issued", "part_paid"].includes(r.status) && r.dueDate && r.dueDate < today;
   const shown = useMemo(

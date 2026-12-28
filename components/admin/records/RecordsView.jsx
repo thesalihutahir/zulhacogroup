@@ -6,7 +6,6 @@ import LoansTab from "./LoansTab";
 import BillsTab from "./BillsTab";
 import OwnersTab from "./OwnersTab";
 import CashTab from "./CashTab";
-import BankTab from "./BankTab";
 import CountTab from "./CountTab";
 
 export default function RecordsView({ tab, tabs, data, divisions, today }) {
@@ -20,7 +19,6 @@ export default function RecordsView({ tab, tabs, data, divisions, today }) {
       {tab === "bills" && <BillsTab bills={data.bills} suppliers={data.suppliers} {...props} />}
       {tab === "owners" && <OwnersTab entries={data.owner} {...props} />}
       {tab === "cash" && <CashTab moves={data.moves} balances={data.balances} {...props} />}
-      {tab === "bank" && <BankTab bank={data.bank} {...props} />}
       {tab === "count" && <CountTab stock={data.stock} counts={data.counts} {...props} />}
     </div>
   );

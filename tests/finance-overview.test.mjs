@@ -1,93 +1,141 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { financeOverview, periodFor, monthRange, change, cashEffect } from "../lib/core/finance-overview.js";
+import { monthRange, shiftMonth } from "../lib/core/finance-overview.js";
+import { incomeSummary, incomeView } from "../lib/core/income-view.js";
+import { candidates, surePairs, matchView } from "../lib/core/bank-match.js";
+import { monthToClose, closeProblem, closedMonths } from "../lib/core/month-end.js";
+import { invoiceIssue, customerPayment, expensePaid, EXPENSE_ACCOUNT, ACCOUNT } from "../lib/core/ledger.js";
+import { ownLimit, withinOwnLimit, spendStep } from "../lib/core/approvals.js";
+import { spendDivision } from "../lib/core/spend.js";
+import { EXPENSE_CATEGORIES } from "../lib/constants.js";
 
-const row = (account, division, month, debit, credit) => ({ account, division, month, debit, credit });
-const rows = [
-  row("1010", "prints", "2026-11", 500000, 0),
-  row("4000", "prints", "2026-11", 0, 500000), // ₦5,000 sale paid
-  row("5000", "prints", "2026-11", 120000, 0),
-  row("1000", "prints", "2026-11", 0, 120000), // ₦1,200 materials
-  row("1010", "prints", "2026-12", 1000000, 0),
-  row("4000", "prints", "2026-12", 0, 1000000),
-  row("5200", "group", "2026-12", 300000, 0),
-  row("1010", "group", "2026-12", 0, 300000),
-  row("1020", "aid", "2026-12", 50000, 0),
-  row("4100", "aid", "2026-12", 0, 50000),
-];
-
-test("periods and month ranges", () => {
+test("months", () => {
   assert.deepEqual(monthRange("2026-11", "2027-02"), ["2026-11", "2026-12", "2027-01", "2027-02"]);
-  const p = periodFor("quarter", "2027-01");
-  assert.deepEqual([p.from, p.to, p.prevFrom, p.prevTo], ["2026-11", "2027-01", "2026-08", "2026-10"]);
-  assert.equal(change(150, 100), 50);
-  assert.equal(change(5, 0), null);
-  assert.equal(change(-50, -100), 50);
+  assert.equal(shiftMonth("2027-01", -1), "2026-12");
 });
-test("balance, income, expenses and profit for the group and one division", () => {
-  const g = financeOverview(rows, { period: periodFor("month", "2026-12") });
-  assert.equal(g.kpis.income.value, 1050000);
-  assert.equal(g.kpis.expenses.value, 300000);
-  assert.equal(g.kpis.profit.value, 750000);
-  assert.equal(g.kpis.balance.value, 500000 - 120000 + 1000000 - 300000 + 50000);
-  assert.equal(g.kpis.income.change, 110); // ₦10,500 vs ₦5,000
-  const p = financeOverview(rows, { period: periodFor("month", "2026-12"), division: "prints" });
-  assert.equal(p.kpis.income.value, 1000000);
-  assert.equal(p.kpis.expenses.value, 0);
-  assert.equal(p.kpis.balance.value, 1380000);
-  assert.equal(g.trend.length, 12);
-  assert.deepEqual(g.trend.at(-1), { month: "2026-12", income: 1050000, expenses: 300000, profit: 750000 });
-  const y = financeOverview(rows, { period: periodFor("year", "2026-12") });
+
+const rows = (month, lines) =>
+  lines.map((l) => ({ month, account: l.account, division: l.division || "group", debit: l.debit, credit: l.credit }));
+
+test("came in is what customers paid, not what was billed", () => {
+  const book = [
+    ...rows("2026-12", invoiceIssue({ division: "prints", net: 100000 })),
+    ...rows("2026-12", customerPayment({ division: "prints", amount: 60000, method: "transfer" })),
+    ...rows("2026-12", expensePaid({ division: "group", category: "Rent", amount: 15000, method: "transfer" })),
+    ...rows(
+      "2026-12",
+      expensePaid({ division: "prints", category: "Outsourced printing", amount: 5000, method: "cash" })
+    ),
+    ...rows("2026-11", customerPayment({ division: "prints", amount: 7000, method: "cash", toDeposits: true })),
+  ];
+  const s = incomeSummary(book, { from: "2026-12", to: "2026-12" });
+  assert.deepEqual([s.came, s.went, s.left], [60000, 20000, 40000]);
   assert.deepEqual(
-    y.breakdown.map((b) => [b.code, b.slot]),
+    s.groups.map((g) => [g.id, g.amount]),
     [
-      ["materials", 1],
-      ["premises", 3],
+      ["printing", 5000],
+      ["rent", 15000],
     ]
   );
-  assert.equal(y.totalSpend, 420000);
-});
-test("spending groups keep a fixed order and colour; unlisted accounts go to Everything else", () => {
-  const many = ["5000", "5100", "5200", "5210", "5220", "5230", "5240", "5900"].map((a, i) =>
-    row(a, "group", "2026-12", (i + 1) * 1000, 0)
-  );
-  const o = financeOverview(many, { period: periodFor("month", "2026-12") });
+  // One division sees only its own figures.
+  assert.equal(incomeSummary(book, { from: "2026-12", to: "2026-12", divisions: ["prints"] }).went, 5000);
+  const year = incomeView(book, { now: "2026-12", period: "year" });
+  assert.equal(year.came, 670);
   assert.deepEqual(
-    o.breakdown.map((b) => b.slot),
-    [1, 2, 3, 4, 5, 6]
+    year.periods.map((p) => p.label),
+    ["December", "November", "This year"]
   );
-  assert.equal(o.breakdown.at(-1).amount, 7000 + 8000);
-  assert.equal(o.breakdown[2].amount, 3000 + 4000);
 });
-test("cash effect of a journal", () => {
-  assert.equal(
-    cashEffect({
-      lines: [
-        { account: "1010", debit: 900, credit: 0 },
-        { account: "1100", debit: 0, credit: 900 },
-      ],
-    }),
-    900
+
+test("every kind of spending has an open account and a division", () => {
+  for (const c of EXPENSE_CATEGORIES) assert.ok(ACCOUNT[EXPENSE_ACCOUNT[c]] && !ACCOUNT[EXPENSE_ACCOUNT[c]].retired, c);
+  assert.equal(spendDivision("Materials and supplies"), "prints");
+  assert.equal(spendDivision("Rent"), "group");
+  assert.equal(spendDivision("Rent", ["prints"]), "prints");
+});
+
+test("what a person may spend without asking", () => {
+  const opts = { activeDirectors: 2, limits: { eitherDirectorUpTo: 50000, cfoUpTo: 250000 } },
+    boss = { director: true, active: true },
+    staff = { active: true };
+  assert.equal(ownLimit(boss, opts), 50000);
+  assert.equal(ownLimit(staff, opts), 0);
+  assert.equal(ownLimit(boss, { ...opts, activeDirectors: 0 }), 0);
+  assert.equal(withinOwnLimit({ amount: 50000, category: "Rent", paidFrom: "cash" }, boss, opts), true);
+  assert.equal(withinOwnLimit({ amount: 50001, category: "Rent", paidFrom: "cash" }, boss, opts), false);
+  assert.equal(withinOwnLimit({ amount: 100, category: "Equipment", paidFrom: "cash" }, boss, opts), false);
+  assert.equal(withinOwnLimit({ amount: 100, category: "Rent", paidFrom: "jaiz" }, boss, opts), false);
+  assert.equal(spendStep({ amount: 100, category: "Rent", paidFrom: "jaiz" }), "both");
+});
+
+const line = (id, date, amount, description, x = {}) => ({ id, date, amount, description, matched: null, ...x });
+const entry = (id, date, naira, name, x = {}) => ({ id, date, amountKobo: naira * 100, name, memo: "", ...x });
+
+test("bank lines find their likeliest entry and never a different amount", () => {
+  const books = [
+    entry("a", "2026-12-20", 30000, "Musa Ali"),
+    entry("b", "2026-12-26", 30000, "Kano Traders, banner"),
+    entry("c", "2026-12-26", 30001, "Kano Traders"),
+    entry("d", "2026-12-26", -30000, "Kano Traders"),
+  ];
+  const l = line("1", "2026-12-26", 30000, "TRF FROM KANO TRADERS LTD");
+  assert.deepEqual(
+    candidates(l, books).map((e) => e.id),
+    ["b", "a"]
   );
-  assert.equal(
-    cashEffect({
-      lines: [
-        { account: "1100", debit: 900, credit: 0 },
-        { account: "4000", debit: 0, credit: 900 },
-      ],
-    }),
-    0
+  assert.deepEqual(
+    candidates({ ...l, not: ["b"] }, books).map((e) => e.id),
+    ["a"]
   );
-  assert.equal(
-    cashEffect(
-      {
-        lines: [
-          { account: "5200", debit: 300, credit: 0 },
-          { account: "1000", debit: 0, credit: 300, division: "aid" },
-        ],
-      },
-      "prints"
-    ),
-    0
+});
+
+test("only certain pairs are matched without a person", () => {
+  const kano = entry("b", "2026-12-26", 30000, "Kano Traders"),
+    l = line("1", "2026-12-26", 30000, "KANO TRADERS LTD");
+  assert.deepEqual(surePairs([l], [kano]), [["1", "b"]]);
+  assert.deepEqual(surePairs([l], [{ ...kano, name: "Someone else" }]), []);
+  assert.deepEqual(surePairs([l, line("2", "2026-12-27", 30000, "KANO TRADERS LTD")], [kano]), []);
+  assert.deepEqual(surePairs([l], [kano, entry("z", "2026-12-25", 30000, "Kano Traders")]), []);
+  assert.deepEqual(surePairs([line("1", "2026-12-20", 30000, "KANO TRADERS")], [kano]), []);
+});
+
+test("the match page: what is left, what is done and what the bank does not show", () => {
+  const v = matchView(
+    [
+      line("1", "2026-12-10", 500, "Diesel", { matched: "m" }),
+      line("2", "2026-12-26", 12000, "Transfer from 0033"),
+      line("3", "2026-12-25", -53, "SMS charge"),
+      line("4", "2026-12-26", 30000, "KANO"),
+    ],
+    [
+      entry("m", "2026-12-10", 500, "Diesel"),
+      entry("k", "2026-12-26", 30000, "Kano"),
+      entry("x", "2026-12-12", 900, "Lost"),
+    ]
   );
+  assert.deepEqual(
+    v.left.map((l) => [l.id, !!l.match, l.charge]),
+    [
+      ["4", true, false],
+      ["2", false, false],
+      ["3", false, true],
+    ]
+  );
+  assert.deepEqual([v.matched.n, v.matched.total], [1, 500]);
+  assert.deepEqual(
+    v.missing.map((e) => e.id),
+    ["x"]
+  );
+});
+
+test("months close one after another, once over and matched", () => {
+  const s = { lockedThrough: "2026-11", firstMonth: "2026-10" };
+  assert.equal(monthToClose({ ...s, now: "2026-12" }), "2026-12");
+  assert.equal(monthToClose({ firstMonth: "2026-10", now: "2026-12" }), "2026-10");
+  assert.equal(monthToClose({ lockedThrough: "2026-12", now: "2026-12" }), null);
+  assert.match(closeProblem({ ...s, month: "2026-12", now: "2026-12", unmatched: 0 }), /not over yet.*1 January/);
+  assert.match(closeProblem({ ...s, month: "2026-12", now: "2027-01", unmatched: 3 }), /3 bank payments are/);
+  assert.match(closeProblem({ ...s, month: "2027-01", now: "2027-02", unmatched: 0 }), /one after another/);
+  assert.equal(closeProblem({ ...s, month: "2026-12", now: "2027-01", unmatched: 0 }), "");
+  assert.deepEqual(closedMonths(s), ["2026-11", "2026-10"]);
 });

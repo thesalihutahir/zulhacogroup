@@ -10,7 +10,7 @@ import { useAct } from "../useAct";
 export default function BooksControls({ month, scope, months, scopes, canPrepare, prepared }) {
   const router = useRouter(),
     { busy, run } = useAct();
-  const go = (patch) => router.push(`/admin/finance/books?${new URLSearchParams({ month, scope, ...patch })}`);
+  const go = (patch) => router.push(`/admin/finance/books/month?${new URLSearchParams({ month, scope, ...patch })}`);
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto] lg:items-end print:hidden">
       <Select value={scope} onChange={(v) => go({ scope: v })} ariaLabel="Division" options={scopes} />

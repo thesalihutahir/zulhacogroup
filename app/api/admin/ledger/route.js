@@ -5,6 +5,10 @@ import { postJournal, reverseJournal } from "@/lib/ledger";
 import { toMinor } from "@/lib/core/ledger.js";
 import { DIVISION_CODES } from "@/lib/constants";
 import { audit } from "@/lib/audit";
+import { prepareMonth, lagosToday } from "@/lib/books";
+import { unmatchedIn } from "@/lib/bank";
+import { periodState } from "@/lib/money-reports";
+import { closeProblem, monthName } from "@/lib/core/month-end.js";
 
 const line = z.object({
   account: z.string().min(4).max(4),
@@ -62,6 +66,26 @@ export async function POST(req) {
     } catch (e) {
       return bad(e.message);
     }
+  }
+  if (b?.action === "close") {
+    const g = await staffGuard("finance:periods_close");
+    if (g.error) return g.error;
+    const month = String(b.month || ""),
+      who = g.staff.name || g.staff.email,
+      { lockedThrough, firstMonth } = await periodState(),
+      now = lagosToday().slice(0, 7);
+    const why = closeProblem({ month, lockedThrough, firstMonth, now, unmatched: await unmatchedIn(month) });
+    if (why) return bad(why, 409);
+    // The month's last entries and its frozen copy come first: nothing can be added once it is closed.
+    const made = await prepareMonth(month, who);
+    if (!made.every((x) => x.balanced))
+      return bad("The two sides of the books do not agree. Ask the accountant to look first.", 409);
+    await db()
+      .collection("settings")
+      .doc("main")
+      .set({ ledgerLockedThrough: month, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    await audit(g.staff, "ledger.lock", { id: "main" }, { through: month });
+    return json({ ok: true, message: `${monthName(month)} is closed.` });
   }
   if (b?.action === "lock") {
     const g = await staffGuard("finance:periods_close");

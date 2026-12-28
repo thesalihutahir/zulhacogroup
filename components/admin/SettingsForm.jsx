@@ -60,6 +60,7 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
           spendLimits: {
             eitherDirectorUpTo: Number(String(s.spendLimits?.eitherDirectorUpTo ?? 50000).replace(/,/g, "")),
             cfoUpTo: Number(String(s.spendLimits?.cfoUpTo ?? 250000).replace(/,/g, "")),
+            staffUpTo: Number(String(s.spendLimits?.staffUpTo ?? 0).replace(/,/g, "")),
           },
           allowSelfApproval: !!s.allowSelfApproval,
           donationsEnabled: !!s.donationsEnabled,
@@ -189,6 +190,19 @@ export default function SettingsForm({ settings, divisions, canEdit = true, allo
           Quotes: anyone in Sales sends a quote of any amount. Only a price below the list waits for a director.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
+          <Field
+            label="Spending staff may record without asking, up to (₦)"
+            hint="0 means everything they spend waits for a director."
+          >
+            {(p) => (
+              <TextInput
+                {...p}
+                inputMode="numeric"
+                value={s.spendLimits?.staffUpTo ?? 0}
+                onChange={(e) => set("spendLimits", { ...(s.spendLimits || {}), staffUpTo: e.target.value })}
+              />
+            )}
+          </Field>
           <Field label="Spending either director may approve, up to (₦)" hint="Once directors are marked on Users.">
             {(p) => (
               <TextInput
