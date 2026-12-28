@@ -12,8 +12,8 @@ export default async function RunPage({ params }) {
   if (v.denied) redirect("/admin?denied=1");
   if (v.missing) notFound();
   return (
-    <div className="space-y-5">
-      <PageHead title={v.run.label} />
+    <div>
+      <PageHead title={v.title} sub={`Prepared by ${v.run.createdBy}`} back="/admin/payroll" />
       <RunView {...v} />
     </div>
   );

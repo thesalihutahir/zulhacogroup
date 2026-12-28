@@ -13,7 +13,12 @@ import {
   checkTransfers,
   markPaidByHand,
   transfersReady,
+  paystackReady,
+  paystackBalance,
+  payrollNeed,
 } from "@/lib/payroll";
+import { nameCheck, secondStep } from "@/lib/transfers";
+import { naira } from "@/lib/format";
 import { normalizeStaff, isSystemAccount } from "@/lib/core/roles.js";
 import { protectedUid } from "@/lib/roles-store";
 import { monthLabel } from "@/lib/kpis";
@@ -90,6 +95,33 @@ export async function POST(req) {
   const lock = (st) =>
     st.includes(run.status) ? null : bad(`This run is ${run.status} and cannot be changed that way.`);
 
+  /** Hand every unpaid salary to Paystack, or say what is missing first. Only for an approved run. */
+  async function payNow(r, done = "") {
+    const say = (m) => [done, m].filter(Boolean).join(" ");
+    const stop = (m) => (done ? json({ ok: true, message: say(m) }) : bad(m));
+    if (!transfersReady()) return stop("Sending money is not set up yet, so pay with the bank file.");
+    const short = payrollNeed(r.lines) - (await paystackBalance().catch(() => NaN));
+    if (Number.isNaN(short)) return stop("Paystack did not answer, so nobody was paid. Tap Pay now in a minute.");
+    if (short > 0) return stop(`Add ${naira(short / 100)} to Paystack first, then tap Pay now.`);
+    let out;
+    try {
+      out = await sendTransfers(r, who);
+    } catch (x) {
+      return stop(x.message);
+    }
+    await audit(me, "payroll.disburse", { id: r.id }, { method: "paystack", lines: out.queued });
+    const msg = [
+      out.queued ? "Sent to Paystack. Each person shows Paid when the bank confirms." : "",
+      out.refused.length ? `Paystack refused ${out.refused.join(", ")}: ${out.reason}` : "",
+      out.unclear.length
+        ? `No answer yet for ${out.unclear.join(", ")}. We keep checking; do not pay them another way.`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return out.queued || done ? json({ ok: true, message: say(msg) }) : bad(msg, 502);
+  }
+
   if (b.action === "run.adjust") {
     const e = need("payroll:prepare") || lock(["draft"]);
     if (e) return e;
@@ -122,8 +154,33 @@ export async function POST(req) {
     const e = need("payroll:prepare") || lock(["draft"]);
     if (e) return e;
     if (run.lines.some((l) => l.calc.net < 0))
-      return bad("A pay line has a negative net amount. Fix it before submitting.");
+      return bad("Someone’s deductions are more than their pay. Fix it first.");
+    // Every account is confirmed with the bank before anyone is asked to approve.
+    let lines = run.lines;
+    if (paystackReady())
+      try {
+        lines = [];
+        for (const l of run.lines)
+          lines.push(
+            l.bank?.accountNumber && !l.bank.confirmed
+              ? {
+                  ...l,
+                  bank: {
+                    ...l.bank,
+                    confirmed: true,
+                    accountName: await nameCheck(l.bank).catch((x) => {
+                      throw new Error(`${l.name}: ${x.message}`);
+                    }),
+                  },
+                }
+              : l
+          );
+      } catch (x) {
+        return bad(x.message);
+      }
     await db().collection("payrollRuns").doc(run.id).update({
+      lines,
+      returnNote: null,
       status: "pending_approval",
       approvals: [],
       submittedBy: who,
@@ -148,8 +205,13 @@ export async function POST(req) {
     const e = need("payroll:approve");
     if (e) return e;
     const config = await cfgP,
-      chk = canApproveRun(run, me.uid, Number(config.approvalsRequired) || 2);
+      chk = canApproveRun(run, me.uid, Number(config.approvalsRequired) || 1);
     if (!chk.ok) return bad(chk.reason, 403);
+    try {
+      await secondStep(me, b.code);
+    } catch (x) {
+      return json({ error: x.message, code: x.code || null }, 400);
+    }
     const approval = { uid: me.uid, name: who, at: Date.now() };
     if (!chk.completes) {
       await db()
@@ -179,7 +241,30 @@ export async function POST(req) {
       )
     );
     await audit(me, "payroll.approve", { id: run.id }, run.totals);
-    return json({ ok: true, message: "Approved. Payslips are now available to staff." });
+    return payNow({ ...run, status: "approved" }, "Approved.");
+  }
+  if (b.action === "run.return") {
+    const e = lock(["pending_approval"]);
+    if (e) return e;
+    const mine = run.createdByUid === me.uid;
+    if (!mine && !can(me, "payroll:approve")) return bad("You do not have permission for this payroll action.", 403);
+    const note = String(b.note || "")
+      .trim()
+      .slice(0, 300);
+    if (!mine && note.length < 3) return bad("Say what should be changed.");
+    await db()
+      .collection("payrollRuns")
+      .doc(run.id)
+      .update({ status: "draft", approvals: [], returnNote: mine ? null : `${who}: ${note}` });
+    if (!mine)
+      await notifyUser(run.createdByUid, {
+        title: `${run.label} pay was sent back`,
+        body: note,
+        href: `/admin/payroll/${run.id}`,
+        type: "money",
+      });
+    await audit(me, "payroll.return", { id: run.id });
+    return json({ ok: true, message: mine ? "You can change it again." : `Sent back to ${run.createdBy}.` });
   }
   if (b.action === "run.cancel") {
     const e = need("payroll:prepare") || lock(["draft", "pending_approval"]);
@@ -189,22 +274,19 @@ export async function POST(req) {
     return json({ ok: true });
   }
   if (b.action === "run.disburse") {
-    const e = need("payroll:disburse") || lock(["approved", "paying"]);
+    // An approved run may be released by either side of it; marking pay as made by hand is Finance's.
+    const e =
+      (b.method === "paystack" && can(me, "payroll:approve") ? null : need("payroll:disburse")) ||
+      lock(["approved", "paying"]);
     if (e) return e;
     try {
       if (b.method === "paystack") {
-        if (!transfersReady())
-          return bad("Sending money is off until the separate Paystack transfer key is added. Use the bank file.");
-        const r = await sendTransfers(run, who);
-        await audit(me, "payroll.disburse", { id: run.id }, { method: "paystack", lines: r.queued });
-        const msg = [
-          r.queued ? `${r.queued} payment(s) handed to Paystack. Each shows Paid only when the bank confirms.` : "",
-          r.refused.length ? `Paystack refused ${r.refused.length}: ${r.reason}` : "",
-          r.unclear.length
-            ? `No answer yet for ${r.unclear.join(", ")}. Check with Paystack in a few minutes before doing anything else.`
-            : "",
-        ].filter(Boolean);
-        return r.queued ? json({ ok: true, message: msg.join(" ") }) : bad(msg.join(" "), 502);
+        try {
+          await secondStep(me, b.code);
+        } catch (x) {
+          return json({ error: x.message, code: x.code || null }, 400);
+        }
+        return payNow(run);
       }
       const open = run.lines.filter((x) => ["pending", "failed"].includes(x.payStatus) && x.calc.net > 0),
         held = run.lines.filter((x) => ["sending", "queued"].includes(x.payStatus)).length;
