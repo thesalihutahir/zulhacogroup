@@ -1,6 +1,7 @@
 import { json, bad, staffGuard } from "@/lib/api";
 import { loadAccount, loadTransactions } from "@/lib/money-page";
 import { loadRefund, loadWhere } from "@/lib/paystack-page";
+import { loadSend, loadSendSetup, loadTransfer } from "@/lib/transfers-page";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,9 @@ const VIEWS = {
   where: (me) => loadWhere(me),
   transactions: (me) => loadTransactions(me),
   account: (me, q) => loadAccount(me, q.get("id") || ""),
+  send: (me, q) => loadSend(me, q.get("again") || ""),
+  transfer: (me, q) => loadTransfer(me, q.get("id") || ""),
+  "send-setup": (me) => loadSendSetup(me),
   refund: (me, q) => loadRefund(me, q.get("payment") || ""),
 };
 

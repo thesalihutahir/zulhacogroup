@@ -113,7 +113,7 @@ export default function TakePayment({ job, open, onClose }) {
               </span>
               <input
                 {...p}
-                className="input !min-h-[64px] !pl-11 !text-[1.75rem] font-bold tabular-nums tracking-[-0.02em]"
+                className="input !min-h-[64px] !pl-[2.4rem] !text-[1.75rem] font-bold tabular-nums tracking-[-0.02em]"
                 inputMode="decimal"
                 autoComplete="off"
                 value={f.amount}

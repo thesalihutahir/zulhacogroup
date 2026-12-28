@@ -3,10 +3,11 @@ import { requireStaff } from "@/lib/session";
 import { loadMoneyPage } from "@/lib/money-page";
 import { naira } from "@/lib/format";
 import PageHead from "@/components/shell/PageHead";
-import { Badge, Button, Icon } from "@/components/ui/core";
+import { Badge, Button } from "@/components/ui/core";
 import { Item, Items } from "@/components/ui/rows";
 import CountMoney from "@/components/ui/CountMoney";
 import { redirect } from "next/navigation";
+import { HeroActions } from "@/components/admin/money/Hero";
 import Refresh from "@/components/admin/money/Refresh";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function MoneyPage() {
   const staff = await requireStaff();
   const d = await loadMoneyPage(staff);
   if (!d) redirect("/admin?denied=1");
-  const { totals, moves, pages, canSpend: spend } = d;
+  const { totals, moves, pages, canSpend: spend, canSend: send } = d;
   const rows = (
     <Items label="Money pages">
       {pages.map((p) => (
@@ -32,6 +33,17 @@ export default async function MoneyPage() {
         action={
           <>
             <Refresh />
+            {send && (
+              <Button
+                href="/admin/money/send"
+                icon="arrow-out"
+                size="sm"
+                variant="outline"
+                className="!hidden lg:!inline-flex"
+              >
+                Send money
+              </Button>
+            )}
             {spend && (
               <Button href="/admin/finance/expenses?new=1" icon="plus" size="sm">
                 Add expense
@@ -51,15 +63,13 @@ export default async function MoneyPage() {
                 <CountMoney value={totals.total} className="mt-1.5 block text-[40px] lg:text-[42px]" />
                 <span className="mt-1.5 block text-[13px] text-on-band/75 lg:hidden">See where it is</span>
               </Link>
-              {spend && (
-                <Link
-                  href="/admin/finance/expenses?new=1"
-                  className="mt-[18px] flex h-[46px] items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-deep no-underline transition-transform active:scale-[0.97] dark:bg-primary dark:text-on-primary lg:hidden"
-                >
-                  <Icon name="receipt" size={18} />
-                  Add expense
-                </Link>
-              )}
+              <HeroActions
+                className="lg:hidden"
+                actions={[
+                  ...(send ? [{ href: "/admin/money/send", icon: "arrow-out", label: "Send money" }] : []),
+                  ...(spend ? [{ href: "/admin/finance/expenses?new=1", icon: "receipt", label: "Add expense" }] : []),
+                ]}
+              />
             </section>
             <div className="hidden lg:block">
               <Places places={totals.places} />

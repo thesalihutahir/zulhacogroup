@@ -13,7 +13,10 @@ export const metadata = { title: "Paystack" };
 export default async function Paystack() {
   const me = await requireStaff("payments:view");
   const d = await loadPaystack(me);
-  const refund = d.canRefund ? { href: "/admin/money/refund", icon: "refresh", label: "Refund" } : null;
+  const actions = [
+    ...(d.canSend ? [{ href: "/admin/money/send", icon: "arrow-out", label: "Send money" }] : []),
+    ...(d.canRefund ? [{ href: "/admin/money/refund", icon: "refresh", label: "Refund" }] : []),
+  ];
   return (
     <div>
       <PageHead title="Paystack" back="/admin/money" />
@@ -24,7 +27,7 @@ export default async function Paystack() {
           </p>
         ) : (
           d.balance && (
-            <Hero label="Available now" value={d.balance.error ? undefined : d.balance.amount} action={refund}>
+            <Hero label="Available now" value={d.balance.error ? undefined : d.balance.amount} action={actions}>
               <span>{d.balance.error || `Updated ${d.balance.when}`}</span>
               <Refresh plain />
             </Hero>

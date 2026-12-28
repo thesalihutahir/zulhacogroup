@@ -1,5 +1,6 @@
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { handleTransferEvent } from "@/lib/payroll";
+import { transferEvent } from "@/lib/transfers";
 import { settle, getAttempt } from "@/lib/payments";
 import { refundProcessed, refundFailed } from "@/lib/refunds";
 import { postOrFlag } from "@/lib/money-issues";
@@ -33,7 +34,8 @@ export async function POST(req) {
     d = evt.data || {};
   try {
     if (ev.startsWith("transfer.")) {
-      await handleTransferEvent(ev, d);
+      // A salary belongs to its pay run; everything else is a transfer made at Money > Send money (or outside).
+      if ((await handleTransferEvent(ev, d)) === "unknown") await transferEvent(ev, d);
       return ok();
     }
     if (ev === "charge.success") {
