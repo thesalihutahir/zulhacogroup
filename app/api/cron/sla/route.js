@@ -53,6 +53,17 @@ export async function GET(req) {
         payments++;
       }
     }
+    // Payments held as "wrong amount" before we allowed for Paystack's fee being added on top: check each once more,
+    // oldest first, so the first of two payments is the one that pays the invoice.
+    const held = await db().collection("paymentAttempts").where("status", "==", "amount_mismatch").limit(50).get();
+    const again = held.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((a) => !a.amountChecked && now - (a.createdMs || 0) < 3 * 864e5)
+      .sort((a, b) => a.createdMs - b.createdMs);
+    for (const a of again) {
+      await checkAttempt(a.id).catch(() => {});
+      payments++;
+    }
   } catch (e) {
     console.error("cron payments", e.message);
   }

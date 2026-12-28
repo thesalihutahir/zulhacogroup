@@ -5,6 +5,7 @@ import { refundProcessed, refundFailed } from "@/lib/refunds";
 import { postOrFlag } from "@/lib/money-issues";
 import { notifyCapability } from "@/lib/notify";
 import { donationReceived, paymentFee } from "@/lib/core/ledger.js";
+import { askedFor, ourFee } from "@/lib/core/paystack-amount.js";
 import { verifyPaystackWebhook, clientIp, PAYSTACK_IPS } from "@/lib/core/paystack-sig.js";
 
 // Paystack calls this after payments, transfers, refunds, disputes and subscription changes.
@@ -145,18 +146,18 @@ async function chargeSuccess(d) {
         id: `donation-${ref}`,
         memo: `Monthly donation ${ref}`,
         source: { type: "donation", id, ref },
-        lines: donationReceived({ amount: d.amount }),
+        lines: donationReceived({ amount: askedFor(d) }),
         by: "Paystack",
       },
       { title: `A monthly donation is not in the books: ${ref}`, division: "aid" }
     );
-    if (Number(d.fees) > 0)
+    if (ourFee(d) > 0)
       await postOrFlag(
         {
           id: `fee-${ref}`,
           memo: `Paystack fee ${ref}`,
           source: { type: "paystack_fee", id: ref },
-          lines: paymentFee({ division: "aid", amount: Number(d.fees) }),
+          lines: paymentFee({ division: "aid", amount: ourFee(d) }),
           by: "Paystack",
         },
         { title: `Paystack fee not in the books: ${ref}`, division: "aid" }
@@ -166,7 +167,7 @@ async function chargeSuccess(d) {
       .doc(id)
       .set({
         reference: ref,
-        amount: d.amount / 100,
+        amount: askedFor(d) / 100,
         email: (d.customer?.email || "").toLowerCase(),
         name: null,
         anonymous: true,
