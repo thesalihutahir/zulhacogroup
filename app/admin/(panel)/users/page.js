@@ -1,4 +1,6 @@
 import { requireStaff } from "@/lib/session";
+import { can } from "@/lib/rbac";
+import { getSettings } from "@/lib/settings";
 import { loadUsers } from "@/lib/access-page";
 import PageHead from "@/components/shell/PageHead";
 import { Button } from "@/components/ui/core";
@@ -22,7 +24,7 @@ export default async function Staff() {
           ) : null
         }
       />
-      <Items label="Staff" className="max-w-3xl">
+      <Items label="Staff" className="max-w-2xl">
         {v.staff.map((u) => (
           <Item
             key={u.uid}
@@ -34,6 +36,11 @@ export default async function Staff() {
         ))}
         {!v.staff.length && <Item icon="users" title="Nobody yet" sub="Add the first person" />}
       </Items>
+      {can(me, "hr:staff_view") && (await getSettings()).modules?.people !== false && (
+        <Items label="More" className="mt-3 max-w-2xl">
+          <Item href="/admin/people" icon="people" title="Staff details" sub="Contacts and work details" />
+        </Items>
+      )}
     </div>
   );
 }
