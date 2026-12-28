@@ -136,7 +136,7 @@ test("switches change one permission for one person, inside the same limits", ()
   const x = (id) => SWITCHES.find((s) => s.id === id);
   const prints = [{ roleId: "sales_support", divisions: ["prints"] }];
   const on = (a, sw = {}) => SWITCHES.filter((s) => switchOn(staff("p", a, { switches: sw }), s)).map((s) => s.id);
-  assert.deepEqual(on(prints), ["jobs", "quotes", "take", "handover"]);
+  assert.deepEqual(on(prints), ["jobs", "quotes", "take", "handover", "mail"]);
   assert.deepEqual(on([{ roleId: "operations", divisions: ["prints"] }]), ["produce"]);
 
   // Off: gone everywhere, and what was not part of the switch stays.
