@@ -18,7 +18,7 @@ const TOOLS = {
  * Phone: the menu button (main screens) or a back button, round buttons on the right, then the title.
  * Computer: the title, search, notifications and the page's main button in one line.
  * `action` holds Buttons with icons: on phones they become round icon buttons. `tools` are phone-only round buttons:
- * "search", "scan", "bell", and "updates" for customers. `dot`: something new behind the updates button. `close` shows a cross instead of the back arrow, for a finished step such as a receipt.
+ * "search", "scan", "bell", and "updates" for customers. `dot`: something new behind the updates button. `backOnWide`: the back button on computers too. `search`: this page's own search there, in place of the one for everything. `close` shows a cross instead of the back arrow, for a finished step such as a receipt.
  */
 export default function PageHead({
   title,
@@ -29,6 +29,8 @@ export default function PageHead({
   dot = false,
   close = false,
   centered = false,
+  backOnWide = false,
+  search,
 }) {
   const path = usePathname() || "/admin",
     shell = useShell();
@@ -60,6 +62,11 @@ export default function PageHead({
           )
         )}
       </div>
+      {backOnWide && typeof up === "string" && (
+        <Link href={up} aria-label="Back" className={`hidden lg:grid ${ROUND}`}>
+          <Icon name="left" size={20} />
+        </Link>
+      )}
       {title && (
         <div className={`ph-title ${centered ? "sr-only" : ""}`}>
           <h1 className="!text-[30px] !font-bold !leading-[1.05] !tracking-[-0.035em] [text-wrap:balance] lg:!text-[32px]">
@@ -69,7 +76,8 @@ export default function PageHead({
         </div>
       )}
       <div className="ph-act">
-        {shell?.openSearch && (
+        {search}
+        {!search && shell?.openSearch && (
           <button
             type="button"
             onClick={shell?.openSearch}

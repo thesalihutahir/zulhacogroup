@@ -200,7 +200,7 @@ export function Popover({
   }, [open, asSheet, align, matchWidth, ready]);
   const body = typeof children === "function" ? children({ close }) : children;
   return (
-    <div ref={wrap} className={`relative ${matchWidth ? "block w-full" : "inline-block"}`}>
+    <div ref={wrap} className={`relative ${matchWidth ? "block w-full" : "inline-block max-w-full"}`}>
       {trigger({ open, toggle: () => setOpen(!open), close })}
       {open &&
         (asSheet ? (

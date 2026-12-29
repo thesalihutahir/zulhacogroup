@@ -1747,3 +1747,41 @@
     animation: none;
   }
 }
+
+/* The words of an email while they are written; how they arrive is lib/core/email-design.js. */
+.mail-words {
+  overflow-wrap: anywhere;
+}
+.mail-words p {
+  margin: 0;
+}
+.mail-words ul,
+.mail-words ol {
+  margin: 6px 0 10px;
+  padding-left: 24px;
+}
+.mail-words ul {
+  list-style: disc;
+}
+.mail-words ol {
+  list-style: decimal;
+}
+.mail-words li::marker {
+  color: rgb(var(--c-link));
+}
+.mail-words blockquote {
+  margin: 8px 0;
+  padding-left: 14px;
+  border-left: 4px solid currentColor;
+}
+.mail-words a {
+  color: rgb(var(--c-link));
+  text-decoration: underline;
+}
+.mail-words img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  margin: 8px 0;
+  border-radius: 12px;
+}

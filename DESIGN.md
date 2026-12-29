@@ -96,6 +96,7 @@ says what happened, is short, and slows down as it arrives. Android twin: `lib/u
 - **One design for light and dark.** Mail apps recolour emails, so the logo and division colour are inside the top picture (`public/brand/email`, drawn by `scripts/email-pictures.mjs`), the letter sets no background, lines are mid-tone and only the button puts words on colour (with a border).
 - Each division writes from its own address (`prints@…`); accounts and the Group write from `contact@`.
 - Links that set a password, confirm an email or sign in open our own pages (`lib/account-links.js`), never Firebase's.
+- **Emails people write** (`personalHtml`): division picture on top of a new email, never on an answer; under both, a card with the division's mark, the writer's name and position, address and phone. Same light and dark rules.
 - A new email needs its letter there, a line in `tests/email-letters.test.mjs` and no directors' names.
 
 ## Pattern sources (for reference only; their colours and fonts are not used)
