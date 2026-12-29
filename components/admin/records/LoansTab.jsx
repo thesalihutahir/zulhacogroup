@@ -6,7 +6,7 @@ import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, DatePicker } from "@/components/ui/forms";
 import MoneyInput from "@/components/ui/MoneyInput";
-import { useRecords, Amount, Attach, num, kn, nn, METHODS, ASSET_TYPES, LIFE, Day } from "./parts";
+import { useRecords, Amount, Attach, num, kn, nn, METHODS, ASSET_TYPES, LIFE, Day, useMayEdit } from "./parts";
 
 const KINDS = [
   { value: "murabaha", label: "Murabaha (the bank buys the items and sells them to us)" },
@@ -14,6 +14,7 @@ const KINDS = [
 ];
 
 export default function LoansTab({ loans, divisions, today }) {
+  const may = useMayEdit();
   const { busy, call } = useRecords();
   const [nw, setNw] = useState(null),
     [ed, setEd] = useState(null),
@@ -51,9 +52,11 @@ export default function LoansTab({ loans, divisions, today }) {
           Each Murabaha or loan: the agreed price, the instalments and what is left. A Murabaha adds its items to the
           asset register and a charge to the Governance registers, and its profit becomes a cost month by month.
         </p>
-        <Button icon="plus" size="sm" onClick={() => setNw(blank())}>
-          Record financing
-        </Button>
+        {may && (
+          <Button icon="plus" size="sm" onClick={() => setNw(blank())}>
+            Record financing
+          </Button>
+        )}
       </div>
       <DataTable
         rows={loans}
@@ -332,6 +335,7 @@ export default function LoansTab({ loans, divisions, today }) {
         title={ed ? `${ed.lender}${ed.reference ? ` · ${ed.reference}` : ""}` : ""}
         width="sm:max-w-2xl"
         footer={
+          may &&
           ed &&
           ed.status === "active" && (
             <Button

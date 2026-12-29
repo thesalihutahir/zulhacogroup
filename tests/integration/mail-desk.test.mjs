@@ -3,6 +3,7 @@ import "./boot.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { installFakeGoogle } from "./fake-firestore.mjs";
+import { watchPhones } from "./phones.mjs";
 
 installFakeGoogle();
 process.env.CRON_SECRET = "c".repeat(40);
@@ -40,6 +41,7 @@ globalThis.__testMailer = {
     return { messageId: `<sent-${outbox.length}@zulhacogroup.com>` };
   },
 };
+const phones = watchPhones();
 const { db } = await import("../../lib/firebase-admin.js");
 const { signSession } = await import("../../lib/jwt.js");
 const incoming = await import("../../app/api/mail/in/route.js");
@@ -73,6 +75,7 @@ const arrive = async (
   box,
   { from = "Amina Bello <amina@client.com>", subject, body = "Good morning.", extra = [] }
 ) => {
+  await phones.give(db);
   const raw = [`From: ${from}`, `To: ${box}@zulhacogroup.com`, `Subject: ${subject}`, `Message-ID: <m${++n}@c.com>`];
   const r = await incoming.POST(
     new Request("http://x", {
@@ -89,6 +92,7 @@ const subjects = async (scope, more) => (await listOf(scope, more)).items.map((m
 const write = (more) => post(drafts.POST, { box: "prints", to: "", subject: "", html: "", files: [], ...more });
 const told = async (uid) =>
   (await db().collection("inbox").where("uid", "==", uid).get()).docs.map((d) => d.data().title);
+const announced = (uid) => phones.seen.filter((n) => n.uid === uid).map((n) => n.title);
 
 test("My Inbox and Company Inbox are apart, and Email opens with both", async () => {
   await Promise.all([
@@ -166,7 +170,7 @@ test("stars, hiding until later, spam and blocking a sender", async () => {
   assert.deepEqual(await subjects("mine"), []);
   assert.deepEqual((await subjects("mine", { view: "spam" })).sort(), ["Buy now", "New price list"]);
   assert.equal((await listOf("mine")).counts.inbox, 0);
-  assert.equal((await told("desk")).filter((x) => /Paper Shop/.test(x)).length, 1);
+  assert.equal(announced("desk").filter((x) => /Paper Shop/.test(x)).length, 1);
   await move("inbox"); // not spam: they can write again
   await arrive("musa", { from: "Paper Shop <paper@shop.com>", subject: "Hello again" });
   assert.deepEqual((await subjects("mine")).sort(), ["Hello again", "New price list"]);
@@ -376,10 +380,10 @@ test("Company Inbox: taking an email, giving it to someone, notes, and who answe
     [false, "Hauwa Idris", "We have the vinyl."]
   );
   // Their next email goes to whoever answers it, and nobody else is disturbed.
-  const before = (await told("desk")).length;
+  const before = announced("desk").length;
   await arrive("prints", { subject: "Re: Price of banners", extra: ["In-Reply-To: <m1@c.com>"], body: "Any news?" });
-  assert.equal((await told("desk")).length, before);
-  assert.ok((await told("aide")).some((x) => /Email to prints@/.test(x)));
+  assert.equal(announced("desk").length, before);
+  assert.ok(announced("aide").some((x) => /Email to prints@/.test(x)));
   await as("aide");
   assert.deepEqual(await subjects("company", { view: "helping" }), ["Price of banners"]);
   await post(act.POST, { action: "send", box: "prints", thread: m.id, to: "amina@client.com", body: "₦9,000 each." });

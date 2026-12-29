@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN_NAV, navItemsFor, parentOf, sectionOf, settingsRows } from "../lib/nav.js";
-import { hoursRows } from "../lib/core/hours-view.js";
+import { hoursRows, replyWithin } from "../lib/core/hours-view.js";
 
 test("the Settings screen is one short list", () => {
   const label = (caps) => settingsRows(navItemsFor({}, {}, { can: (_, c) => caps(c) })).map((i) => i.label);
@@ -38,4 +38,10 @@ test("opening hours in words", () => {
     ["Sunday", "Closed"],
   ]);
   assert.deepEqual(hoursRows({}), [["Monday to Sunday", "Closed"]]);
+});
+test("how soon we answer, in the same words everywhere", () => {
+  assert.equal(replyWithin(30), "within 30 minutes in working hours");
+  assert.equal(replyWithin(60), "within an hour in working hours");
+  assert.equal(replyWithin(90), "within 90 minutes in working hours");
+  assert.equal(replyWithin(120), "within 2 hours in working hours");
 });

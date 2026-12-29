@@ -8,6 +8,7 @@ import { qrSvg } from "@/lib/qr";
 import { siteUrl } from "@/lib/api";
 import { requestLink } from "@/lib/core/quote-divisions.js";
 import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
+import { replyWithin } from "@/lib/core/hours-view.js";
 
 /** The contact page: the group's, or a division's on its own address. */
 export default async function ContactView({ division = null }) {
@@ -119,7 +120,9 @@ export default async function ContactView({ division = null }) {
         </div>
         <div>
           <h2 className="!text-[19px] !font-bold">Send us a message</h2>
-          <p className="mb-5 mt-1 text-muted">We reply by email or phone, usually within working hours.</p>
+          <p className="mb-5 mt-1 text-muted">
+            We reply by email or phone, usually {replyWithin(s.responseTargetMinutes)}.
+          </p>
           <ContactForm department={division?.name || ""} />
         </div>
       </Band>

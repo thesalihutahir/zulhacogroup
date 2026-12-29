@@ -85,9 +85,15 @@ test("the admin has its own address, without /admin in it, and old links lead to
   assert.equal(isOurHost("admin.zulhacogroup.com", S), true);
   assert.ok(isAdminPage(`${A}/jobs`, S) && isAdminPage(`${S}/admin/jobs`, S) && !isAdminPage(`${S}/account`, S));
 });
+test("a mistyped admin link stays in the admin", () => {
+  assert.equal(visit(`${S}/admin/nothing`), "to https://admin.zulhacogroup.com/admin/nothing");
+  assert.equal(visit("https://admin.zulhacogroup.com/admin/nothing"), "as is");
+  assert.equal(visit(`${S}/admin`), "to https://admin.zulhacogroup.com/");
+  assert.equal(visit(`${S}/admin/jobs`), "to https://admin.zulhacogroup.com/jobs");
+});
 test("the admin's sections are its folders", () => {
   const dirs = (d) => readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? [x.name] : []));
-  const found = [...dirs("app/admin"), ...dirs("app/admin/(panel)")].filter((n) => !n.startsWith("("));
+  const found = [...dirs("app/admin"), ...dirs("app/admin/(panel)")].filter((n) => !/^[([]/.test(n));
   assert.deepEqual([...ADMIN_SECTIONS].sort(), found.sort());
   for (const f of readdirSync("public")) assert.ok(!ADMIN_SECTIONS.includes(f), f);
 });

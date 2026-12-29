@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Select, DatePicker } from "@/components/ui/forms";
-import { useRecords, Amount, num, kn, nn, METHODS, CATEGORIES, Day } from "./parts";
+import { useRecords, Amount, num, kn, nn, METHODS, CATEGORIES, Day, useMayEdit } from "./parts";
 
 const place = (v) => METHODS.find((m) => m.value === v)?.label || v;
 
 export default function CashTab({ moves, balances, divisions, today }) {
+  const may = useMayEdit();
   const { busy, call } = useRecords();
   const [mv, setMv] = useState(null),
     [sp, setSp] = useState(null);
@@ -30,30 +31,32 @@ export default function CashTab({ moves, balances, divisions, today }) {
           Count the petty cash box now and then: it should hold what the books say. Larger spending goes through
           Expenses for approval; petty cash is for small, everyday costs.
         </p>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="soft"
-            onClick={() => setMv({ from: "transfer", to: "petty", amount: "", date: today, note: "" })}
-          >
-            Move money
-          </Button>
-          <Button
-            icon="plus"
-            size="sm"
-            onClick={() =>
-              setSp({
-                division: divisions.find((d) => d.value === "prints")?.value || divisions[0]?.value,
-                category: "Transport and delivery",
-                amount: "",
-                date: today,
-                description: "",
-              })
-            }
-          >
-            Petty cash spending
-          </Button>
-        </div>
+        {may && (
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="soft"
+              onClick={() => setMv({ from: "transfer", to: "petty", amount: "", date: today, note: "" })}
+            >
+              Move money
+            </Button>
+            <Button
+              icon="plus"
+              size="sm"
+              onClick={() =>
+                setSp({
+                  division: divisions.find((d) => d.value === "prints")?.value || divisions[0]?.value,
+                  category: "Transport and delivery",
+                  amount: "",
+                  date: today,
+                  description: "",
+                })
+              }
+            >
+              Petty cash spending
+            </Button>
+          </div>
+        )}
       </div>
       <DataTable
         rows={moves}

@@ -3,6 +3,7 @@ import "./boot.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { installFakeGoogle, signIns } from "./fake-firestore.mjs";
+import { watchPhones } from "./phones.mjs";
 
 const { docs } = installFakeGoogle();
 process.env.CRON_SECRET = "c".repeat(40);
@@ -39,6 +40,7 @@ globalThis.fetch = async (url, opts = {}) => {
     ? new Response("file bytes", { headers: { "content-type": "image/png" } })
     : new Response(JSON.stringify({ size: "10" }));
 };
+const phones = watchPhones(["cfo@x.com", "ceo@x.com"]);
 const outbox = [];
 globalThis.__testMailer = {
   async send(m) {
@@ -88,6 +90,7 @@ const mime = (
 ) => [`From: ${from}`, `To: ${to}`, `Subject: ${subject}`, `Message-ID: <${id}>`, ...extra, "", body].join("\r\n");
 /** As Cloudflare hands an email to the Worker. */
 const arrive = async (to, raw, { refuse } = {}) => {
+  await phones.give(db);
   const seen = { forwarded: [], rejected: null };
   await takeMail(
     {
@@ -145,7 +148,7 @@ test("an email is kept once, copied to Gmail when that is on, and announced to t
     [v.items[0].who, v.items[0].subject, v.items[0].unread, v.unread],
     ["Musa Ali", "500 flyers", true, 1]
   );
-  const told = (await db().collection("inbox").get()).docs.map((d) => d.data());
+  const told = phones.seen;
   assert.deepEqual(told.map((n) => n.uid).sort(), ["ceo", "cfo", "coo", "desk"]);
   assert.equal(told[0].href, v.items[0].href);
   const r = await incoming.POST(
@@ -233,9 +236,7 @@ test("nobody reads or writes from an address that is not theirs", async () => {
     mime("t", { id: "p1@bank.com", subject: "Private", from: "bank@bank.com" })
   );
   assert.deepEqual([seen.forwarded, seen.rejected], [[], null]); // a director's own: no copy in Gmail
-  const told = (await db().collection("inbox").get()).docs
-    .map((d) => d.data())
-    .filter((n) => /bank@bank/.test(n.title));
+  const told = phones.seen.filter((n) => /bank@bank/.test(n.title));
   assert.deepEqual(
     told.map((n) => n.uid),
     ["cfo@x.com"]
@@ -403,13 +404,9 @@ test("a staff member's own address: given, used, renamed, and the CEO's once the
   assert.equal((await post(act.POST, send)).status, 200);
   assert.deepEqual(outbox.at(-1).from, { email: "halima@zulhacogroup.com", name: "Halima Yusuf" });
   assert.equal((await post(act.POST, { ...send, box: "prints" })).status, 403);
-  const told = () =>
-    db()
-      .collection("inbox")
-      .get()
-      .then((s) => s.docs.map((d) => d.data()).filter((n) => n.href.includes(encodeURI(uid)) || n.href.includes(uid)));
+  const told = () => phones.seen.filter((n) => n.href.includes(encodeURI(uid)) || n.href.includes(uid));
   assert.deepEqual(
-    (await told()).map((n) => n.uid),
+    told().map((n) => n.uid),
     [uid]
   );
   // Nobody else, the CEO included, while they work here.
@@ -428,7 +425,12 @@ test("a staff member's own address: given, used, renamed, and the CEO's once the
   await as("ceo");
   assert.equal((await save({ active: false })).status, 200);
   await arrive("halima.yusuf@zulhacogroup.com", mime("h", { id: "h3@client.com", subject: "After" }));
-  assert.deepEqual((await told()).map((n) => n.uid).sort(), ["ceo", uid, uid]);
+  assert.deepEqual(
+    told()
+      .map((n) => n.uid)
+      .sort(),
+    ["ceo", uid, uid]
+  );
   assert.equal((await get(list.GET, { box: uid })).items.length, 3);
   await as("coo");
   assert.ok(!(await boxes()).includes(uid));
@@ -512,9 +514,7 @@ test("a director who signs in with another email connects their own address with
   assert.match((await post(act.POST, { action: "claimed", code: right })).error, /new code/);
   // New emails are announced to whoever connected it.
   await arrive("thesalihutahir@zulhacogroup.com", mime("t", { id: "own9@client.com", subject: "For the boss" }));
-  const told = (await db().collection("inbox").get()).docs
-    .map((d) => d.data())
-    .filter((n) => n.body === "For the boss");
+  const told = phones.seen.filter((n) => n.body === "For the boss");
   assert.deepEqual(
     told.map((n) => n.uid),
     ["boss"]

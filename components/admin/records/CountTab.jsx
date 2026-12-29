@@ -3,10 +3,11 @@ import { useState } from "react";
 import { Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, DatePicker, Checkbox } from "@/components/ui/forms";
-import { useRecords, nn } from "./parts";
+import { useRecords, nn, useMayEdit } from "./parts";
 
 /** The year-end (or any) stock count: what is on the shelf, signed by who counted and who checked. */
 export default function CountTab({ stock, counts, today }) {
+  const may = useMayEdit();
   const { busy, call } = useRecords();
   const [nw, setNw] = useState(null),
     [view, setView] = useState(null);
@@ -17,23 +18,25 @@ export default function CountTab({ stock, counts, today }) {
           Count everything in stock on 31 December (and any other time you want to check). The law asks for a signed
           year-end count where a company holds goods. Value is at the cost on each stock item.
         </p>
-        <Button
-          icon="plus"
-          size="sm"
-          disabled={!stock.length}
-          onClick={() =>
-            setNw({
-              date: today,
-              countedBy: "",
-              checkedBy: "",
-              notes: "",
-              adjust: true,
-              counted: Object.fromEntries(stock.map((s) => [s.id, String(s.quantity)])),
-            })
-          }
-        >
-          Start a count
-        </Button>
+        {may && (
+          <Button
+            icon="plus"
+            size="sm"
+            disabled={!stock.length}
+            onClick={() =>
+              setNw({
+                date: today,
+                countedBy: "",
+                checkedBy: "",
+                notes: "",
+                adjust: true,
+                counted: Object.fromEntries(stock.map((s) => [s.id, String(s.quantity)])),
+              })
+            }
+          >
+            Start a count
+          </Button>
+        )}
       </div>
       {!stock.length && <p className="text-sm text-muted">Add your stock items in Stock first.</p>}
       <DataTable

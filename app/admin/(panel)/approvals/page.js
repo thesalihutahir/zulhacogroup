@@ -6,7 +6,7 @@ import ApproveQuote from "@/components/admin/ApproveQuote";
 import PageHead from "@/components/shell/PageHead";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Approvals" };
+export const metadata = { title: "Price cuts" };
 
 /** Quotes waiting for this person's approval. Executives approve here without opening the request queue. */
 export default async function Approvals() {
@@ -33,7 +33,10 @@ export default async function Approvals() {
                   </p>
                   <p className="text-sm text-muted">{q.line}</p>
                 </div>
-                <p className="text-lg font-semibold tabular-nums">{q.total}</p>
+                <div className="sm:text-right">
+                  <p className="text-lg font-semibold tabular-nums">{q.total}</p>
+                  {q.less && <p className="text-sm text-warning-fg">{q.less}</p>}
+                </div>
               </div>
               <ul className="mt-3 divide-y divide-ink/10 text-sm">
                 {q.items.map((it, i) => (
@@ -41,7 +44,10 @@ export default async function Approvals() {
                     <span className="min-w-0">
                       {it.description} <span className="text-muted">× {it.qty}</span>
                     </span>
-                    <span className="shrink-0 tabular-nums">{it.amount}</span>
+                    <span className="shrink-0 text-right tabular-nums">
+                      {it.amount}
+                      {it.list && <span className="block text-xs text-muted">List price {it.list}</span>}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -51,7 +57,7 @@ export default async function Approvals() {
               )}
               <div className="mt-3">
                 {q.ok ? (
-                  <ApproveQuote id={q.id} completes={q.completes} />
+                  <ApproveQuote id={q.id} quoteRef={q.ref} completes={q.completes} />
                 ) : (
                   <p className="text-sm text-muted">{q.reason}</p>
                 )}

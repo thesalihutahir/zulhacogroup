@@ -10,6 +10,7 @@ import { Field, TextInput, Textarea, Select, DatePicker, Switch, Checkbox, FileD
 import MoneyInput from "@/components/ui/MoneyInput";
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "./useAct";
+import { DeclinePrice } from "./ApproveQuote";
 import { Modal } from "@/components/ui/overlay";
 import { Lines } from "./jobs/parts";
 import {
@@ -270,6 +271,11 @@ export function QuoteEditor({
               {got ? `. Approved by ${q.approvals.map((a) => a.name).join(", ")}` : ""}
               {q.status === "sent" ? ". Waiting for the customer to accept" : ""}
             </p>
+            {q.status === "draft" && q.declined && (
+              <p className="rounded-row bg-warning-bg px-3 py-2 text-sm text-warning-fg">
+                {q.declined.by} did not approve this price: {q.declined.reason}
+              </p>
+            )}
             {q.overrideNeed && q.overrideNeed !== "none" && (
               <p className="text-sm text-warning-fg">
                 {q.overrideNeed === "both"
@@ -308,16 +314,19 @@ export function QuoteEditor({
                 </Button>
               )}
               {q.status === "pending_approval" && isDirector && (
-                <Button
-                  size="sm"
-                  icon="check"
-                  disabled={busy}
-                  onClick={() =>
-                    run(() => post("/api/admin/quotes", { action: "approve_send", quoteId: q.id }), "Approved.")
-                  }
-                >
-                  Approve price and send
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    icon="check"
+                    disabled={busy}
+                    onClick={() =>
+                      run(() => post("/api/admin/quotes", { action: "approve_send", quoteId: q.id }), "Approved.")
+                    }
+                  >
+                    Approve price and send
+                  </Button>
+                  <DeclinePrice id={q.id} quoteRef={q.ref} />
+                </>
               )}
               {q.status === "accepted" && !hasOrder && (
                 <Button

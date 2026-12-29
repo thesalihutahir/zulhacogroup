@@ -18,7 +18,7 @@ const VALUES = [
 ];
 const FOUNDERS = [
   ["Abdulrahman Ibrahim Ibrahim", "Co-Founder and Chief Executive Officer"],
-  ["Salihu Tahir", "Co-Founder and Chief Financial Officer"],
+  ["Salihu Dahiru Ishaq", "Co-Founder and Chief Financial Officer"],
 ];
 
 /** About (23 Dec 2026 website look): open sections, no cards. */

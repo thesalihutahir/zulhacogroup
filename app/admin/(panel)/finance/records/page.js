@@ -6,7 +6,7 @@ import { PaperMenu } from "@/components/docs/PaperButtons";
 import PageHead from "@/components/shell/PageHead";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Company records" };
+export const metadata = { title: "Bills, loans and assets" };
 
 // The tabs that can be saved or printed as a list. Money in cash is on the cash book of the month.
 const PAPERS = { assets: "assets", loans: "loans", bills: "bills", owners: "owners" };
@@ -33,7 +33,14 @@ export default async function Records({ searchParams }) {
           )
         }
       />
-      <RecordsView tab={v.tab} tabs={v.tabs} data={v.data} divisions={v.divisions} today={v.today} />
+      <RecordsView
+        tab={v.tab}
+        tabs={v.tabs}
+        data={v.data}
+        divisions={v.divisions}
+        today={v.today}
+        canEdit={v.canEdit}
+      />
     </div>
   );
 }

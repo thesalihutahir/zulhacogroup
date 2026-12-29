@@ -10,6 +10,7 @@ import { waLink } from "@/lib/format";
 import { divisionUrl } from "@/lib/core/division-address.js";
 import Facts from "@/components/site/Facts";
 import { groupMeta, homeFacts } from "@/lib/seo";
+import { replyWithin } from "@/lib/core/hours-view.js";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -154,8 +155,7 @@ export default async function Home() {
             Have a job in mind?
           </h2>
           <p className="mt-3 text-[17px] leading-relaxed text-on-band/75">
-            Send us the details and get a written quote. We aim to reply within {s.responseTargetMinutes} minutes in
-            working hours.
+            Send us the details and get a written quote. We aim to reply {replyWithin(s.responseTargetMinutes)}.
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">

@@ -4,7 +4,7 @@ import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, DatePicker } from "@/components/ui/forms";
 import { useDialogs } from "@/components/ui/feedback";
-import { useRecords, Amount, Attach, num, kn, nn, METHODS, ASSET_TYPES, LIFE, Day } from "./parts";
+import { useRecords, Amount, Attach, num, kn, nn, METHODS, ASSET_TYPES, LIFE, Day, useMayEdit } from "./parts";
 
 const FUNDING = [
   { value: "transfer", label: "Paid from Moniepoint" },
@@ -17,6 +17,7 @@ const FUNDING = [
 const STATUS = { in_use: ["success", "In use"], sold: ["neutral", "Sold"], written_off: ["warning", "Written off"] };
 
 export default function AssetsTab({ assets, divisions, today }) {
+  const may = useMayEdit();
   const { busy, call } = useRecords(),
     dialogs = useDialogs();
   const [nw, setNw] = useState(null),
@@ -56,9 +57,11 @@ export default function AssetsTab({ assets, divisions, today }) {
           Every machine, computer and solar kit the company owns. Its value falls a little each month (depreciation),
           posted automatically when the month&apos;s books are prepared.
         </p>
-        <Button icon="plus" size="sm" onClick={() => setNw(blank())}>
-          Add an asset
-        </Button>
+        {may && (
+          <Button icon="plus" size="sm" onClick={() => setNw(blank())}>
+            Add an asset
+          </Button>
+        )}
       </div>
       <DataTable
         rows={assets}
@@ -230,6 +233,7 @@ export default function AssetsTab({ assets, divisions, today }) {
         title={ed?.name || ""}
         width="sm:max-w-xl"
         footer={
+          may &&
           ed && (
             <>
               {ed.status === "in_use" && (
@@ -314,39 +318,55 @@ export default function AssetsTab({ assets, divisions, today }) {
                 {ed.disposal.reason ? `: ${ed.disposal.reason}` : ""}
               </p>
             )}
-            <Field label="Name">
-              {(p) => <TextInput {...p} value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} />}
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Serial number">
-                {(p) => (
-                  <TextInput
-                    {...p}
-                    value={ed.serial || ""}
-                    onChange={(e) => setEd({ ...ed, serial: e.target.value })}
-                  />
-                )}
-              </Field>
-              <Field label="Where it is kept">
-                {(p) => (
-                  <TextInput
-                    {...p}
-                    value={ed.location || ""}
-                    onChange={(e) => setEd({ ...ed, location: e.target.value })}
-                  />
-                )}
-              </Field>
-            </div>
-            <Field label="Notes">
-              {(p) => (
-                <Textarea
-                  {...p}
-                  rows={2}
-                  value={ed.notes || ""}
-                  onChange={(e) => setEd({ ...ed, notes: e.target.value })}
-                />
-              )}
-            </Field>
+            {may ? (
+              <>
+                <Field label="Name">
+                  {(p) => <TextInput {...p} value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} />}
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Serial number">
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        value={ed.serial || ""}
+                        onChange={(e) => setEd({ ...ed, serial: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Where it is kept">
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        value={ed.location || ""}
+                        onChange={(e) => setEd({ ...ed, location: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <Field label="Notes">
+                  {(p) => (
+                    <Textarea
+                      {...p}
+                      rows={2}
+                      value={ed.notes || ""}
+                      onChange={(e) => setEd({ ...ed, notes: e.target.value })}
+                    />
+                  )}
+                </Field>
+              </>
+            ) : (
+              [
+                ["Serial number", ed.serial],
+                ["Where it is kept", ed.location],
+                ["Notes", ed.notes],
+              ]
+                .filter(([, v]) => v)
+                .map(([l, v]) => (
+                  <p key={l} className="text-sm">
+                    <span className="text-muted">{l}:</span> {v}
+                  </p>
+                ))
+            )}
             <Attach scope="asset" id={ed.id} files={ed.files} />
           </div>
         )}

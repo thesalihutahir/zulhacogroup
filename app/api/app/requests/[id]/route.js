@@ -162,6 +162,7 @@ export async function GET(_req, { params }) {
       approvedByName: q.approvedByName || "",
       overrideNeed: q.overrideNeed || "none",
       overrideReason: q.overrideReason || "",
+      declined: q.status === "draft" && q.declined ? { by: q.declined.by, reason: q.declined.reason } : null,
       notes: q.notes || "",
       validDays: q.validDays || null,
       items: (q.items || []).map((i) => ({
