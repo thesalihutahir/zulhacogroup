@@ -281,6 +281,7 @@ test("sending later is done by the five-minute job, and a refusal comes back as 
       .update({ atMs: Date.now() - 1 });
   };
   await due(d.id);
+  assert.deepEqual(await subjects("mine", { view: "later" }), ["Later"]); // until it has really gone
   globalThis.__cookie = undefined;
   assert.deepEqual(await (await run()).json(), { sent: 1, back: 0 });
   const m = outbox.at(-1);
