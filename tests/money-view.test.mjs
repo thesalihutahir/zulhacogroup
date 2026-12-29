@@ -113,3 +113,13 @@ test("a payout asks a person to look at the bank before the books move", () => {
   assert.equal(payoutRow({ ...p, status: "pending" }, { canPost: true }).status, "On its way");
   assert.equal(payoutRow(p).actions.length, 0);
 });
+test("a refunded payment does not look like one that is still waiting", () => {
+  assert.equal(paymentRow(null, { reference: "R1", status: "reversed", amount: 100000 }).status, "Refunded");
+  assert.equal(
+    paymentRow(null, { reference: "R1", status: "reversal_pending", amount: 100000 }).status,
+    "Being refunded"
+  );
+  assert.equal(paymentRow(attempt({ status: "success" }), { status: "reversed" }).status, "Refunded");
+  assert.equal(paymentRow(attempt({ status: "success" }), { status: "success" }).status, "Successful");
+  assert.equal(paymentRow(attempt({ status: "pending" })).status, "Waiting");
+});
