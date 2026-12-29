@@ -1,6 +1,7 @@
 "use client";
 import { Field, Select } from "@/components/ui/forms";
 import { Head } from "@/components/ui/rows";
+import { naira } from "@/lib/format";
 import { BIZ, Naira, Note, Part, Switches, Text, num, upTo } from "./parts";
 
 const SECOND = [
@@ -47,6 +48,23 @@ export default function RuleSettings({ settings: s, allow }) {
             <Naira f={f} set={set} k="eitherDirectorUpTo" label="Either director, up to (₦)" />
             <Naira f={f} set={set} k="cfoUpTo" label="CFO, up to (₦)" />
           </>
+        )}
+      </Part>
+      <Part
+        title="Low money warning"
+        locked={biz}
+        rows={[["Warn when the total is under", s.lowMoneyBelow ? naira(s.lowMoneyBelow) : "No warning"]]}
+        start={() => ({ lowMoneyBelow: s.lowMoneyBelow || "" })}
+        body={(f) => ({ lowMoneyBelow: num(f.lowMoneyBelow) })}
+      >
+        {(f, set) => (
+          <Naira
+            f={f}
+            set={set}
+            k="lowMoneyBelow"
+            label="Warn when the total is under (₦)"
+            hint="All accounts and cash together. It shows on the Money and Home cards. Empty: no warning."
+          />
         )}
       </Part>
       <Head title="Price cuts" />

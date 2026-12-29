@@ -5,6 +5,15 @@ import { Money } from "@/components/ui/rows";
 const PILL =
   "flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full text-sm font-semibold no-underline transition-transform active:scale-[0.97]";
 
+/** The amber words on a dark money card when the money is low (lowMoney in lib/core/finance-overview.js). */
+export const LowMoney = ({ text }) =>
+  text ? (
+    <span className="mt-2.5 flex w-fit items-center gap-1.5 rounded-full bg-warning-solid px-3 py-1 text-[13px] font-semibold text-warning-on">
+      <Icon name="alert" size={16} />
+      {text}
+    </span>
+  ) : null;
+
 /** The one or two buttons at the foot of a dark card; the first is the main one. */
 export function HeroActions({ actions, className = "" }) {
   if (!actions.length) return null;

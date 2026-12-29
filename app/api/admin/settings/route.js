@@ -11,6 +11,7 @@ import { forget } from "@/lib/memo";
 const BUSINESS = [
   "quoteTier1Limit",
   "spendLimits",
+  "lowMoneyBelow",
   "allowSelfApproval",
   "donationsEnabled",
   "mailCopies",
@@ -42,6 +43,7 @@ const schema = z.object({
     })
     .refine((l) => l.cfoUpTo >= l.eitherDirectorUpTo && l.eitherDirectorUpTo >= l.staffUpTo)
     .optional(),
+  lowMoneyBelow: z.number().min(0).max(1e12),
   allowSelfApproval: z.boolean(),
   donationsEnabled: z.boolean(),
   mailCopies: z.boolean(),
