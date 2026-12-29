@@ -1,4 +1,5 @@
 "use client";
+import { koboText } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { post } from "@/lib/api-client";
@@ -8,9 +9,6 @@ import { Item, Items } from "@/components/ui/rows";
 import { Modal } from "@/components/ui/overlay";
 import { windowLabel } from "@/lib/core/pay-methods.js";
 import { useToast } from "@/components/ui/feedback";
-
-const naira = (kobo) =>
-  "₦" + (kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 });
 
 function loadPaystack() {
   if (typeof window === "undefined") return Promise.reject(new Error("no window"));
@@ -69,7 +67,7 @@ const Facts = ({ banks, amountKobo }) => (
     <div className="flex items-center justify-between gap-3">
       <div>
         <p className="text-sm text-muted">Amount</p>
-        <p className="font-medium tabular-nums">{naira(amountKobo)}</p>
+        <p className="font-medium tabular-nums">{koboText(amountKobo)}</p>
       </div>
       <Copy value={(amountKobo / 100).toFixed(2)} label="amount" />
     </div>
@@ -200,8 +198,8 @@ export default function Checkout({
     return (
       <div ref={top} className="animate-scale-in">
         <Told icon="success" tone="bg-success-bg text-success-fg" title="Payment received" action={done}>
-          {naira(got?.amountKobo || amountKobo)} confirmed
-          {got?.part ? `. ${naira(amountKobo - got.amountKobo)} is still left to pay` : ""}
+          {koboText(got?.amountKobo || amountKobo)} confirmed
+          {got?.part ? `. ${koboText(amountKobo - got.amountKobo)} is still left to pay` : ""}
           {recurring ? ", and your monthly gift is set up" : ""}. Paystack emails you a receipt.
         </Told>
       </div>
@@ -310,7 +308,7 @@ export default function Checkout({
         <p className="flex items-start gap-3 px-4 text-sm text-muted">
           <Icon name="info" size={18} className="mt-0.5 shrink-0" />
           {recurring
-            ? `Your card will be charged ${naira(amountKobo)} every month. Paystack emails you a link to stop it at any time.`
+            ? `Your card will be charged ${koboText(amountKobo)} every month. Paystack emails you a link to stop it at any time.`
             : note}
         </p>
       )}
@@ -329,7 +327,7 @@ export default function Checkout({
             icon={way === "account" ? "bank" : "lock"}
             onClick={start}
           >
-            {way === "account" ? "Show my account number" : `Pay ${naira(amountKobo)}`}
+            {way === "account" ? "Show my account number" : `Pay ${koboText(amountKobo)}`}
           </Button>
         </StickyBar>
       )}

@@ -2,13 +2,14 @@
 import { PaperMenu } from "@/components/docs/PaperButtons";
 import { useState } from "react";
 import { post } from "@/lib/api-client";
-import { naira } from "@/lib/format";
+import { naira, plainMoney } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { Badge, Button, Icon } from "@/components/ui/core";
 import { StickyBar } from "@/components/ui/app";
 import { Head, Item, Items, Money } from "@/components/ui/rows";
 import { Drawer } from "@/components/ui/overlay";
 import { TextInput, Select } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useDialogs, useToast } from "@/components/ui/feedback";
 import { Hint, Lines } from "@/components/admin/jobs/parts";
 import Approver from "@/components/admin/money/Approver";
@@ -51,7 +52,9 @@ export default function RunView(v) {
   const cur = open && run.lines.find((l) => l.uid === open);
   const openLine = (uid) => {
     setOpen(uid);
-    setAdj((run.lines.find((l) => l.uid === uid).adjustments || []).map((a) => ({ ...a, amount: String(a.amount) })));
+    setAdj(
+      (run.lines.find((l) => l.uid === uid).adjustments || []).map((a) => ({ ...a, amount: plainMoney(a.amount) }))
+    );
   };
   // Approving and paying both need the second sign-in step, like any other money that leaves.
   const withCode = async () => {
@@ -321,12 +324,11 @@ export default function RunView(v) {
                       value={a.label}
                       onChange={(e) => setAdj(adj.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)))}
                     />
-                    <TextInput
+                    <MoneyInput
                       aria-label="Amount"
-                      inputMode="decimal"
                       placeholder="₦"
                       value={a.amount}
-                      onChange={(e) => setAdj(adj.map((x, n) => (n === i ? { ...x, amount: e.target.value } : x)))}
+                      onChange={(typed) => setAdj(adj.map((x, n) => (n === i ? { ...x, amount: typed } : x)))}
                     />
                     <Select
                       value={a.kind === "deduction" ? (a.type === "advance" ? "advance" : "deduction") : "earning"}

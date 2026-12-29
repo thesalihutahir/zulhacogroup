@@ -5,6 +5,7 @@ import { price, pricingRules } from "@/lib/core/pricing.js";
 import { Button, EmptyState, Icon } from "@/components/ui/core";
 import { Drawer, Modal } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, SearchInput, Switch } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { Tabs } from "@/components/ui/nav";
 import { Item, Items } from "@/components/ui/rows";
 import PageHead from "@/components/shell/PageHead";
@@ -57,9 +58,15 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
     run(() => post("/api/admin/pricing", { action: "item.delete", id: form.id }), "Removed.").then(
       (r) => r && setForm(null)
     );
-  const money = (k, label, hint) => (
+  const number = (k, label, hint) => (
     <Field label={label} hint={hint}>
-      {(a) => <TextInput {...a} inputMode="decimal" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />}
+      {(a) =>
+        label.includes("₦") ? (
+          <MoneyInput {...a} value={form[k]} onChange={(v) => set({ [k]: v })} />
+        ) : (
+          <TextInput {...a} inputMode="decimal" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+        )
+      }
     </Field>
   );
   const editable = form && canEdit(form.division);
@@ -188,17 +195,17 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
               {(a) => <TextInput {...a} value={form.category} onChange={(e) => set({ category: e.target.value })} />}
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              {money(
+              {number(
                 "materialPerUnit",
                 "Materials per unit (₦)",
                 "Paper, ink, blank items, or what the outside printer charges per unit"
               )}
-              {money("labourPerUnit", "Labour per unit (₦)")}
-              {money("setupCost", "Setup per job (₦)", "Design, plates, delivery: paid once per job")}
-              {money("overheadPct", "Overheads (%)", `Leave empty to use the rule (${R.overheadPct}%)`)}
-              {money("profitPct", "Profit (%)", `Leave empty to use the rule (${R.profitPct}%)`)}
-              {money("marketPerUnit", "Market price per unit (₦)", "What others charge; for comparison only")}
-              {money("minQty", "Smallest order")}
+              {number("labourPerUnit", "Labour per unit (₦)")}
+              {number("setupCost", "Setup per job (₦)", "Design, plates, delivery: paid once per job")}
+              {number("overheadPct", "Overheads (%)", `Leave empty to use the rule (${R.overheadPct}%)`)}
+              {number("profitPct", "Profit (%)", `Leave empty to use the rule (${R.profitPct}%)`)}
+              {number("marketPerUnit", "Market price per unit (₦)", "What others charge; for comparison only")}
+              {number("minQty", "Smallest order")}
             </div>
             <div className="space-y-2">
               <p className="field-label">Extras the customer can choose</p>
@@ -212,15 +219,14 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
                       set({ options: form.options.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)) })
                     }
                   />
-                  <TextInput
+                  <MoneyInput
                     aria-label="Extra cost per unit"
                     className="!w-32"
-                    inputMode="decimal"
                     value={o.costPerUnit}
                     placeholder="₦ per unit"
-                    onChange={(e) =>
+                    onChange={(typed) =>
                       set({
-                        options: form.options.map((x, n) => (n === i ? { ...x, costPerUnit: e.target.value } : x)),
+                        options: form.options.map((x, n) => (n === i ? { ...x, costPerUnit: typed } : x)),
                       })
                     }
                   />
@@ -309,14 +315,18 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
           <div className="grid grid-cols-2 gap-3">
             {RULE_FIELDS.map(([k, label, hint]) => (
               <Field key={k} label={label} hint={hint || undefined}>
-                {(a) => (
-                  <TextInput
-                    {...a}
-                    inputMode="decimal"
-                    value={rf[k]}
-                    onChange={(e) => setRf({ ...rf, [k]: e.target.value })}
-                  />
-                )}
+                {(a) =>
+                  label.includes("₦") ? (
+                    <MoneyInput {...a} value={rf[k]} onChange={(v) => setRf({ ...rf, [k]: v })} />
+                  ) : (
+                    <TextInput
+                      {...a}
+                      inputMode="decimal"
+                      value={rf[k]}
+                      onChange={(e) => setRf({ ...rf, [k]: e.target.value })}
+                    />
+                  )
+                }
               </Field>
             ))}
           </div>
@@ -325,22 +335,20 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
             {rf.tiers.map((t, i) => (
               <div key={i} className="flex items-center gap-2 text-sm">
                 <span className="shrink-0 text-muted">Under ₦</span>
-                <TextInput
+                <MoneyInput
                   aria-label="Under"
-                  inputMode="numeric"
                   value={t.under}
                   placeholder="any price"
-                  onChange={(e) =>
-                    setRf({ ...rf, tiers: rf.tiers.map((x, n) => (n === i ? { ...x, under: e.target.value } : x)) })
+                  onChange={(typed) =>
+                    setRf({ ...rf, tiers: rf.tiers.map((x, n) => (n === i ? { ...x, under: typed } : x)) })
                   }
                 />
                 <span className="shrink-0 text-muted">round to ₦</span>
-                <TextInput
+                <MoneyInput
                   aria-label="Step"
-                  inputMode="numeric"
                   value={t.step}
-                  onChange={(e) =>
-                    setRf({ ...rf, tiers: rf.tiers.map((x, n) => (n === i ? { ...x, step: e.target.value } : x)) })
+                  onChange={(typed) =>
+                    setRf({ ...rf, tiers: rf.tiers.map((x, n) => (n === i ? { ...x, step: typed } : x)) })
                   }
                 />
               </div>

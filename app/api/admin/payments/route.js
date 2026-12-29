@@ -1,3 +1,4 @@
+import { koboText } from "@/lib/format";
 import { z } from "zod";
 import { db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
@@ -86,7 +87,7 @@ async function handlePOST(req) {
       return bad(e.message);
     }
     const note = {
-      title: `Refund to approve: ₦${(r.amountKobo / 100).toLocaleString("en-NG")}`,
+      title: `Refund to approve: ${koboText(r.amountKobo)}`,
       body: `${who}: ${b.reason}`,
       href: "/admin/finance/payments",
       type: "approval",

@@ -12,6 +12,7 @@ import { Button, Icon } from "@/components/ui/core";
 import { StickyBar } from "@/components/ui/app";
 import { useToast } from "@/components/ui/feedback";
 import { Field, TextInput, Textarea, Select, DatePicker, Checkbox, Switch } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { Lines } from "./parts";
 
 const OTHER = "other";
@@ -196,13 +197,12 @@ export default function NewJob({ divisions, priceList, rules, lead = null, custo
                   {typed ? (
                     <Field label="Price each (₦)">
                       {(p) => (
-                        <TextInput
+                        <MoneyInput
                           {...p}
-                          inputMode="decimal"
                           value={it.each}
                           placeholder={canPrice ? "Leave empty to price later" : "Priced later"}
                           disabled={!canPrice}
-                          onChange={(e) => setItem(it.key, { each: e.target.value.replace(/[^\d.]/g, "") })}
+                          onChange={(typed) => setItem(it.key, { each: typed })}
                         />
                       )}
                     </Field>
@@ -310,14 +310,7 @@ export default function NewJob({ divisions, priceList, rules, lead = null, custo
               </div>
               {canPrice && (
                 <Field label="Design fee (₦)" hint={`Only when we design it. At least ${naira(R.designMin)}.`}>
-                  {(p) => (
-                    <TextInput
-                      {...p}
-                      inputMode="numeric"
-                      value={design}
-                      onChange={(e) => setDesign(e.target.value.replace(/\D/g, ""))}
-                    />
-                  )}
+                  {(p) => <MoneyInput {...p} value={design} onChange={(typed) => setDesign(typed)} />}
                 </Field>
               )}
               <div className="grid gap-4 sm:grid-cols-2">
