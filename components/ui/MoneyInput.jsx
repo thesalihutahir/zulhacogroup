@@ -5,9 +5,9 @@ import { plainMoney, typedMoney } from "@/lib/format";
 /**
  * The box for typing any naira amount: commas appear while the person types, and kobo is kept to two digits.
  * `value`: a number, or the text `onChange` gave. `onChange(text)` gets plain text without commas ("23004756.75"), so
- * Number(text) is exact. `big`: the large box with ₦ in front, for a form's one main amount.
+ * Number(text) is exact. `sign`: ₦ in front, inside the box. `big`: the same, large, for a form's one main amount.
  */
-export default function MoneyInput({ value, onChange, onBlur, big = false, className = "", ...p }) {
+export default function MoneyInput({ value, onChange, onBlur, big = false, sign = big, className = "", ...p }) {
   const box = useRef(null),
     caret = useRef(null); // how many digits and dots stand before the cursor, so commas do not push it around
   const text = typedMoney(value);
@@ -44,6 +44,7 @@ export default function MoneyInput({ value, onChange, onBlur, big = false, class
     if (tidy !== now && !/\.00$/.test(now)) onChange(tidy);
     onBlur?.(e);
   };
+  const naira = sign && (big || text || /^\d/.test(p.placeholder || "0")); // not before words, such as "If you know it"
   const input = (
     <input
       autoComplete="off"
@@ -51,16 +52,21 @@ export default function MoneyInput({ value, onChange, onBlur, big = false, class
       ref={box}
       type="text"
       inputMode="decimal"
-      className={`input tabular-nums ${big ? "!min-h-[64px] !pl-[2.4rem] !text-[1.75rem] font-bold tracking-[-0.02em]" : ""} ${className}`}
+      className={`input tabular-nums ${big ? "!min-h-[64px] !pl-[2.4rem] !text-[1.75rem] font-bold tracking-[-0.02em]" : naira ? "!pl-[1.75rem]" : ""} ${className}`}
       value={text}
       onChange={typed}
       onBlur={left}
     />
   );
-  if (!big) return input;
+  if (!sign) return input;
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[1.75rem] font-bold">₦</span>
+      <span
+        hidden={!naira}
+        className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${big ? "text-[1.75rem] font-bold" : `text-base ${text ? "" : "text-muted"}`}`}
+      >
+        ₦
+      </span>
       {input}
     </div>
   );

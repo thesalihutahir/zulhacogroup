@@ -4,7 +4,7 @@ import { orderForApp } from "@/lib/app-order";
 import { REQUEST_STATUS, ARTWORK_STATUS, QUOTE_STATUS } from "@/lib/constants";
 import { statusTone } from "@/lib/status";
 import { requestRow } from "@/lib/core/app-shape.js";
-import { pricingRules } from "@/lib/core/pricing.js";
+import { pricingRules, smallest } from "@/lib/core/pricing.js";
 import { shortDay } from "@/lib/core/jobs-list.js";
 import { shapeChat } from "@/lib/chat";
 import { chatPreview } from "@/lib/core/chat.js";
@@ -170,15 +170,16 @@ export async function GET(_req, { params }) {
         unitPrice: i.unitPrice,
         ...(i.listUnitPrice !== undefined ? { listUnitPrice: i.listUnitPrice, floorUnitPrice: i.floorUnitPrice } : {}),
         ...(i.priceItemId ? { priceItemId: i.priceItemId, options: i.options || [], urgent: !!i.urgent } : {}),
+        ...(i.size ? { size: i.size } : {}),
         ...(i.kind ? { kind: i.kind } : {}),
       })),
     })),
     priceList: p.priceList.map((x) => ({
       id: x.id,
       name: x.name,
-      unit: x.unit || "",
-      minQty: x.minQty || 0,
-      options: (x.options || []).map((o) => ({ label: o.label, costPerUnit: o.costPerUnit })),
+      sold: x.sold,
+      minQty: x.sold === "size" ? 0 : smallest(x),
+      options: x.options.map((o) => ({ label: o.label, price: o.price })),
     })),
   });
 }

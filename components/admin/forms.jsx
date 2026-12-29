@@ -18,8 +18,9 @@ import {
   overrideNeeded,
   depositDue,
   pricingRules as pricingRulesOf,
+  smallest,
 } from "@/lib/core/pricing.js";
-import PriceCalculator from "./pricing/PriceCalculator";
+import { blankCheck, PriceAsk, SizeFields, sizeOf } from "./pricing/PriceCheck";
 
 const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
 const card = "space-y-4 rounded-card bg-card p-5 shadow-sm";
@@ -182,6 +183,8 @@ const firstLine = (what) => {
   const m = /^([\d,]+)\s+(.+)$/.exec(what.trim());
   return m ? { ...emptyLine, qty: m[1].replace(/,/g, ""), description: m[2] } : { ...emptyLine, description: what };
 };
+/** How many to start with: the smallest order, or one when it is sold by size. */
+const firstQty = (item) => String(item && item.sold !== "size" ? smallest(item) : 1);
 /** What the line's price asks for: a director below the list price, both directors and a reason below the lowest. */
 const lineNeed = (l) => overrideNeeded({ ...l, unitPrice: num(l.unitPrice) });
 const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
@@ -205,14 +208,18 @@ export function QuoteEditor({
     [pick, setPick] = useState(null),
     [more, setMore] = useState(false);
   const rules = pricingRulesOf(pricingRules);
-  /** Choose an item from the price list (or a new quantity of it): the list price fills itself in. */
-  const listed = (l, id, qty) => {
-    const item = priceList.find((x) => x.id === id);
-    if (!item || !num(qty)) return { ...l, qty };
-    const [q] = quoteLines(item, priceJob(item, num(qty), { options: [], rules: pricingRules }));
-    return { ...q, qty, unitPrice: plainMoney(q.unitPrice), priceItemId: id, options: [], urgent: false };
+  /** An item from the price list, with this line's number, size and extras: the list price fills itself in. */
+  const listed = (l, id, change = {}) => {
+    const item = priceList.find((x) => x.id === id),
+      x = { ...l, ...change };
+    if (!item) return x;
+    const same = l.priceItemId === id,
+      extra = { options: same ? x.options || [] : [], urgent: same && !!x.urgent, size: x.size };
+    const [q] = quoteLines(item, priceJob(item, num(x.qty), { ...extra, rules: pricingRules }));
+    return { ...q, ...extra, qty: x.qty, unitPrice: plainMoney(q.unitPrice || ""), priceItemId: id };
   };
-  const pickItem = pick ? priceList.find((x) => x.id === pick.id) : null;
+  const pickItem = pick ? priceList.find((x) => x.id === pick.id) : null,
+    pickPrice = pickItem && priceJob(pickItem, pick.qty, { ...pick, design: num(pick.design), rules: pricingRules });
   const total = lines.reduce((s, l) => s + num(l.qty) * num(l.unitPrice), 0);
   const load = (q) => {
     setQid(q.id);
@@ -229,6 +236,7 @@ export function QuoteEditor({
       qty: num(l.qty),
       unitPrice: num(l.unitPrice),
       ...(l.priceItemId ? { priceItemId: l.priceItemId, options: l.options || [], urgent: !!l.urgent } : {}),
+      ...(l.priceItemId && sizeOf(l.size) ? { size: sizeOf(l.size) } : {}),
       ...(l.kind === "design" ? { kind: "design" } : {}),
     })),
     notes,
@@ -345,11 +353,9 @@ export function QuoteEditor({
                               ? x
                               : id === "other"
                                 ? { ...emptyLine, qty: x.qty, description: x.priceItemId ? "" : x.description }
-                                : listed(
-                                    x,
-                                    id,
-                                    num(x.qty) > 1 ? x.qty : String(priceList.find((y) => y.id === id)?.minQty || 1)
-                                  )
+                                : listed(x, id, {
+                                    qty: num(x.qty) > 1 ? x.qty : firstQty(priceList.find((y) => y.id === id)),
+                                  })
                           )
                         )
                       }
@@ -370,6 +376,14 @@ export function QuoteEditor({
                   )}
                 </Field>
               )}
+              {priceList.find((x) => x.id === l.priceItemId)?.sold === "size" && (
+                <SizeFields
+                  value={l.size}
+                  onChange={(size) =>
+                    setLines((all) => all.map((x, n) => (n === i ? listed(x, x.priceItemId, { size }) : x)))
+                  }
+                />
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="How many?">
                   {(p) => (
@@ -381,11 +395,7 @@ export function QuoteEditor({
                         const qty = e.target.value.replace(/[^\d.]/g, "");
                         setLines((all) =>
                           all.map((x, n) =>
-                            n !== i
-                              ? x
-                              : x.priceItemId && !x.options?.length && !x.urgent
-                                ? listed(x, x.priceItemId, qty)
-                                : { ...x, qty }
+                            n !== i ? x : x.priceItemId ? listed(x, x.priceItemId, { qty }) : { ...x, qty }
                           )
                         );
                       }}
@@ -433,22 +443,14 @@ export function QuoteEditor({
                   Cancel
                 </Button>
                 <Button
-                  disabled={!pickItem || !(Number(pick?.qty) > 0)}
+                  disabled={!pickItem || !(pickPrice?.unitPrice > 0)}
                   onClick={() => {
-                    const ls = quoteLines(
-                      pickItem,
-                      priceJob(pickItem, pick.qty, {
-                        options: pick.opts,
-                        rules: pricingRules,
-                        urgent: pick.extra.urgent,
-                        design: num(pick.extra.design),
-                      })
-                    ).map((l, k) => ({
+                    const ls = quoteLines(pickItem, pickPrice).map((l, k) => ({
                       ...l,
                       qty: String(l.qty),
                       unitPrice: plainMoney(l.unitPrice),
                       ...(k === 0
-                        ? { priceItemId: pickItem.id, options: pick.opts, urgent: pick.extra.urgent }
+                        ? { priceItemId: pickItem.id, options: pick.options, urgent: pick.urgent }
                         : { kind: "design" }),
                     }));
                     setLines((p) =>
@@ -469,10 +471,7 @@ export function QuoteEditor({
                     <Select
                       {...a}
                       value={pick.id}
-                      onChange={(v) => {
-                        const it = priceList.find((x) => x.id === v);
-                        setPick({ ...pick, id: v, qty: String(Math.max(it?.minQty || 0, 1)), opts: [] });
-                      }}
+                      onChange={(v) => setPick({ id: v, ...blankCheck(priceList.find((x) => x.id === v)) })}
                       options={priceList.map((x) => ({ value: x.id, label: x.name }))}
                       ariaLabel="Item"
                       searchable
@@ -480,15 +479,12 @@ export function QuoteEditor({
                   )}
                 </Field>
                 {pickItem && (
-                  <PriceCalculator
+                  <PriceAsk
+                    design
                     item={pickItem}
-                    qty={pick.qty}
-                    setQty={(v) => setPick({ ...pick, qty: v })}
-                    chosen={pick.opts}
-                    setChosen={(v) => setPick({ ...pick, opts: v })}
                     rules={pricingRules}
-                    extra={pick.extra}
-                    setExtra={(v) => setPick({ ...pick, extra: v })}
+                    v={pick}
+                    set={(x) => setPick((p) => ({ ...p, ...x }))}
                   />
                 )}
               </div>
@@ -530,14 +526,15 @@ export function QuoteEditor({
                     size="sm"
                     variant="soft"
                     icon="quote"
-                    onClick={() =>
+                    onClick={() => {
+                      const l = lines[0],
+                        it = priceList.find((x) => x.id === l?.priceItemId);
                       setPick({
-                        id: lines[0]?.priceItemId || "",
-                        qty: lines[0]?.priceItemId ? lines[0].qty : "",
-                        opts: [],
-                        extra: { urgent: false, design: "" },
-                      })
-                    }
+                        id: it?.id || "",
+                        ...blankCheck(it),
+                        ...(it ? { qty: l.qty, size: l.size, options: l.options || [], urgent: !!l.urgent } : {}),
+                      });
+                    }}
                   >
                     Extras, urgent or design fee
                   </Button>

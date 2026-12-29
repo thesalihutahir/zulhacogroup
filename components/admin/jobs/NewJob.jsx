@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
 import { uploadTo } from "@/lib/firebase-client";
-import { naira } from "@/lib/format";
+import { grouped, naira } from "@/lib/format";
 import { play } from "@/lib/sound";
-import { price, quoteLines, depositDue, pricingRules } from "@/lib/core/pricing.js";
+import { price, quoteLines, depositDue, pricingRules, smallest } from "@/lib/core/pricing.js";
 import { NEW_REQUEST_SOURCES } from "@/lib/core/requests-list.js";
 import { today } from "@/lib/core/jobs-list.js";
 import { Button, Icon } from "@/components/ui/core";
@@ -13,6 +13,7 @@ import { StickyBar } from "@/components/ui/app";
 import { useToast } from "@/components/ui/feedback";
 import { Field, TextInput, Textarea, Select, DatePicker, Checkbox, Switch } from "@/components/ui/forms";
 import MoneyInput from "@/components/ui/MoneyInput";
+import { SizeFields, sizeOf } from "../pricing/PriceCheck";
 import { Lines } from "./parts";
 
 const OTHER = "other";
@@ -25,7 +26,10 @@ const blank = () => ({
   qty: "",
   each: "",
   opts: [],
+  size: { w: "", h: "" },
 });
+/** An item brought from the Prices page. */
+const brought = (b) => ({ ...blank(), id: b.id, qty: String(b.qty), opts: b.options, size: b.size });
 
 /** The lines one item adds to the sale: from the price list, or typed by hand. */
 function linesOf(it, list, rules, urgent) {
@@ -33,7 +37,7 @@ function linesOf(it, list, rules, urgent) {
     item = list.find((x) => x.id === it.id);
   if (item) {
     if (!qty) return [];
-    const p = price(item, qty, { options: it.opts, urgent, rules });
+    const p = price(item, qty, { options: it.opts, urgent, rules, size: it.size });
     return quoteLines(item, p).map(({ description, unitPrice }) => ({
       description,
       qty,
@@ -41,13 +45,23 @@ function linesOf(it, list, rules, urgent) {
       priceItemId: item.id,
       options: it.opts,
       urgent,
+      ...(item.sold === "size" && sizeOf(it.size) ? { size: sizeOf(it.size) } : {}),
     }));
   }
   return it.text.trim() ? [{ description: it.text.trim(), qty: qty || 1, unitPrice: num(it.each) }] : [];
 }
 
 /** A walk-in job on one screen: who, what, how many, when. Then send the price or take the payment. */
-export default function NewJob({ divisions, priceList, rules, lead = null, customer = null, canPrice, canPay }) {
+export default function NewJob({
+  divisions,
+  priceList,
+  rules,
+  lead = null,
+  customer = null,
+  canPrice,
+  canPay,
+  item = null,
+}) {
   const router = useRouter(),
     toast = useToast();
   const [c, setC] = useState(
@@ -57,7 +71,7 @@ export default function NewJob({ divisions, priceList, rules, lead = null, custo
     [division, setDivision] = useState(
       (lead && divisions.some((d) => d.slug === lead.division) ? lead.division : divisions[0]?.slug) || ""
     ),
-    [items, setItems] = useState([blank()]),
+    [items, setItems] = useState([item ? brought(item) : blank()]),
     [due, setDue] = useState(""),
     [notes, setNotes] = useState(lead?.need || ""),
     [source, setSource] = useState(lead ? "website" : "walk-in"),
@@ -81,8 +95,9 @@ export default function NewJob({ divisions, priceList, rules, lead = null, custo
   const who = c.name.trim().length > 1 && c.phone.replace(/\D/g, "").length > 6;
   const setItem = (key, patch) => setItems((p) => p.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const small = items
-    .map((it) => [it, list.find((x) => x.id === it.id)])
-    .find(([it, x]) => x?.minQty && num(it.qty) && num(it.qty) < x.minQty);
+    .map((it) => [list.find((x) => x.id === it.id), it])
+    .map(([x, it]) => [x, x && price(x, num(it.qty), { size: it.size, rules }).tooSmall])
+    .find(([, least]) => least);
 
   async function go(next) {
     setBusy(next);
@@ -156,7 +171,7 @@ export default function NewJob({ divisions, priceList, rules, lead = null, custo
                           setItem(it.key, {
                             id: v,
                             opts: [],
-                            qty: it.qty || (x?.minQty ? String(x.minQty) : ""),
+                            qty: it.qty || (x && x.sold !== "size" && smallest(x) > 1 ? String(smallest(x)) : ""),
                           });
                         }}
                         ariaLabel="What do they need?"
@@ -182,6 +197,7 @@ export default function NewJob({ divisions, priceList, rules, lead = null, custo
                     )}
                   </Field>
                 )}
+                {item?.sold === "size" && <SizeFields value={it.size} onChange={(size) => setItem(it.key, { size })} />}
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="How many?">
                     {(p) => (
@@ -222,7 +238,7 @@ export default function NewJob({ divisions, priceList, rules, lead = null, custo
                         onChange={(v) =>
                           setItem(it.key, { opts: v ? [...it.opts, n] : it.opts.filter((x) => x !== n) })
                         }
-                        label={o.label}
+                        label={`${o.label}, ${naira(o.price)} each`}
                       />
                     ))}
                   </div>
@@ -392,7 +408,8 @@ export default function NewJob({ divisions, priceList, rules, lead = null, custo
               )}
               {small && (
                 <p className="mt-3 text-sm text-warning-fg">
-                  The smallest order for {small[1].name} is {Number(small[1].minQty).toLocaleString("en-NG")}.
+                  The smallest order for {small[0].name} is {grouped(small[1])}
+                  {small[0].sold === "size" ? " sq ft" : ""}.
                 </p>
               )}
             </>

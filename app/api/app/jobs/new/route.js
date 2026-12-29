@@ -1,7 +1,7 @@
 import { json, bad, staffGuard } from "@/lib/api";
 import { can } from "@/lib/rbac";
 import { loadNewJob } from "@/lib/jobs-page";
-import { pricingRules } from "@/lib/core/pricing.js";
+import { pricingRules, smallest } from "@/lib/core/pricing.js";
 import { NEW_REQUEST_SOURCES } from "@/lib/core/requests-list.js";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +24,9 @@ export async function GET(req) {
       id: x.id,
       name: x.name,
       division: x.division,
-      minQty: x.minQty || 0,
-      options: (x.options || []).map((o) => ({ label: o.label })),
+      sold: x.sold,
+      minQty: x.sold === "size" ? 0 : smallest(x),
+      options: x.options.map((o) => ({ label: o.label, price: o.price })),
     })),
     sources: NEW_REQUEST_SOURCES,
   });
