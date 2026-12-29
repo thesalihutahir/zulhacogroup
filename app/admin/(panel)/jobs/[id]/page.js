@@ -69,7 +69,7 @@ export default async function JobPage({ params, searchParams }) {
         ],
         r.contact.email && [
           "Email",
-          <a key="e" href={`mailto:${r.contact.email}`} className="break-all">
+          <a key="e" href={`mailto:${r.contact.email}`} className="break-all underline">
             {r.contact.email}
           </a>,
         ],
@@ -365,7 +365,7 @@ export default async function JobPage({ params, searchParams }) {
               !order &&
               (page.quoteOut ? (
                 <details className="group">
-                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-2 font-medium text-link [&::-webkit-details-marker]:hidden">
+                  <summary className="btn-quiet !min-h-[44px] !px-4 !text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                     Change the price
                     <Icon name="down" size={16} className="transition-transform group-open:rotate-180" />
                   </summary>

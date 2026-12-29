@@ -351,7 +351,7 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
                       key={b.code}
                       type="button"
                       aria-pressed={bank === b.code}
-                      className={`min-h-[44px] rounded-2xl px-4 py-2 text-left text-sm font-semibold ${bank === b.code ? "bg-primary text-on-primary" : "bg-tint"}`}
+                      className={`min-h-[44px] rounded-2xl border px-4 py-2 text-left text-sm font-semibold ${bank === b.code ? "border-primary bg-primary text-on-primary" : "border-line bg-tint"}`}
                       onClick={() => {
                         setBank(b.code);
                         setWho(NEW);

@@ -105,11 +105,7 @@ function Files({ files }) {
       ))}
       {files.length > 1 && (
         <li>
-          <button
-            type="button"
-            onClick={all}
-            className="flex min-h-[44px] items-center gap-1.5 px-2 text-[14px] font-semibold text-link"
-          >
+          <button type="button" onClick={all} className="btn-quiet">
             <Icon name="download" size={17} />
             Save all
           </button>
@@ -123,7 +119,13 @@ function Files({ files }) {
 function Words({ text }) {
   return text.split(/(https?:\/\/[^\s<>]+[^\s<>.,;:!?)\]])/g).map((s, i) =>
     i % 2 ? (
-      <a key={i} href={s} target="_blank" rel="noopener noreferrer nofollow" className="break-words text-link">
+      <a
+        key={i}
+        href={s}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className="break-words text-link underline"
+      >
         {shortLink(s)}
       </a>
     ) : (

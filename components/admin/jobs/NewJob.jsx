@@ -248,7 +248,6 @@ export default function NewJob({
                     size="sm"
                     variant="ghost"
                     icon="trash"
-                    className="!px-0"
                     onClick={() => setItems((p) => p.filter((x) => x.key !== it.key))}
                   >
                     Remove this item
@@ -591,7 +590,7 @@ function Customer({ c, setC, known, setKnown, typing = false }) {
           </div>
         )}
         {!typing && (
-          <Button size="sm" variant="ghost" className="!px-0" onClick={clear}>
+          <Button size="sm" variant="ghost" onClick={clear}>
             Look for a customer we know
           </Button>
         )}

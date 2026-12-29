@@ -62,7 +62,7 @@ export default async function MoneyPage() {
                 <span className="block text-[13px] text-on-band/75">Total money, all accounts and cash</span>
                 <CountMoney value={totals.total} className="mt-1.5 block text-[40px] lg:text-[42px]" />
                 <LowMoney text={totals.low} />
-                <span className="mt-1.5 block text-[13px] text-on-band/75 lg:hidden">See where it is</span>
+                <span className="btn-quiet btn-quiet-band mt-3">See where it is</span>
               </Link>
               <HeroActions
                 className="lg:hidden"

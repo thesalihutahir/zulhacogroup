@@ -66,7 +66,11 @@ export default async function Books({ searchParams }) {
         <p className="mb-2 font-medium">Download as spreadsheets</p>
         <div className="flex flex-wrap gap-2">
           {v.downloads.map((x) => (
-            <a key={x.id} href={x.href} className="rounded-full bg-tint px-3 py-1.5 text-sm no-underline">
+            <a
+              key={x.id}
+              href={x.href}
+              className="rounded-full border border-line bg-tint px-3 py-1.5 text-sm no-underline"
+            >
               {x.label}
             </a>
           ))}

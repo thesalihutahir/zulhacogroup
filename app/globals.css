@@ -104,6 +104,10 @@
     background: rgb(var(--c-primary) / 0.22);
     color: inherit;
   }
+  /* A link with no style of its own still looks like a link. */
+  a:not([class]) {
+    text-decoration: underline;
+  }
   a {
     text-underline-offset: 0.2em;
     text-decoration-thickness: 0.06em;
@@ -154,6 +158,17 @@
   }
   .btn {
     @apply inline-flex min-h-[48px] select-none items-center justify-center gap-2 rounded-full border-2 border-fg bg-transparent px-6 font-semibold text-fg no-underline transition duration-200 ease-out hover:bg-fg hover:text-page active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  /* A small action beside a title or inside a card. The tap area is taller than the pill. */
+  .btn-quiet {
+    @apply relative inline-flex min-h-[36px] shrink-0 select-none items-center justify-center gap-1.5 rounded-full border border-fg/25 px-3.5 text-[13px] font-semibold text-fg no-underline transition duration-200 ease-out hover:border-fg/50 hover:bg-panel active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-quiet::after {
+    content: "";
+    @apply absolute inset-x-0 -inset-y-1;
+  }
+  .btn-quiet-band {
+    @apply border-on-band/35 text-on-band hover:border-on-band/60 hover:bg-on-band/10;
   }
   .btn-cta {
     @apply border-primary bg-primary text-on-primary hover:border-primary-hover hover:bg-primary-hover hover:text-on-primary;

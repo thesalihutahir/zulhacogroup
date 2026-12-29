@@ -444,7 +444,7 @@ function Notes({ t, run }) {
         <h2 className="!text-[14px] !font-semibold">Staff notes</h2>
         <span className="min-w-0 flex-1 truncate text-muted">only we see these</span>
         {!on && (
-          <button type="button" onClick={() => setOn(true)} className="-my-2 min-h-[44px] px-1 font-semibold text-link">
+          <button type="button" onClick={() => setOn(true)} className="btn-quiet">
             Add
           </button>
         )}

@@ -120,7 +120,7 @@ export default function TransferDesk({ t }) {
       act("decline");
   };
   const bill = t.bill && (
-    <a key="b" href={`/api/files/${t.bill.id}`} className="break-all">
+    <a key="b" href={`/api/files/${t.bill.id}`} className="break-all underline">
       {t.bill.name}
     </a>
   );

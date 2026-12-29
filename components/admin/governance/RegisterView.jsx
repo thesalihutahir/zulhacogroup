@@ -207,7 +207,7 @@ export default function RegisterView({ kind, entries, today }) {
             )}
             {ed.history?.length > 0 && (
               <div className="space-y-2">
-                <button type="button" className="text-sm text-link underline" onClick={() => setShowHistory((v) => !v)}>
+                <button type="button" className="btn-quiet" onClick={() => setShowHistory((v) => !v)}>
                   {showHistory ? "Hide" : "Show"} earlier versions ({ed.history.length})
                 </button>
                 {showHistory &&

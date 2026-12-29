@@ -143,7 +143,7 @@ export default function NotificationBell({
         title="Notifications"
         footer={
           data.unread > 0 ? (
-            <button type="button" onClick={() => readAll(inbox)} className="text-sm text-link underline">
+            <button type="button" onClick={() => readAll(inbox)} className="btn-quiet">
               Mark all as read
             </button>
           ) : null

@@ -356,11 +356,7 @@ export default function Writer({
         autoFocus={!thread && !f.to.length}
         after={
           !copies && (
-            <button
-              type="button"
-              onClick={() => setCopies(true)}
-              className="min-h-[36px] shrink-0 text-[14px] font-semibold text-link"
-            >
+            <button type="button" onClick={() => setCopies(true)} className="btn-quiet">
               Copies
             </button>
           )

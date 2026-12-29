@@ -125,11 +125,7 @@ function Bubble({ m, mine, first, last, src, onOpen, onRetry, showName }) {
         {m.text && <p className="whitespace-pre-wrap break-words px-3 py-1.5 leading-normal">{m.text}</p>}
       </div>
       {state === "failed" ? (
-        <button
-          type="button"
-          onClick={() => onRetry(m)}
-          className="flex min-h-[44px] items-center gap-1.5 px-1 text-xs font-medium text-danger-fg"
-        >
+        <button type="button" onClick={() => onRetry(m)} className="btn-quiet mt-1 !text-danger-fg">
           <Icon name="refresh" size={14} />
           Not sent. Tap to try again
         </button>

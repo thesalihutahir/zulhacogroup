@@ -19,16 +19,17 @@ export const Icon = ({ name, size = 24, className = "", label }) => (
   </svg>
 );
 
+/** "ghost" is the quietest button: see-through with a thin line, so it never reads as plain words. */
 const VARIANTS = {
   primary: "bg-primary text-on-primary border-primary hover:bg-primary-hover hover:border-primary-hover",
   outline: "bg-transparent text-fg border-line hover:border-fg/40",
-  soft: "bg-tint text-fg border-transparent hover:bg-line",
-  ghost: "bg-transparent text-fg border-transparent hover:bg-panel",
+  soft: "bg-tint text-fg border-line hover:bg-line",
+  ghost: "bg-transparent text-fg border-fg/25 hover:border-fg/50 hover:bg-panel",
   danger: "bg-danger-solid text-danger-on border-danger-solid hover:opacity-90",
 };
 const SIZES = { sm: "min-h-[38px] px-4 text-sm", md: "min-h-[50px] px-6", lg: "min-h-[56px] px-8 text-lg" };
 export function buttonClass({ variant = "primary", size = "md", block = false, className = "" } = {}) {
-  return `inline-flex select-none items-center justify-center gap-2 rounded-full border-2 font-semibold no-underline transition-[background-color,border-color,color,transform] duration-200 ease-out active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${block ? "w-full" : ""} ${className}`;
+  return `inline-flex select-none items-center justify-center gap-2 rounded-full ${variant === "ghost" || variant === "soft" ? "border" : "border-2"} font-semibold no-underline transition-[background-color,border-color,color,transform] duration-200 ease-out active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${block ? "w-full" : ""} ${className}`;
 }
 /** Button or link (when href is given). */
 export function Button({ href, variant, size, block, className, children, icon, loading, ...rest }) {

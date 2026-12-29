@@ -18,11 +18,7 @@ const EXTRA = "grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_44px] items-center
 const digits = (v) => v.replace(/\D/g, "").slice(0, 8);
 
 const Add = ({ children, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="flex min-h-[44px] items-center gap-2.5 rounded-lg text-[15px] font-medium text-link"
-  >
+  <button type="button" onClick={onClick} className="btn-quiet !min-h-[44px] !px-4 !text-sm">
     <Icon name="plus" size={18} />
     {children}
   </button>

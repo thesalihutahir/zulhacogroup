@@ -116,10 +116,10 @@ export function JobItem({ r, who = true, owed = false, href }) {
 
 /** "Needs you" and other headings between lists, with an optional link on the right. */
 export const Head = ({ title, action, className = "" }) => (
-  <div className={`mb-3 mt-6 flex items-baseline justify-between gap-3 px-1 ${className}`}>
+  <div className={`mb-3 mt-6 flex items-center justify-between gap-3 px-1 ${className}`}>
     <h2 className="!text-[19px] !font-bold !tracking-[-0.025em]">{title}</h2>
     {action && (
-      <Link href={action.href} className="py-1 text-[13px] font-medium text-muted no-underline hover:text-fg">
+      <Link href={action.href} className="btn-quiet">
         {action.label}
       </Link>
     )}

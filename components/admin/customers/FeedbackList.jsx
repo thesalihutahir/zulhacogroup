@@ -40,7 +40,7 @@ export default function FeedbackList({ items, canEdit }) {
         {t.job && (
           <>
             {", "}
-            <Link href={`/admin/jobs/${t.job}`} className="whitespace-nowrap font-medium text-link">
+            <Link href={`/admin/jobs/${t.job}`} className="whitespace-nowrap font-medium text-link underline">
               {t.ref}
             </Link>
           </>

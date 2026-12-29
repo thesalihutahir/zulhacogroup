@@ -21,7 +21,7 @@ export default async function ContactView({ division = null }) {
       "phone",
       "Phone",
       (s.phones || []).map((p) => (
-        <a key={p} href={`tel:${p}`} className="mr-4 inline-block no-underline hover:underline">
+        <a key={p} href={`tel:${p}`} className="mr-4 inline-block underline">
           {p}
         </a>
       )),
@@ -29,7 +29,7 @@ export default async function ContactView({ division = null }) {
     [
       "mail",
       "Email",
-      <a key="e" href={`mailto:${s.email}`} className="no-underline hover:underline">
+      <a key="e" href={`mailto:${s.email}`} className="underline">
         {s.email}
       </a>,
     ],
@@ -45,7 +45,7 @@ export default async function ContactView({ division = null }) {
     [
       "globe",
       "Address",
-      <a key="a" href={maps} target="_blank" rel="noopener noreferrer" className="no-underline hover:underline">
+      <a key="a" href={maps} target="_blank" rel="noopener noreferrer" className="underline">
         {s.address}
       </a>,
     ],
