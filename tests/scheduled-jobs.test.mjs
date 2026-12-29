@@ -21,6 +21,7 @@ test("jobs carry the secret, one failing does not stop the next, and a failure i
   assert.deepEqual(seen, [
     ["/api/cron/sla", "Bearer s3cret"],
     ["/api/cron/scan", "Bearer s3cret"],
+    ["/api/cron/mail", "Bearer s3cret"],
   ]);
   await runJobs("0 6 * * *", "s3cret", call);
   assert.equal(seen.at(-1)[0], "/api/cron/reminders");

@@ -107,13 +107,34 @@ function page(slug, kind) {
 <div class="l">${logo(slug, L)}</div><svg class="i" width="320" height="210" viewBox="0 0 320 210" color="${L.onAccent}">${DRAW[kind](c)}</svg>`;
 }
 
+/** Above an email a person writes: the logo, and our mark large on the right. No drawing, so it suits any message. */
+const white = mark.replace(/fill="[^"]*"/g, 'fill="currentColor"');
+const big = (color, style) =>
+  `<svg viewBox="0 0 1000 580" style="position:absolute;color:${color};${style}">${white}</svg>`;
+const letter = (
+  slug,
+  L
+) => `<style>*{margin:0}body{width:600px;height:150px;overflow:hidden;background:${L.deep};position:relative}.l{position:absolute;left:28px;top:0;height:146px;display:flex;align-items:center}.l svg{height:66px;width:auto}</style>
+<svg style="position:absolute;right:0;top:0" width="330" height="150" viewBox="0 0 300 136"><path d="M60 0C120 44 190 84 252 118C260 122 267 121 272 114C281 102 290 92 300 82V0Z" fill="${L.accent}" opacity=".16"/><path d="M150 0C180 20 214 39 246 55C250 57 254 56 257 52C270 34 284 17 300 3V0Z" fill="${L.accent}" opacity=".26"/></svg>
+${big(L.accent, "right:-34px;top:34px;width:236px;height:137px;opacity:.95")}<div style="position:absolute;left:0;right:0;bottom:0;height:6px;background:${L.accent}"></div><div class="l">${logo(slug, L)}</div>`;
+/** Beside their name, in every email they write. */
+const badgeOf = (
+  slug,
+  L
+) => `<style>*{margin:0}body{width:96px;height:96px;overflow:hidden;background:${L.deep};position:relative}</style>
+<svg style="position:absolute;right:0;top:0" width="96" height="60" viewBox="0 0 300 190"><path d="M60 0C120 44 190 84 252 118C260 122 267 121 272 114C281 102 290 92 300 82V0Z" fill="${L.accent}" opacity=".28"/></svg>
+${big("#fff", "left:15px;top:27px;width:66px;height:38px")}<div style="position:absolute;left:0;right:0;bottom:0;height:5px;background:${L.accent}"></div>`;
+const OWN = { letter: [letter, 600, 150], mark: [badgeOf, 96, 96] };
+
 mkdirSync(at("public/brand/email/"), { recursive: true });
 const browser = await chromium.launch(),
   tab = await browser.newPage({ viewport: { width: 600, height: 210 }, deviceScaleFactor: 2 });
 for (const [kind, worlds] of Object.entries(KINDS)) {
   if (process.argv[2] && process.argv[2] !== kind) continue;
+  const [draw, width, height] = OWN[kind] || [null, 600, 210];
+  await tab.setViewportSize({ width, height });
   for (const slug of worlds) {
-    await tab.setContent(page(slug, kind));
+    await tab.setContent(draw ? draw(slug, LOOK[slug]) : page(slug, kind));
     await sharp(await tab.screenshot())
       .png({ palette: true, colours: 96, effort: 10, dither: 0 })
       .toFile(at(`public/brand/email/${slug}-${kind}.png`).pathname);
