@@ -3,11 +3,12 @@ import Link from "@/components/ui/Link";
 import { useState } from "react";
 import { post } from "@/lib/api-client";
 import { statusTone } from "@/lib/status";
-import { naira } from "@/lib/format";
+import { naira, plainMoney } from "@/lib/format";
 import { outstandingMinor } from "@/lib/core/invoice.js";
 import { Badge, Button, EmptyState, Icon } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, DatePicker } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "../useAct";
 
@@ -91,7 +92,7 @@ export default function InvoicePanel({ order, invoices, canCreate, canVoid, canP
                       setPf({
                         invoiceId: i.id,
                         number: i.number,
-                        amount: String(open(i)),
+                        amount: plainMoney(open(i)),
                         method: "transfer",
                         reference: "",
                       })
@@ -219,15 +220,14 @@ export default function InvoicePanel({ order, invoices, canCreate, canVoid, canP
                         setCf({ ...cf, items: cf.items.map((x, m) => (m === n ? { ...x, qty: e.target.value } : x)) })
                       }
                     />
-                    <TextInput
+                    <MoneyInput
                       aria-label="Unit price"
-                      inputMode="decimal"
                       placeholder="Unit ₦"
                       value={it.unitPrice}
-                      onChange={(e) =>
+                      onChange={(typed) =>
                         setCf({
                           ...cf,
-                          items: cf.items.map((x, m) => (m === n ? { ...x, unitPrice: e.target.value } : x)),
+                          items: cf.items.map((x, m) => (m === n ? { ...x, unitPrice: typed } : x)),
                         })
                       }
                     />
@@ -301,14 +301,7 @@ export default function InvoicePanel({ order, invoices, canCreate, canVoid, canP
         {pf && (
           <div className="space-y-4">
             <Field label="Amount (₦)">
-              {(p) => (
-                <TextInput
-                  {...p}
-                  inputMode="decimal"
-                  value={pf.amount}
-                  onChange={(e) => setPf({ ...pf, amount: e.target.value })}
-                />
-              )}
+              {(p) => <MoneyInput {...p} value={pf.amount} onChange={(typed) => setPf({ ...pf, amount: typed })} />}
             </Field>
             <Field label="Paid into">
               {(p) => (
@@ -369,14 +362,7 @@ export default function InvoicePanel({ order, invoices, canCreate, canVoid, canP
               A credit note reduces what the customer owes, for example after a correction or a discount.
             </p>
             <Field label="Amount before VAT (₦)">
-              {(p) => (
-                <TextInput
-                  {...p}
-                  inputMode="decimal"
-                  value={nf.net}
-                  onChange={(e) => setNf({ ...nf, net: e.target.value })}
-                />
-              )}
+              {(p) => <MoneyInput {...p} value={nf.net} onChange={(typed) => setNf({ ...nf, net: typed })} />}
             </Field>
             <Field label="Reason" required>
               {(p) => (

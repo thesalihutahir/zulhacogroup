@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
-import { naira } from "@/lib/format";
+import { naira, moneyValue as num } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { guessSpend } from "@/lib/core/spend.js";
 import PageHead from "@/components/shell/PageHead";
@@ -11,8 +11,7 @@ import { StickyBar } from "@/components/ui/app";
 import { Field, Select, TextInput } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 import { Hint } from "@/components/admin/jobs/parts";
-import { num } from "@/components/admin/jobs/TakePayment";
-import AmountInput from "./AmountInput";
+import MoneyInput from "@/components/ui/MoneyInput";
 import BillDrop from "./BillDrop";
 
 /** Add an expense (approved 27 Dec 2026): how much, what for, and where the money came from. The books do the rest. */
@@ -62,7 +61,7 @@ export default function ExpenseForm({ kinds, paidFrom, limit, always }) {
       <PageHead title="Add an expense" back={() => router.back()} />
       <div className="max-w-2xl pb-20 sm:pb-0">
         <div className="soft-fields space-y-4 rounded-card bg-card p-[18px] shadow-sm">
-          <Field label="Amount">{(f) => <AmountInput {...f} value={amount} onChange={setAmount} />}</Field>
+          <Field label="Amount">{(f) => <MoneyInput {...f} big value={amount} onChange={setAmount} />}</Field>
           <Field label="What was it for?">
             {(f) => <TextInput {...f} value={what} maxLength={200} onChange={(e) => setWhat(e.target.value)} />}
           </Field>

@@ -1,3 +1,4 @@
+import { naira2 } from "@/lib/format";
 import Link from "@/components/ui/Link";
 import { Icon, Badge } from "./core";
 
@@ -208,10 +209,10 @@ export function Figure({ value, format = "number", className = "", size = "lg" }
   const sz = size === "xl" ? "text-[2.25rem] sm:text-[2.5rem]" : size === "lg" ? "text-[1.75rem]" : "text-xl";
   const n = Number(value || 0);
   if (format === "naira") {
-    const [whole, frac] = n.toFixed(2).split(".");
+    const [whole, frac] = naira2(n).split(".");
     return (
       <span className={cx("font-semibold tracking-[-0.02em] tabular-nums", sz, className)}>
-        ₦{Number(whole).toLocaleString("en-NG")}
+        {whole}
         <span className="opacity-50">.{frac}</span>
       </span>
     );
