@@ -1,3 +1,4 @@
+import { naira } from "@/lib/format";
 import { windowMethods } from "@/lib/core/pay-methods.js";
 import { db } from "@/lib/firebase-admin";
 import { paystackOn } from "@/lib/paystack";
@@ -32,7 +33,7 @@ export default async function PayDonation({ searchParams }) {
           {x.recurring ? "Give monthly" : "Complete your donation"}
         </h1>
         <p className="mb-7 text-muted">
-          ₦{Number(x.amount).toLocaleString("en-NG")}
+          {naira(x.amount)}
           {x.recurring ? " every month" : ""} to Zulhaco Aid · {x.fund}
         </p>
         <Checkout

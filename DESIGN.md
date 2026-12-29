@@ -87,6 +87,13 @@ says what happened, is short, and slows down as it arrives. Android twin: `lib/u
 
 ## Building blocks
 
+**Money.** Write every amount with `naira()` from `lib/format.js` (`koboText()` for an amount kept in kobo, `naira2()` where
+columns must line up): commas always, and both kobo digits when there are any (₦23,004,756.75, ₦45,000). Never round to whole
+naira on screen. Type every amount in `components/ui/MoneyInput.jsx`: commas appear while typing and it hands back plain text
+with the exact kobo; `big` is the large box for a form's one main amount; in Settings use `Naira` from
+`components/admin/settings/parts.jsx`. `tests/money-format.test.mjs` fails when a page does it its own way. The app has the
+same: `naira()` in `lib/core/format.dart` and `MoneyBox` in `lib/ui/forms.dart`.
+
 `components/ui/app.jsx`: `PageHeader` (round back button above the title), `Card`, `HeroCard`, `Section`, `Row`/`RowList`, `QuickActions`, `Figure`,
 `StatTile`, `StatusPill`, `StepTracker`, `Segmented`, `FilterChips`, `StickyBar`, `TileGrid`, `IconCircle`.
 `components/ui/core.jsx`, `forms.jsx`, `overlay.jsx` hold buttons, inputs and overlays. Reuse before adding.

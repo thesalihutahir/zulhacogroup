@@ -1,6 +1,7 @@
 "use client";
 import Link from "@/components/ui/Link";
 import { useState } from "react";
+import { detailText } from "@/lib/core/activity-text.js";
 import { Modal } from "@/components/ui/overlay";
 
 const words = (k) =>
@@ -8,18 +9,6 @@ const words = (k) =>
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/[_.]/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
-const show = (v) =>
-  v === null || v === undefined || v === ""
-    ? null
-    : typeof v === "boolean"
-      ? v
-        ? "Yes"
-        : "No"
-      : Array.isArray(v)
-        ? v.join(", ")
-        : typeof v === "object"
-          ? JSON.stringify(v)
-          : String(v);
 const when = (ms) =>
   ms
     ? new Date(ms).toLocaleString("en-GB", {
@@ -85,7 +74,7 @@ export default function ActivityList({ rows, empty = "No activity yet." }) {
                 </>
               )}
               {Object.entries(open.detail || {})
-                .map(([k, v]) => [k, show(v)])
+                .map(([k, v]) => [k, detailText(k, v)])
                 .filter(([, v]) => v)
                 .map(([k, v]) => [
                   <dt key={k + "t"} className="text-muted">

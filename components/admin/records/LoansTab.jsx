@@ -1,9 +1,11 @@
 "use client";
+import { plainMoney } from "@/lib/format";
 import { useState } from "react";
 import { murabahaSchedule } from "@/lib/core/records.js";
 import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, DatePicker } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useRecords, Amount, Attach, num, kn, nn, METHODS, ASSET_TYPES, LIFE, Day } from "./parts";
 
 const KINDS = [
@@ -209,12 +211,11 @@ export default function LoansTab({ loans, divisions, today }) {
                       options={ASSET_TYPES}
                       ariaLabel="Type"
                     />
-                    <TextInput
+                    <MoneyInput
                       aria-label="Cost"
-                      inputMode="decimal"
                       placeholder="Cost ₦"
                       value={it.cost}
-                      onChange={(e) => setItem(i, { cost: e.target.value.replace(/[^\d.]/g, "") })}
+                      onChange={(typed) => setItem(i, { cost: typed })}
                     />
                     <TextInput
                       aria-label="Life in years"
@@ -267,7 +268,7 @@ export default function LoansTab({ loans, divisions, today }) {
                         }
                         onChange={(e) => {
                           const pc = Number(e.target.value.replace(/[^\d.]/g, ""));
-                          setNw({ ...nw, profit: cost ? String(Math.round(cost * pc) / 100) : "" });
+                          setNw({ ...nw, profit: cost ? plainMoney(Math.round(cost * pc) / 100) : "" });
                         }}
                       />
                     )}

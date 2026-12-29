@@ -9,6 +9,7 @@ import { Badge, Button, DataTable, EmptyState, Icon } from "@/components/ui/core
 import { PaperMenu } from "@/components/docs/PaperButtons";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, DatePicker, FileDropzone } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "../useAct";
 
@@ -161,6 +162,8 @@ export default function RegisterView({ kind, entries, today }) {
                       options={f.options}
                       ariaLabel={f.label}
                     />
+                  ) : f.type === "number" && /₦/.test(f.label) ? (
+                    <MoneyInput {...p} value={ed[f.key]} onChange={(v) => setEd({ ...ed, [f.key]: v })} />
                   ) : (
                     <TextInput
                       {...p}

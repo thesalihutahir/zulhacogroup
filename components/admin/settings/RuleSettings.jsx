@@ -1,7 +1,7 @@
 "use client";
 import { Field, Select } from "@/components/ui/forms";
 import { Head } from "@/components/ui/rows";
-import { BIZ, Note, Part, Switches, Text, num, upTo } from "./parts";
+import { BIZ, Naira, Note, Part, Switches, Text, num, upTo } from "./parts";
 
 const SECOND = [
   { value: "off", label: "Each person chooses" },
@@ -43,16 +43,9 @@ export default function RuleSettings({ settings: s, allow }) {
       >
         {(f, set) => (
           <>
-            <Text
-              f={f}
-              set={set}
-              k="staffUpTo"
-              label="Staff, up to (₦)"
-              inputMode="numeric"
-              hint="0: a director approves everything."
-            />
-            <Text f={f} set={set} k="eitherDirectorUpTo" label="Either director, up to (₦)" inputMode="numeric" />
-            <Text f={f} set={set} k="cfoUpTo" label="CFO, up to (₦)" inputMode="numeric" />
+            <Naira f={f} set={set} k="staffUpTo" label="Staff, up to (₦)" hint="0: a director approves everything." />
+            <Naira f={f} set={set} k="eitherDirectorUpTo" label="Either director, up to (₦)" />
+            <Naira f={f} set={set} k="cfoUpTo" label="CFO, up to (₦)" />
           </>
         )}
       </Part>

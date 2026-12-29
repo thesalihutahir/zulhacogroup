@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
-import { naira } from "@/lib/format";
+import { naira, moneyValue as num } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { guessSpend, spendLabel } from "@/lib/core/spend.js";
 import PageHead from "@/components/shell/PageHead";
@@ -11,8 +11,7 @@ import { StickyBar } from "@/components/ui/app";
 import { Money } from "@/components/ui/rows";
 import { Checkbox, Field, Select, TextInput } from "@/components/ui/forms";
 import { Hint, Lines } from "@/components/admin/jobs/parts";
-import { num, show } from "@/components/admin/jobs/TakePayment";
-import AmountInput from "./AmountInput";
+import MoneyInput from "@/components/ui/MoneyInput";
 import Approver from "./Approver";
 import BillDrop from "./BillDrop";
 import ProveBox from "./ProveBox";
@@ -29,7 +28,7 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
     [bank, setBank] = useState(again?.bankCode || ""),
     [acct, setAcct] = useState(again?.accountNumber || ""),
     [name, setName] = useState({ state: "none" }), // none | asking | ok { text } | bad { text }
-    [amount, setAmount] = useState(again ? show(again.amount) : ""),
+    [amount, setAmount] = useState(again ? again.amount : ""),
     [purpose, setPurpose] = useState(again?.purpose || ""),
     [picked, setPicked] = useState(again?.category || ""),
     [kindOpen, setKindOpen] = useState(false), // asked only when the words do not say it, or to change it
@@ -391,7 +390,7 @@ export default function SendForm({ payees, banks, banksFailed, kinds, balance, a
         </div>
         <div className="soft-fields mt-3 space-y-4 rounded-card bg-card p-[18px] shadow-sm">
           <Field label="Amount" hint={over ? `Paystack holds ${naira(balance)} now` : ""}>
-            {(f) => <AmountInput {...f} value={amount} onChange={setAmount} />}
+            {(f) => <MoneyInput {...f} big value={amount} onChange={setAmount} />}
           </Field>
           <Field label="What is it for?">
             {(f) => <TextInput {...f} value={purpose} maxLength={200} onChange={(e) => setPurpose(e.target.value)} />}

@@ -5,14 +5,13 @@ import { uploadTo } from "@/lib/firebase-client";
 import { EXPENSE_CATEGORIES } from "@/lib/constants";
 import { Icon } from "@/components/ui/core";
 import { Field, TextInput, FileDropzone } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
+import { naira2 } from "@/lib/format";
 import { useAct } from "../useAct";
 
-export const kn = (k) =>
-  (Number(k) < 0 ? "-₦" : "₦") +
-  (Math.abs(Number(k || 0)) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const nn = (n) =>
-  (Number(n) < 0 ? "-₦" : "₦") +
-  Math.abs(Number(n || 0)).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Money in kobo, and in naira, with both kobo digits. */
+export const kn = (k) => naira2((Number(k) || 0) / 100);
+export const nn = naira2;
 /** A date that never breaks across lines in a table. */
 export const Day = ({ v }) => <span className="whitespace-nowrap">{v}</span>;
 export const METHODS = [
@@ -48,24 +47,12 @@ export function useRecords() {
   const call = (action, body, msg = "Saved.") => run(() => post("/api/admin/records", { action, ...body }), msg);
   return { busy, call };
 }
-/** A number field that keeps what is typed and hands back a number (or "" while empty). */
-export function Amount({ label, value, onChange, required, hint }) {
-  return (
-    <Field label={label} required={required} hint={hint}>
-      {(p) => (
-        <TextInput
-          {...p}
-          inputMode="decimal"
-          value={value ?? ""}
-          onChange={(e) => {
-            const v = e.target.value.replace(/[^\d.]/g, "");
-            onChange(v === "" ? "" : v);
-          }}
-        />
-      )}
-    </Field>
-  );
-}
+/** A labelled money box. Hands back plain text ("" while empty). */
+export const Amount = ({ label, value, onChange, required, hint }) => (
+  <Field label={label} required={required} hint={hint}>
+    {(p) => <MoneyInput {...p} value={value} onChange={onChange} />}
+  </Field>
+);
 export const num = (v) => (v === "" || v == null ? 0 : Number(v));
 
 /** Files kept with a record (receipts, invoices, agreements). */

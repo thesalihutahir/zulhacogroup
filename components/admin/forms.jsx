@@ -4,9 +4,10 @@ import { post } from "@/lib/api-client";
 import { uploadTo } from "@/lib/firebase-client";
 import { REQUEST_STATUS, ORDER_STATUS, ORDER_FLOW, QUOTE_STATUS } from "@/lib/constants";
 import { statusTone } from "@/lib/status";
-import { naira } from "@/lib/format";
+import { naira, plainMoney } from "@/lib/format";
 import { Button, Badge, Icon } from "@/components/ui/core";
 import { Field, TextInput, Textarea, Select, DatePicker, Switch, Checkbox, FileDropzone } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "./useAct";
 import { Modal } from "@/components/ui/overlay";
@@ -209,13 +210,13 @@ export function QuoteEditor({
     const item = priceList.find((x) => x.id === id);
     if (!item || !num(qty)) return { ...l, qty };
     const [q] = quoteLines(item, priceJob(item, num(qty), { options: [], rules: pricingRules }));
-    return { ...q, qty, unitPrice: String(q.unitPrice), priceItemId: id, options: [], urgent: false };
+    return { ...q, qty, unitPrice: plainMoney(q.unitPrice), priceItemId: id, options: [], urgent: false };
   };
   const pickItem = pick ? priceList.find((x) => x.id === pick.id) : null;
   const total = lines.reduce((s, l) => s + num(l.qty) * num(l.unitPrice), 0);
   const load = (q) => {
     setQid(q.id);
-    setLines(q.items.map((i) => ({ ...i, qty: String(i.qty), unitPrice: String(i.unitPrice) })));
+    setLines(q.items.map((i) => ({ ...i, qty: String(i.qty), unitPrice: plainMoney(i.unitPrice) })));
     setNotes(q.notes || "");
     setReason(q.overrideReason || "");
     setDays(String(q.validDays || pricingRulesOf(pricingRules).quoteValidDays));
@@ -393,12 +394,11 @@ export function QuoteEditor({
                 </Field>
                 <Field label="Price each (₦)">
                   {(p) => (
-                    <TextInput
+                    <MoneyInput
                       {...p}
-                      inputMode="decimal"
                       placeholder="0"
                       value={l.unitPrice}
-                      onChange={(e) => setL(i, "unitPrice", e.target.value)}
+                      onChange={(typed) => setL(i, "unitPrice", typed)}
                     />
                   )}
                 </Field>
@@ -446,7 +446,7 @@ export function QuoteEditor({
                     ).map((l, k) => ({
                       ...l,
                       qty: String(l.qty),
-                      unitPrice: String(l.unitPrice),
+                      unitPrice: plainMoney(l.unitPrice),
                       ...(k === 0
                         ? { priceItemId: pickItem.id, options: pick.opts, urgent: pick.extra.urgent }
                         : { kind: "design" }),

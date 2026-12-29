@@ -1,11 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
 import { post } from "@/lib/api-client";
-import { naira, fmtDate } from "@/lib/format";
+import { naira, fmtDate, plainMoney } from "@/lib/format";
 import { Badge, Button, DataTable, EmptyState, Icon } from "@/components/ui/core";
 import { Tabs } from "@/components/ui/nav";
 import { Drawer, Modal } from "@/components/ui/overlay";
 import { Field, TextInput, Textarea, Select, SearchInput, Switch } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useAct } from "../useAct";
 
 const num = (v) => Number(String(v).replace(/,/g, "")) || 0;
@@ -105,7 +106,7 @@ export default function InventoryView({ stock, suppliers, purchases, divisions, 
                 setIt({
                   ...s,
                   reorderLevel: String(s.reorderLevel || ""),
-                  unitCost: String(s.unitCost || ""),
+                  unitCost: plainMoney(s.unitCost || ""),
                   supplierId: s.supplierId || "",
                 })
               }
@@ -406,12 +407,7 @@ export default function InventoryView({ stock, suppliers, purchases, divisions, 
               </Field>
               <Field label="Unit cost (₦)">
                 {(p) => (
-                  <TextInput
-                    {...p}
-                    inputMode="decimal"
-                    value={it.unitCost}
-                    onChange={(e) => setIt({ ...it, unitCost: e.target.value })}
-                  />
+                  <MoneyInput {...p} value={it.unitCost} onChange={(typed) => setIt({ ...it, unitCost: typed })} />
                 )}
               </Field>
             </div>
@@ -649,15 +645,14 @@ export default function InventoryView({ stock, suppliers, purchases, divisions, 
                       setPo({ ...po, items: po.items.map((x, m) => (m === n ? { ...x, qty: e.target.value } : x)) })
                     }
                   />
-                  <TextInput
+                  <MoneyInput
                     aria-label="Unit cost"
-                    inputMode="decimal"
                     placeholder="Unit ₦"
                     value={i.unitCost}
-                    onChange={(e) =>
+                    onChange={(typed) =>
                       setPo({
                         ...po,
-                        items: po.items.map((x, m) => (m === n ? { ...x, unitCost: e.target.value } : x)),
+                        items: po.items.map((x, m) => (m === n ? { ...x, unitCost: typed } : x)),
                       })
                     }
                   />

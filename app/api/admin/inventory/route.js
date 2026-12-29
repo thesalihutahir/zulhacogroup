@@ -1,3 +1,4 @@
+import { naira } from "@/lib/format";
 import { z } from "zod";
 import { notifyUser, notifyCapability } from "@/lib/notify";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
@@ -160,7 +161,7 @@ export async function POST(req) {
           p.data.division,
           {
             title: `Purchase to approve: ${number}`,
-            body: `${s.data().name} · ₦${total.toLocaleString("en-NG")}`,
+            body: `${s.data().name} · ${naira(total)}`,
             href: "/admin/inventory",
             type: "approval",
           },

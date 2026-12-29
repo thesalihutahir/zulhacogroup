@@ -1,3 +1,4 @@
+import { naira } from "@/lib/format";
 import { z } from "zod";
 import { db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard, loadRequest } from "@/lib/api";
@@ -91,7 +92,7 @@ export async function POST(req) {
       await notifyDirectors(
         {
           title: `Price cut needs a director: ${r.ref}`,
-          body: `₦${Number(t).toLocaleString("en-NG")} by ${g.staff.name || g.staff.email}`,
+          body: `${naira(t)} by ${g.staff.name || g.staff.email}`,
           href: "/admin/approvals",
           type: "approval",
         },

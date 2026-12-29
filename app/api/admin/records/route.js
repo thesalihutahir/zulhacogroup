@@ -1,3 +1,4 @@
+import { koboText } from "@/lib/format";
 import { z } from "zod";
 import { db, FieldValue, snap, bucket } from "@/lib/firebase-admin";
 import { json, bad, readJson, staffGuard } from "@/lib/api";
@@ -347,7 +348,7 @@ export async function POST(req) {
           paid = (cur.payments || []).reduce((t, q) => t + kobo(q.amount), 0),
           owe = cur.schedule.reduce((t, s) => t + s.amountKobo, 0) - paid;
         if (cur.status !== "active") throw new Error("This financing is already settled.");
-        if (kobo(x.amount) > owe) throw new Error(`Only ${(owe / 100).toLocaleString("en-NG")} is left to pay.`);
+        if (kobo(x.amount) > owe) throw new Error(`Only ${koboText(owe)} is left to pay.`);
         const n = (cur.payments || []).length + 1;
         left = owe - kobo(x.amount);
         addJournal(tx, {

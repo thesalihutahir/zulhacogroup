@@ -1,3 +1,4 @@
+import { koboText } from "@/lib/format";
 import { db, snap } from "@/lib/firebase-admin";
 import { customerAuth, loadRequest } from "@/lib/api";
 import { getCustomer } from "@/lib/session";
@@ -17,7 +18,6 @@ import { Money } from "@/components/ui/rows";
 import { privateMeta } from "@/lib/seo";
 
 export const metadata = privateMeta("pay", "Pay");
-const naira = (kobo) => "₦" + (kobo / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const TITLE = { deposit: "Pay to start", balance: "Pay the balance", full: "Pay for your job" };
 
 /** Paying one invoice (approved 27 Dec 2026): what is left, how to pay it, one button. */
@@ -77,8 +77,8 @@ export default async function PayInvoice({ params, searchParams }) {
               number={inv.number}
               jobRef={r.ref}
               k={k}
-              deposit={naira(out)}
-              full={naira(Math.round(Number(order.total) * 100))}
+              deposit={koboText(out)}
+              full={koboText(Math.round(Number(order.total) * 100))}
             />
           )}
           <Checkout
