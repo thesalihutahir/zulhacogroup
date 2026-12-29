@@ -19,10 +19,26 @@ export default async function NewJobPage({ searchParams }) {
   );
   // Prints first; ?division= (from a division's page) wins.
   const first = divisions.find((d) => d.slug === q.division);
+  // "Start a job with this" on Prices: the item, how many, its size and extras.
+  const listed = data.priceList.find((x) => x.id === q.item && x.division === first?.slug),
+    [, w = "", h = ""] = /^([\d.]{1,6})x([\d.]{1,6})$/.exec(String(q.size || "")) || [];
+  const item = listed && {
+    id: listed.id,
+    qty: Math.max(1, parseInt(q.qty, 10) || 1),
+    size: { w, h },
+    options: String(q.extras || "")
+      .split(".")
+      .filter((x) => x && listed.options[x])
+      .map(Number),
+  };
   return (
     <div>
       <PageHead title="New job" />
-      <NewJob divisions={first ? [first, ...divisions.filter((d) => d !== first)] : divisions} {...data} />
+      <NewJob
+        divisions={first ? [first, ...divisions.filter((d) => d !== first)] : divisions}
+        {...data}
+        item={item || null}
+      />
     </div>
   );
 }

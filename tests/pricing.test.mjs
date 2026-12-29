@@ -2,85 +2,143 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   price,
+  priceItem,
   roundUp,
-  quoteLine,
   quoteLines,
   pricingRules,
   DEFAULT_PRICING_RULES,
-  tierStep,
   depositDue,
   overrideNeeded,
+  sizeText,
+  suggestedPrice,
+  withoutCost,
 } from "../lib/core/pricing.js";
 import { overrideStatus, strictest, spendStep, evaluateSpend } from "../lib/core/approvals.js";
 
-const jotter = {
-  name: "Branded jotter (A5)",
-  materialPerUnit: 400,
-  labourPerUnit: 50,
-  setupCost: 0,
-  overheadPct: 10,
-  profitPct: 40,
-  marketPerUnit: 700,
-  minQty: 50,
-  options: [{ label: "Gold foil logo", costPerUnit: 120 }],
+const flyer = {
+  name: "A5 flyer, both sides",
+  division: "prints",
+  sold: "number",
+  cost: 120,
+  prices: [
+    { from: 100, each: 180 },
+    { from: 1000, each: 165 },
+  ],
+  options: [{ label: "Folding", price: 15 }],
+  online: true,
+};
+const banner = {
+  name: "Flex banner",
+  sold: "size",
+  cost: 220,
+  prices: [{ from: 1, each: 350 }],
+  options: [{ label: "Metal eyelets", price: 1000 }],
 };
 
-test("the directors' jotter check: job cost ₦48,500 gives ₦69,500 under the draft rules", () => {
-  const item = { name: "Jotter", materialPerUnit: 485, labourPerUnit: 0 }; // no own % : the rules apply
-  const p = price(item, 100);
-  assert.equal(p.direct, 48500);
-  assert.equal(p.overheadPct, 10);
-  assert.equal(p.profitPct, 30);
-  assert.equal(p.total, 69500); // 48,500 × 1.1 × 1.3 = 69,355, rounded up to the next ₦500
-  assert.equal(p.unitPrice, 695);
-  assert.equal(p.floor, 60625); // job cost + 25%
-  assert.equal(p.deposit, 48650); // 70% before any supplier is paid
+test("the typed price is the price, cheaper from the next quantity up", () => {
+  assert.deepEqual([price(flyer, 100).unitPrice, price(flyer, 100).total], [180, 18000]);
+  assert.equal(price(flyer, 999).unitPrice, 180);
+  assert.equal(price(flyer, 1000).total, 165000);
+  assert.deepEqual([price(flyer, 50).unitPrice, price(flyer, 50).tooSmall], [180, 100]);
+  assert.equal(price(flyer, 100).tooSmall, null);
 });
 
-test("an item's own percentages win over the rules", () => {
-  const p = price(jotter, 100);
-  assert.equal(p.cost, 49500);
-  assert.equal(p.total, 69500); // 69,300 rounded up to ₦500
-  assert.equal(p.unitPrice, 695);
-  assert.deepEqual(p.warnings, []);
+test("extras and urgent go on top", () => {
+  const p = price(flyer, 1000, { options: [0] });
+  assert.deepEqual([p.unitPrice, p.total], [180, 180000]);
+  const u = price(flyer, 100, { urgent: true });
+  assert.deepEqual([u.unitPrice, u.total], [216, 21600]);
+  assert.equal(
+    quoteLines(flyer, price(flyer, 100, { options: [0], urgent: true }))[0].description,
+    "A5 flyer, both sides, Folding, urgent (under 48 hours)"
+  );
 });
 
-test("rules can be changed: saved values win, empty ones keep the default", () => {
-  const r = pricingRules({ profitPct: 50, roundTotalTo: "", unitRoundTo: 1 });
-  assert.equal(r.profitPct, 50);
-  assert.equal(r.roundTotalTo, 500);
-  assert.equal("unitRoundTo" in r, false);
-  const p = price({ materialPerUnit: 485 }, 100, { rules: { profitPct: 50 } });
-  assert.equal(p.total, 80500); // 48,500 × 1.1 × 1.5 = 80,025
+test("by size: two banners of 6 by 4 feet at 350 a square foot", () => {
+  const p = price(banner, 2, { size: { w: 6, h: 4 } });
+  assert.deepEqual([p.area, p.unitPrice, p.total], [48, 8400, 16800]);
+  const [l] = quoteLines(banner, p);
+  assert.equal(l.description, "Flex banner, 6 × 4 ft");
+  assert.deepEqual([l.qty, l.size], [2, { w: 6, h: 4 }]);
+  assert.equal(l.floorUnitPrice, 6600); // 220 + 25%, 24 square feet
+  // extras are for each banner, not each square foot
+  assert.equal(price(banner, 2, { size: { w: 6, h: 4 }, options: [0] }).total, 18800);
+  // bigger orders count square feet
+  const many = { ...banner, prices: [...banner.prices, { from: 100, each: 300 }] };
+  assert.equal(price(many, 5, { size: { w: 5, h: 4 } }).unitPrice, 6000);
+  // no size yet: no price, even with an extra
+  assert.equal(price(banner, 2, { options: [0] }).unitPrice, 0);
+  assert.equal(sizeText({ w: 2.5, h: 3 }), "2.5 × 3 ft");
 });
 
-test("unit steps: ₦10 under 1,000, ₦50 under 10,000, then ₦100, when the total is not rounded", () => {
-  assert.equal(tierStep(999), 10);
-  assert.equal(tierStep(1000), 50);
-  assert.equal(tierStep(25000), 100);
-  const p = price({ materialPerUnit: 485 }, 100, { rules: { roundTotalTo: 0 } });
-  assert.equal(p.unitPrice, 700); // 693.55 up to the next ₦10
-  assert.equal(p.total, 70000);
+test("the suggested price is a round figure, 43% over our cost", () => {
+  assert.deepEqual(
+    [85, 120, 1000, 12000].map((c) => suggestedPrice(c)),
+    [125, 175, 1450, 17200]
+  );
+  assert.equal(suggestedPrice(""), 0);
+  assert.equal(suggestedPrice(100, { suggestPct: 50 }), 150);
 });
 
-test("urgent adds 20%, design is its own line with a ₦5,000 minimum", () => {
-  const base = price({ name: "Flyer", materialPerUnit: 485 }, 100);
-  const p = price({ name: "Flyer", materialPerUnit: 485 }, 100, { urgent: true, design: 3000 });
-  assert.equal(p.total, roundUp(69355 * 1.2, 500));
-  assert.ok(p.total > base.total);
-  assert.equal(p.designFee, 5000);
-  assert.equal(p.jobTotal, p.total + 5000);
-  const ls = quoteLines({ name: "Flyer" }, p);
-  assert.equal(ls.length, 2);
-  assert.equal(ls[0].description, "Flyer, urgent (under 48 hours)");
-  assert.deepEqual(ls[1], { description: "Design", qty: 1, unitPrice: 5000, listUnitPrice: 5000, floorUnitPrice: 5000 });
+test("rules: saved values win, empty ones keep the default, overheads and profit become one", () => {
+  assert.deepEqual(pricingRules({}), { ...DEFAULT_PRICING_RULES });
+  assert.equal(pricingRules({ overheadPct: 10, profitPct: 30 }).suggestPct, 43);
+  assert.equal(pricingRules({ profitPct: 50 }).suggestPct, 65);
+  assert.equal(pricingRules({ overheadPct: 10, profitPct: 30, suggestPct: 60 }).suggestPct, 60);
+  assert.equal(pricingRules({ depositPct: "" }).depositPct, 70);
+});
+
+test("an item saved the old way keeps its price", () => {
+  const old = {
+    id: "j",
+    name: "Jotter",
+    division: "prints",
+    materialPerUnit: 485,
+    labourPerUnit: 0,
+    minQty: 100,
+    options: [{ label: "Foil", costPerUnit: 100 }],
+  };
+  const it = priceItem(old);
+  assert.deepEqual(it.prices, [{ from: 100, each: 695 }]); // 485 + 10% + 30%, the total up to the next 500
+  assert.deepEqual([it.cost, it.sold, it.online], [485, "number", true]);
+  assert.deepEqual(it.options, [{ label: "Foil", price: 145 }]);
+  assert.equal(price(old, 100).total, 69500);
+  assert.equal(priceItem({ ...old, active: false }).online, false);
+  assert.deepEqual(priceItem({ ...old, profitPct: 40 }).prices, [{ from: 100, each: 750 }]);
+  // paid once per job: small orders cost more each
+  const setup = priceItem({ ...old, minQty: 0, setupCost: 5000 }).prices;
+  assert.equal(setup[0].from, 1);
+  assert.ok(setup.every((p, i) => !i || (p.each < setup[i - 1].each && p.from > setup[i - 1].from)));
+  assert.equal(priceItem(it), it);
+});
+
+test("staff who do not set prices get the lowest price, never the cost", () => {
+  const it = withoutCost(flyer, {});
+  assert.equal("cost" in it, false);
+  assert.equal(it.lowest, 150);
+  assert.equal(price(it, 100).floorUnit, 150);
+  // nobody said what it costs us: any cut needs one director
+  const [l] = quoteLines(flyer, price({ ...flyer, cost: null }, 100));
+  assert.equal(l.floorUnitPrice, null);
+  assert.equal(overrideNeeded({ ...l, unitPrice: 1 }), "director");
+});
+
+test("design is its own line with a 5,000 minimum", () => {
+  const p = price(flyer, 100, { design: 3000 });
+  assert.equal(p.jobTotal, 23000);
+  assert.deepEqual(quoteLines(flyer, p)[1], {
+    description: "Design",
+    qty: 1,
+    unitPrice: 5000,
+    listUnitPrice: 5000,
+    floorUnitPrice: 5000,
+  });
 });
 
 test("deposits: full payment under ₦50,000, otherwise 70%", () => {
   assert.equal(depositDue(45000), 45000);
   assert.equal(depositDue(100000), 70000);
   assert.equal(depositDue(0), 0);
-  assert.equal(DEFAULT_PRICING_RULES.quoteValidDays, 7);
 });
 
 test("price cuts: below list needs a director, below the floor needs both and a reason", () => {
@@ -124,20 +182,24 @@ test("spending: either director to ₦50k, the CFO to ₦250k, both directors ab
   const big = evaluateSpend({ expense: e(400000), actor: ceo, activeDirectors: 2 });
   assert.equal(big.ok && big.completes, false);
   assert.equal(
-    evaluateSpend({ expense: e(400000, { approvals: [{ uid: "ceo", director: true }] }), actor: cfo, activeDirectors: 2 })
-      .completes,
+    evaluateSpend({
+      expense: e(400000, { approvals: [{ uid: "ceo", director: true }] }),
+      actor: cfo,
+      activeDirectors: 2,
+    }).completes,
     true
   );
   assert.equal(evaluateSpend({ expense: e(400000, { submittedBy: "cfo" }), actor: cfo, activeDirectors: 2 }).ok, false);
   // before directors are marked, the old rule stands
-  assert.equal(evaluateSpend({ expense: e(400000), actor: acct, activeDirectors: 0, canApprove: true }).completes, true);
+  assert.equal(
+    evaluateSpend({ expense: e(400000), actor: acct, activeDirectors: 0, canApprove: true }).completes,
+    true
+  );
 });
 
 test("never rounds down and handles empty input", () => {
   assert.equal(roundUp(101, 50), 150);
   assert.equal(roundUp(100, 50), 100);
   const z = price({}, 0);
-  assert.equal(z.total, 0);
-  assert.equal(z.unitPrice, 0);
-  assert.deepEqual(quoteLine(jotter, price(jotter, 100)), { description: "Branded jotter (A5)", qty: 100, unitPrice: 695 });
+  assert.deepEqual([z.total, z.unitPrice], [0, 0]);
 });

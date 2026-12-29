@@ -12,6 +12,8 @@ import PageHead from "@/components/shell/PageHead";
 import { Screen } from "@/components/client/parts";
 import { googleBack, googleSignIn, GoogleMark, sayAuth, sendSignInLink } from "@/components/AccountAuth";
 import { Done, Lines } from "@/components/admin/jobs/parts";
+import { SizeFields, sizeOf } from "@/components/admin/pricing/PriceCheck";
+import { sizeText } from "@/lib/core/pricing.js";
 import { Button, Icon, Spinner } from "@/components/ui/core";
 import { StickyBar } from "@/components/ui/app";
 import { Item, Items } from "@/components/ui/rows";
@@ -50,6 +52,7 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
       item: hit ? hit.id : start.item ? OTHER : "",
       other: hit ? "" : start.item,
       qty: start.qty,
+      size: { w: "", h: "" },
       due: "",
       notes: start.notes,
       name: signedIn?.name || "",
@@ -78,6 +81,7 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
 
   const choice = d.choices.find((c) => c.id === s.item) || null;
   const itemName = s.item === OTHER ? s.other.trim() : choice?.name || "",
+    size = choice?.size ? sizeOf(s.size) : undefined,
     qty = d.quantity ? Number(s.qty) || 0 : 0;
 
   // Bring back what was typed before, unless they came to order something in particular.
@@ -113,20 +117,21 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
   }, [d.id, s, step, files, done]);
 
   // The guide price follows the item, the number and the date.
-  const priced = choice?.priced && qty > 0;
+  const priced = choice?.priced && qty > 0 && (!choice.size || size),
+    sized = sizeText(size);
   useEffect(() => {
     setGuide(null);
     if (!priced) return;
     let live = true;
     const t = setTimeout(async () => {
-      const r = await post("/api/requests/price", { item: s.item, qty, due: s.due }).catch(() => null);
+      const r = await post("/api/requests/price", { item: s.item, qty, size, due: s.due }).catch(() => null);
       if (live && r?.total) setGuide(r.total);
     }, 350);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [priced, s.item, qty, s.due]);
+  }, [priced, s.item, qty, sized, s.due]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function next() {
     const e = {};
@@ -203,6 +208,7 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
         answers: {
           [d.key]: itemName,
           ...(qty ? { quantity: String(qty) } : {}),
+          ...(sized ? { size: sized } : {}),
           ...(s.notes.trim() ? { notes: s.notes.trim() } : {}),
         },
         deadline: s.due || null,
@@ -289,6 +295,7 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
                 )}
               </Field>
             )}
+            {choice?.size && <SizeFields value={s.size} onChange={(v) => set("size", v)} />}
             <div className={`grid gap-3.5 ${d.quantity ? "grid-cols-2" : ""}`}>
               {d.quantity && (
                 <Field
@@ -494,6 +501,7 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
           <Lines
             rows={[
               ["Item", qty ? `${itemName}, ${qty.toLocaleString("en-NG")}` : itemName],
+              sized ? ["Size", sized] : null,
               s.due ? ["Needed by", shortDay(s.due)] : null,
               sent.length ? [sent.length > 1 ? "Files" : "File", sent.length > 1 ? sent.length : sent[0].name] : null,
               guide ? ["Guide price", naira(guide)] : null,
