@@ -1,5 +1,5 @@
 import { bad, json, limited, readJson, staffGuard } from "@/lib/api";
-import { startMailUpload } from "@/lib/mail";
+import { startMailUpload } from "@/lib/mail-send";
 
 export const dynamic = "force-dynamic";
 

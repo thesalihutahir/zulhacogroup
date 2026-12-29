@@ -179,6 +179,7 @@ export function installFakeGoogle() {
         const { field, value } = f.unaryFilter ? { ...f.unaryFilter, value: { nullValue: null } } : f.fieldFilter;
         rows = rows.filter(([, d]) => {
           const x = getAt(d.fields, field.fieldPath);
+          if (f.fieldFilter?.op === "ARRAY_CONTAINS") return !!x?.arrayValue?.values?.some((v) => eq(v, value));
           return x !== undefined && eq(x, value);
         });
       }
@@ -188,6 +189,14 @@ export function installFakeGoogle() {
           const x = val(getAt(a[1].fields, o.field.fieldPath)),
             y = val(getAt(b[1].fields, o.field.fieldPath));
           return (x < y ? -1 : x > y ? 1 : 0) * (o.direction === "DESCENDING" ? -1 : 1);
+        });
+      }
+      if (q.startAt) {
+        const [o] = q.orderBy,
+          at = val(q.startAt.values[0]);
+        rows = rows.filter(([, d]) => {
+          const x = val(getAt(d.fields, o.field.fieldPath));
+          return o.direction === "DESCENDING" ? x < at : x > at;
         });
       }
       if (q.limit) rows = rows.slice(0, q.limit);

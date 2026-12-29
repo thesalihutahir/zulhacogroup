@@ -10,7 +10,13 @@ export const metadata = { title: "New job" };
 export default async function NewJobPage({ searchParams }) {
   const staff = await requireStaff("requests:create");
   const q = (await searchParams) || {};
-  const { divisions, ...data } = await loadNewJob(staff, String(q.lead || ""), String(q.customer || "").slice(0, 200));
+  const known = q.email ? { name: String(q.name || "").slice(0, 120), email: String(q.email).slice(0, 200) } : null;
+  const { divisions, ...data } = await loadNewJob(
+    staff,
+    String(q.lead || ""),
+    String(q.customer || "").slice(0, 200),
+    known
+  );
   // Prints first; ?division= (from a division's page) wins.
   const first = divisions.find((d) => d.slug === q.division);
   return (

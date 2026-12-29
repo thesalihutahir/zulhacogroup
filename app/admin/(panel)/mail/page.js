@@ -1,29 +1,15 @@
+import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/session";
-import { loadMail } from "@/lib/mail";
-import PageHead from "@/components/shell/PageHead";
-import MailList from "@/components/admin/mail/MailList";
-import { Button } from "@/components/ui/core";
+import { loadMailHome } from "@/lib/mail";
+import MailHome from "@/components/admin/mail/MailHome";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Email" };
 
+/** My Inbox and Company Inbox. */
 export default async function Mail({ searchParams }) {
   const staff = await requireStaff("mail:open"),
     q = await searchParams;
-  const v = await loadMail(staff, { box: q.box, view: q.view });
-  return (
-    <div>
-      <PageHead
-        title="Email"
-        action={
-          v.boxes.length > 0 && (
-            <Button href={`/admin/mail/new${v.box === "all" ? "" : `?box=${v.box}`}`} icon="edit" size="sm">
-              New email
-            </Button>
-          )
-        }
-      />
-      <MailList {...v} />
-    </div>
-  );
+  if (q.box) redirect(`/admin/mail/company?box=${encodeURIComponent(q.box)}`); // addresses from before there were two
+  return <MailHome {...await loadMailHome(staff)} now={Date.now()} />;
 }

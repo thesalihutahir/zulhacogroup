@@ -1,7 +1,7 @@
 // The website's regular jobs. Cloudflare starts them at the times in wrangler.jsonc ("triggers"), which are in UTC;
 // Lagos is one hour ahead. Each job is an address on the website that only answers to CRON_SECRET.
 export const JOBS = {
-  "*/5 * * * *": ["sla", "scan"], // late replies, payments that never reported back, files waiting for a virus scan
+  "*/5 * * * *": ["sla", "scan", "mail"], // late replies, unreported payments, files to scan, emails to send later or bring back
   "0 6 * * *": ["reminders"], // 07:00 Lagos: deadlines, expiring papers, tidying
   "15 22 * * *": ["books"], // 23:15 Lagos: the month's books, on its last day
 };

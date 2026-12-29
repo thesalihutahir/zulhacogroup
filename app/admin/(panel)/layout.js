@@ -6,6 +6,7 @@ import { getSecurity } from "@/lib/mfa";
 import SecurityPanel from "@/components/security/SecurityPanel";
 import LiveUpdates from "@/components/live/LiveUpdates";
 import AdminApp from "@/components/admin/AdminApp";
+import Outgoing from "@/components/admin/mail/Outgoing";
 
 export const metadata = {
   title: { default: "Admin", template: "%s | Zulhaco Admin" },
@@ -33,6 +34,7 @@ export default async function PanelLayout({ children }) {
       <AdminApp />
       <LiveUpdates side="staff" />
       {children}
+      <Outgoing />
     </AdminShell>
   );
 }
