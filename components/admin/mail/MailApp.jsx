@@ -362,11 +362,7 @@ export default function MailApp({ data, scope, q = "", filter = "", opened, send
                     </button>
                   ))}
                   <span className="flex-1" />
-                  <button
-                    type="button"
-                    onClick={() => setPicked(new Set())}
-                    className="min-h-[38px] px-2 font-semibold text-link"
-                  >
+                  <button type="button" onClick={() => setPicked(new Set())} className="btn-quiet">
                     Select
                   </button>
                 </>

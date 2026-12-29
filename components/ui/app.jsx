@@ -69,10 +69,7 @@ export function Section({ title, action, className = "", children, id }) {
             </h2>
           )}
           {action && (
-            <Link
-              href={action.href}
-              className="rounded-full px-1 py-1.5 text-sm font-medium text-muted no-underline hover:text-fg"
-            >
+            <Link href={action.href} className="btn-quiet">
               {action.label}
             </Link>
           )}

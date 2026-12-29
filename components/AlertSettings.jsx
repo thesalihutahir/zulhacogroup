@@ -126,7 +126,7 @@ export default function AlertSettings({ admin = false, pushOnly = false }) {
                   key={n}
                   type="button"
                   onClick={() => play(n, { voice, force: true })}
-                  className="rounded-full bg-panel px-3 py-1.5 text-sm hover:bg-line"
+                  className="rounded-full border border-line bg-panel px-3 py-1.5 text-sm hover:bg-line"
                 >
                   ▶ {LABEL[n]}
                 </button>

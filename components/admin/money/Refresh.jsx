@@ -15,12 +15,7 @@ export default function Refresh({ plain = false }) {
       </Button>
     );
   return (
-    <button
-      type="button"
-      onClick={go}
-      disabled={busy}
-      className="-my-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-on-band"
-    >
+    <button type="button" onClick={go} disabled={busy} className="btn-quiet btn-quiet-band">
       {busy ? <Spinner size={15} /> : <Icon name="refresh" size={15} />}
       Refresh
     </button>

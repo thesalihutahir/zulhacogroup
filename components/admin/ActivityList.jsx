@@ -64,7 +64,7 @@ export default function ActivityList({ rows, empty = "No activity yet." }) {
                   <dt className="text-muted">Record</dt>
                   <dd className="[overflow-wrap:anywhere]">
                     {open.href ? (
-                      <Link href={open.href} className="text-link">
+                      <Link href={open.href} className="text-link underline">
                         {open.ref.ref || open.ref.label}
                       </Link>
                     ) : (

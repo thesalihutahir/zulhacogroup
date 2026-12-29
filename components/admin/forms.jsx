@@ -434,7 +434,6 @@ export function QuoteEditor({
                   variant="ghost"
                   size="sm"
                   icon="trash"
-                  className="!px-0"
                   onClick={() => setLines((p) => p.filter((_, n) => n !== i))}
                 >
                   Remove this item
@@ -519,7 +518,7 @@ export function QuoteEditor({
             type="button"
             aria-expanded={more}
             onClick={() => setMore(!more)}
-            className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left text-sm font-medium text-muted"
+            className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-full border border-fg/25 px-5 text-left text-sm font-semibold text-fg transition-colors hover:bg-panel"
           >
             Extras, note or another item
             <Icon name={more ? "minus" : "plus"} size={16} />

@@ -34,7 +34,7 @@ function Copy({ value, label }) {
           setTimeout(() => setDone(false), 1800);
         } catch {}
       }}
-      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-tint px-4 text-sm font-medium text-fg"
+      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-tint px-4 text-sm font-medium text-fg"
       aria-label={`Copy ${label}`}
     >
       <Icon name={done ? "check" : "copy"} size={15} />

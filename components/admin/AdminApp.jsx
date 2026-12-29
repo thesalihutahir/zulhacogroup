@@ -81,11 +81,7 @@ export default function AdminApp() {
                     <p className="text-xs text-muted">{fmtDate(it.at)}</p>
                   </div>
                   {it.error?.final && (
-                    <button
-                      type="button"
-                      onClick={() => dropOutbox(it.id)}
-                      className="text-sm font-medium text-danger-fg underline"
-                    >
+                    <button type="button" onClick={() => dropOutbox(it.id)} className="btn-quiet !text-danger-fg">
                       Discard
                     </button>
                   )}

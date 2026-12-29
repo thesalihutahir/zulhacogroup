@@ -88,7 +88,7 @@ function Company({ h }) {
         <span className="block text-[13px] text-on-band/75">Total money, all accounts and cash</span>
         <CountMoney value={h.totals.total} className="mt-1.5 block text-[40px] lg:text-[52px]" />
         <LowMoney text={h.totals.low} />
-        <span className="mt-1.5 block text-[13px] text-on-band/75 lg:hidden">3 accounts and the cash box</span>
+
         <span className="mt-5 hidden flex-wrap gap-x-9 gap-y-3 lg:flex">
           {h.totals.places.map((p) => (
             <span key={p.id}>
@@ -97,6 +97,7 @@ function Company({ h }) {
             </span>
           ))}
         </span>
+        <span className="btn-quiet btn-quiet-band mt-3 lg:mt-5">See where it is</span>
       </Link>
       <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <Needs needs={h.needs} />

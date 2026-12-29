@@ -52,7 +52,7 @@ export default function MfaChallenge() {
       </Button>
       <button
         type="button"
-        className="text-sm text-link underline"
+        className="btn-quiet"
         onClick={() => {
           setRec(!rec);
           setCode("");

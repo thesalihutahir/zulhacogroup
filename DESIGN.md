@@ -47,6 +47,7 @@ wizard may keep a card surface.
 | Nav surface | `.nav-surface`, current item `.nav-on`, others `.nav-idle` | The floating pill nav bar and the rail |
 | Selected chip | `.chip-on` (charcoal; near-white in dark mode) | Tabs, segmented links, filter and hub chips |
 | Primary action | `bg-primary text-on-primary`, full pill | One per screen area |
+| Quiet action | `variant="ghost"` or `.btn-quiet` (`.btn-quiet-band` on the dark card) | See-through pill with a thin line. Every action has at least this outline: never plain words. Links inside text are underlined |
 | Icon tile | `bg-tint text-primary`, rounded square (a third of its size) | Icon holders in rows and tiles |
 | Round button | 44px `bg-card shadow-sm` circle | Search, bell, back, menu at the top of a screen |
 | Status | `success`, `warning`, `danger`, `info` | A dot and a coloured word (no fill), never colour alone |

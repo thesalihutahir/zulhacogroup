@@ -469,7 +469,7 @@ function Calendar({ value, onPick, min, max, close }) {
       <div className="mt-2 flex justify-between border-t border-line pt-2 text-sm">
         <button
           type="button"
-          className="rounded-lg px-2 py-1 text-link hover:bg-panel"
+          className="btn-quiet"
           onClick={() => {
             if (!off(todayISO)) {
               onPick(todayISO);
@@ -481,7 +481,7 @@ function Calendar({ value, onPick, min, max, close }) {
         </button>
         <button
           type="button"
-          className="rounded-lg px-2 py-1 text-muted hover:bg-panel"
+          className="btn-quiet"
           onClick={() => {
             onPick("");
             close();

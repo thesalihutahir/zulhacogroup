@@ -235,7 +235,7 @@ function DesignStep({ requestId, order, proof, client, canProduce, busy, act }) 
         <Button
           size="sm"
           variant="ghost"
-          className="mt-2 !px-0"
+          className="mt-3 !min-h-[44px]"
           disabled={busy}
           onClick={() => act({ action: "start_production", note: "No proof needed." }, "Moved to production.")}
         >
