@@ -7,6 +7,7 @@ import { Button, EmptyState, Icon } from "@/components/ui/core";
 import { IconCircle } from "@/components/ui/app";
 import { Head, Item, Items, JobItem } from "@/components/ui/rows";
 import CountMoney from "@/components/ui/CountMoney";
+import { LowMoney } from "@/components/admin/money/Hero";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Home" };
@@ -86,6 +87,7 @@ function Company({ h }) {
       >
         <span className="block text-[13px] text-on-band/75">Total money, all accounts and cash</span>
         <CountMoney value={h.totals.total} className="mt-1.5 block text-[40px] lg:text-[52px]" />
+        <LowMoney text={h.totals.low} />
         <span className="mt-1.5 block text-[13px] text-on-band/75 lg:hidden">3 accounts and the cash box</span>
         <span className="mt-5 hidden flex-wrap gap-x-9 gap-y-3 lg:flex">
           {h.totals.places.map((p) => (

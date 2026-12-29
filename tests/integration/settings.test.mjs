@@ -76,6 +76,7 @@ test("a technical setting is refused to the CFO, a money setting to the Super Ad
   assert.equal((await send({ modules: { payroll: true } })).status, 403);
   await as("tech1", "super_admin");
   assert.equal((await send({ payments: { methods: { card: false } } })).status, 403);
+  assert.equal((await send({ lowMoneyBelow: 500000 })).status, 403);
   assert.equal((await send({ modules: { payroll: true } })).status, 200);
   assert.equal((await saved()).payments.methods.card, true);
 });

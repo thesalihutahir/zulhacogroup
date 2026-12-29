@@ -11,7 +11,7 @@ const { db } = await import("../../lib/firebase-admin.js");
 const { postJournal } = await import("../../lib/ledger.js");
 const { signSession } = await import("../../lib/jwt.js");
 const { loadPaystack, loadWhere, loadRefund } = await import("../../lib/paystack-page.js");
-const { loadTransactions, loadAccount, bookedIn } = await import("../../lib/money-page.js");
+const { loadMoneyPage, loadTransactions, loadAccount, bookedIn } = await import("../../lib/money-page.js");
 const { requestRefund } = await import("../../lib/refunds.js");
 const payments = await import("../../app/api/admin/payments/route.js");
 const csv = await import("../../app/api/admin/transactions/route.js");
@@ -105,6 +105,19 @@ test("the balance is Paystack's own, and the books are checked against it", asyn
   assert.equal(off.compare.diff, -5000);
   assert.equal(off.places.find((p) => p.id === "1020").note, "Paystack says ₦30,000");
   assert.equal(off.total, 35000);
+});
+
+test("the money card warns when the total is under the level in Settings", async () => {
+  const { forget } = await import("../../lib/memo.js");
+  const low = async (lowMoneyBelow) => {
+    await db().collection("settings").doc("main").set({ lowMoneyBelow }, { merge: true });
+    forget("settings");
+    return (await loadMoneyPage(cfo)).totals.low;
+  };
+  assert.equal(await low(0), null);
+  assert.equal(await low(35000), null); // exactly at the level is not under it
+  assert.equal(await low(50000.5), "Low: under ₦50,000.50");
+  await low(0);
 });
 
 test("when Paystack is down the page still opens and says so", async () => {

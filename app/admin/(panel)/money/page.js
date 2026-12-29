@@ -7,7 +7,7 @@ import { Badge, Button } from "@/components/ui/core";
 import { Item, Items } from "@/components/ui/rows";
 import CountMoney from "@/components/ui/CountMoney";
 import { redirect } from "next/navigation";
-import { HeroActions } from "@/components/admin/money/Hero";
+import { HeroActions, LowMoney } from "@/components/admin/money/Hero";
 import Refresh from "@/components/admin/money/Refresh";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +61,7 @@ export default async function MoneyPage() {
               <Link href="/admin/money/where" className="block text-on-band no-underline">
                 <span className="block text-[13px] text-on-band/75">Total money, all accounts and cash</span>
                 <CountMoney value={totals.total} className="mt-1.5 block text-[40px] lg:text-[42px]" />
+                <LowMoney text={totals.low} />
                 <span className="mt-1.5 block text-[13px] text-on-band/75 lg:hidden">See where it is</span>
               </Link>
               <HeroActions
