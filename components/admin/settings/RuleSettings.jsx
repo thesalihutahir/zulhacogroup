@@ -2,9 +2,7 @@
 import { Field, Select } from "@/components/ui/forms";
 import { Head } from "@/components/ui/rows";
 import { naira } from "@/lib/format";
-import { show } from "@/components/admin/jobs/TakePayment";
-import AmountInput from "@/components/admin/money/AmountInput";
-import { BIZ, Note, Part, Switches, Text, num, upTo } from "./parts";
+import { BIZ, Naira, Note, Part, Switches, Text, num, upTo } from "./parts";
 
 const SECOND = [
   { value: "off", label: "Each person chooses" },
@@ -46,16 +44,9 @@ export default function RuleSettings({ settings: s, allow }) {
       >
         {(f, set) => (
           <>
-            <Text
-              f={f}
-              set={set}
-              k="staffUpTo"
-              label="Staff, up to (₦)"
-              inputMode="numeric"
-              hint="0: a director approves everything."
-            />
-            <Text f={f} set={set} k="eitherDirectorUpTo" label="Either director, up to (₦)" inputMode="numeric" />
-            <Text f={f} set={set} k="cfoUpTo" label="CFO, up to (₦)" inputMode="numeric" />
+            <Naira f={f} set={set} k="staffUpTo" label="Staff, up to (₦)" hint="0: a director approves everything." />
+            <Naira f={f} set={set} k="eitherDirectorUpTo" label="Either director, up to (₦)" />
+            <Naira f={f} set={set} k="cfoUpTo" label="CFO, up to (₦)" />
           </>
         )}
       </Part>
@@ -63,16 +54,17 @@ export default function RuleSettings({ settings: s, allow }) {
         title="Low money warning"
         locked={biz}
         rows={[["Warn when the total is under", s.lowMoneyBelow ? naira(s.lowMoneyBelow) : "No warning"]]}
-        start={() => ({ lowMoneyBelow: s.lowMoneyBelow ? show(s.lowMoneyBelow) : "" })}
+        start={() => ({ lowMoneyBelow: s.lowMoneyBelow || "" })}
         body={(f) => ({ lowMoneyBelow: num(f.lowMoneyBelow) })}
       >
         {(f, set) => (
-          <Field
+          <Naira
+            f={f}
+            set={set}
+            k="lowMoneyBelow"
             label="Warn when the total is under (₦)"
             hint="All accounts and cash together. It shows on the Money and Home cards. Empty: no warning."
-          >
-            {(p) => <AmountInput {...p} value={f.lowMoneyBelow} onChange={(v) => set("lowMoneyBelow", v)} />}
-          </Field>
+          />
         )}
       </Part>
       <Head title="Price cuts" />

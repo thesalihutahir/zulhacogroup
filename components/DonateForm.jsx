@@ -3,6 +3,8 @@ import { useState } from "react";
 import { post } from "@/lib/api-client";
 import { Button } from "@/components/ui/core";
 import { Field, TextInput, Checkbox, Select } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
+import { naira } from "@/lib/format";
 import { AID_FUNDS } from "@/lib/constants";
 import { useToast } from "@/components/ui/feedback";
 
@@ -57,22 +59,13 @@ export default function DonateForm() {
               onClick={() => setS({ ...s, amount: a })}
               className={chip(Number(s.amount) === a)}
             >
-              ₦{a.toLocaleString()}
+              {naira(a)}
             </button>
           ))}
         </div>
       </div>
       <Field label="Or enter an amount (₦, minimum 100)">
-        {(p) => (
-          <TextInput
-            {...p}
-            type="number"
-            inputMode="numeric"
-            min={100}
-            value={s.amount}
-            onChange={(e) => setS({ ...s, amount: e.target.value })}
-          />
-        )}
+        {(p) => <MoneyInput {...p} value={s.amount} onChange={(v) => setS({ ...s, amount: v })} />}
       </Field>
       <Field label="Where should it go?" hint="Choose a focus area, or General for where it is needed most.">
         {(p) => (
@@ -103,7 +96,7 @@ export default function DonateForm() {
       </Field>
       <Checkbox checked={s.anonymous} onChange={(v) => setS({ ...s, anonymous: v })} label="Keep my name private" />
       <Button size="lg" loading={busy} onClick={go} className="w-full">
-        {s.monthly ? "Give" : "Donate"} ₦{(Number(s.amount) || 0).toLocaleString()}
+        {s.monthly ? "Give" : "Donate"} {naira(s.amount)}
         {s.monthly ? " a month" : ""}
       </Button>
       <p className="text-center text-xs text-muted">Payments are processed securely by Paystack.</p>

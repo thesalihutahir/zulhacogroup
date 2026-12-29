@@ -3,6 +3,7 @@ import { useState } from "react";
 import { price } from "@/lib/core/pricing.js";
 import { naira } from "@/lib/format";
 import { Field, TextInput, Checkbox, Switch } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { priceView } from "@/lib/core/pricing-form.js";
 
 /** Quantity, extras and the worked-out price for one product. Controlled: the parent keeps qty and chosen options. */
@@ -44,14 +45,7 @@ export default function PriceCalculator({ item, qty, setQty, chosen, setChosen, 
         label="Urgent: needed in under 48 hours"
       />
       <Field label="Design fee (₦)" hint="Leave empty when the customer brings a ready design. Added as its own line.">
-        {(a) => (
-          <TextInput
-            {...a}
-            inputMode="numeric"
-            value={x.design}
-            onChange={(e) => setX({ ...x, design: e.target.value.replace(/\D/g, "") })}
-          />
-        )}
+        {(a) => <MoneyInput {...a} value={x.design} onChange={(typed) => setX({ ...x, design: typed })} />}
       </Field>
       {p.qty > 0 && (
         <div className="rounded-card bg-tint p-4 text-sm">

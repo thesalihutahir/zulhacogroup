@@ -2,22 +2,15 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
-import { naira, fmtWhen, waLink } from "@/lib/format";
+import { naira, fmtWhen, waLink, moneyValue as num } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { receiptMessage } from "@/lib/core/counter.js";
 import { Button } from "@/components/ui/core";
 import { FullPage, Modal } from "@/components/ui/overlay";
 import { PaperMenu } from "@/components/docs/PaperButtons";
 import { Field, TextInput, Select, Checkbox } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { Choice, Done, Lines } from "./parts";
-
-export const num = (v) => Number(String(v).replace(/[^\d.]/g, "")) || 0;
-export const show = (v) => {
-  const [a, b] = String(v)
-    .replace(/[^\d.]/g, "")
-    .split(".");
-  return a ? Number(a).toLocaleString("en-NG") + (b !== undefined ? `.${b.slice(0, 2)}` : "") : "";
-};
 
 /**
  * Take money for a job. job: { orderId, name, what, owed, start } where `start` is the smallest amount that starts
@@ -33,7 +26,7 @@ export default function TakePayment({ job, open, onClose }) {
     [receipt, setReceipt] = useState(null);
   useEffect(() => {
     if (!open) return;
-    setF({ amount: show(job.owed), how: "transfer", bank: "transfer", reference: "" });
+    setF({ amount: job.owed, how: "transfer", bank: "transfer", reference: "" });
     setError("");
     setUsed(undefined);
     setSame(false);
@@ -107,26 +100,12 @@ export default function TakePayment({ job, open, onClose }) {
           {[job.name, job.what].filter(Boolean).join(", ")}. Owes {naira(job.owed)}.
         </p>
         <Field label="Amount" error={tooMuch ? `That is more than they owe. The most is ${naira(job.owed)}.` : ""}>
-          {(p) => (
-            <div className="relative">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[1.75rem] font-bold">
-                ₦
-              </span>
-              <input
-                {...p}
-                className="input !min-h-[64px] !pl-[2.4rem] !text-[1.75rem] font-bold tabular-nums tracking-[-0.02em]"
-                inputMode="decimal"
-                autoComplete="off"
-                value={f.amount}
-                onChange={(e) => set("amount", show(e.target.value))}
-              />
-            </div>
-          )}
+          {(p) => <MoneyInput {...p} big value={f.amount} onChange={(v) => set("amount", v)} />}
         </Field>
         {quick.length > 1 && (
           <div className="-mt-2 flex flex-wrap gap-2">
             {quick.map((x) => (
-              <Button key={x.label} size="sm" variant="soft" onClick={() => set("amount", show(x.value))}>
+              <Button key={x.label} size="sm" variant="soft" onClick={() => set("amount", x.value)}>
                 {x.label}
               </Button>
             ))}

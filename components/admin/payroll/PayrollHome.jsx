@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
-import { naira } from "@/lib/format";
+import { naira, plainMoney } from "@/lib/format";
 import { currentMonth } from "@/lib/core/metrics.js";
 import { lastMonths, monthLabel } from "@/lib/kpis";
 import { Button, EmptyState, Icon } from "@/components/ui/core";
@@ -11,6 +11,7 @@ import PageHead from "@/components/shell/PageHead";
 import { Tabs } from "@/components/ui/nav";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Select, Switch } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useAct } from "../useAct";
 
 const RUN_TONE = {
@@ -51,8 +52,11 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
     [banks, setBanks] = useState(null),
     [cfg, setCfg] = useState(() => ({
       ...config,
-      deductions: config.deductions.map((d) => ({ ...d, value: String(d.value) })),
-      taxBands: config.taxBands.map((b) => ({ upTo: b.upTo === null ? "" : String(b.upTo), rate: String(b.rate) })),
+      deductions: config.deductions.map((d) => ({
+        ...d,
+        value: d.kind === "fixed" ? plainMoney(d.value) : String(d.value),
+      })),
+      taxBands: config.taxBands.map((b) => ({ upTo: plainMoney(b.upTo), rate: String(b.rate) })),
     }));
   const months = lastMonths(6).map((m) => ({ value: m, label: monthLabel(m) }));
   useEffect(() => {
@@ -67,8 +71,8 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
     setPf({
       uid: s.uid,
       name: s.name,
-      basic: String(p.basic || ""),
-      allowances: (p.allowances || []).map((a) => ({ ...a, amount: String(a.amount) })),
+      basic: plainMoney(p.basic || ""),
+      allowances: (p.allowances || []).map((a) => ({ ...a, amount: plainMoney(a.amount) })),
       active: p.active !== false,
       costDivision: p.costDivision || "",
       bank: {
@@ -236,18 +240,29 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
                       { value: "fixed", label: "Fixed amount (₦)" },
                     ]}
                   />
-                  <TextInput
-                    aria-label="Value"
-                    inputMode="decimal"
-                    placeholder={d.kind === "percent" ? "%" : "₦"}
-                    value={d.value}
-                    onChange={(e) =>
-                      setCfg({
-                        ...cfg,
-                        deductions: cfg.deductions.map((x, n) => (n === i ? { ...x, value: e.target.value } : x)),
-                      })
-                    }
-                  />
+                  {d.kind === "fixed" ? (
+                    <MoneyInput
+                      aria-label="Value"
+                      placeholder="₦"
+                      value={d.value}
+                      onChange={(v) =>
+                        setCfg({ ...cfg, deductions: cfg.deductions.map((x, n) => (n === i ? { ...x, value: v } : x)) })
+                      }
+                    />
+                  ) : (
+                    <TextInput
+                      aria-label="Value"
+                      inputMode="decimal"
+                      placeholder="%"
+                      value={d.value}
+                      onChange={(e) =>
+                        setCfg({
+                          ...cfg,
+                          deductions: cfg.deductions.map((x, n) => (n === i ? { ...x, value: e.target.value } : x)),
+                        })
+                      }
+                    />
+                  )}
                   {d.kind === "percent" ? (
                     <Select
                       value={d.base}
@@ -311,15 +326,14 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
             </Field>
             {cfg.taxBands.map((b, i) => (
               <div key={i} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                <TextInput
+                <MoneyInput
                   aria-label="Up to (yearly ₦)"
-                  inputMode="decimal"
                   placeholder="Up to (yearly ₦)"
                   value={b.upTo}
-                  onChange={(e) =>
+                  onChange={(typed) =>
                     setCfg({
                       ...cfg,
-                      taxBands: cfg.taxBands.map((x, n) => (n === i ? { ...x, upTo: e.target.value } : x)),
+                      taxBands: cfg.taxBands.map((x, n) => (n === i ? { ...x, upTo: typed } : x)),
                     })
                   }
                 />
@@ -440,14 +454,7 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
         {pf && (
           <div className="space-y-4">
             <Field label="Monthly basic pay (₦)">
-              {(p) => (
-                <TextInput
-                  {...p}
-                  inputMode="decimal"
-                  value={pf.basic}
-                  onChange={(e) => setPf({ ...pf, basic: e.target.value })}
-                />
-              )}
+              {(p) => <MoneyInput {...p} value={pf.basic} onChange={(typed) => setPf({ ...pf, basic: typed })} />}
             </Field>
             <div className="space-y-2">
               <p className="field-label !mb-0">Allowances (monthly)</p>
@@ -464,15 +471,14 @@ export default function PayrollHome({ runs, staff, config, canPrepare, canApprov
                       })
                     }
                   />
-                  <TextInput
+                  <MoneyInput
                     aria-label="Amount"
-                    inputMode="decimal"
                     placeholder="₦"
                     value={a.amount}
-                    onChange={(e) =>
+                    onChange={(typed) =>
                       setPf({
                         ...pf,
-                        allowances: pf.allowances.map((x, n) => (n === i ? { ...x, amount: e.target.value } : x)),
+                        allowances: pf.allowances.map((x, n) => (n === i ? { ...x, amount: typed } : x)),
                       })
                     }
                   />

@@ -2,15 +2,14 @@
 import { useState } from "react";
 import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
-import { naira } from "@/lib/format";
+import { naira, moneyValue as num } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { Button } from "@/components/ui/core";
 import { StickyBar } from "@/components/ui/app";
 import { Field, Select, TextInput } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 import { Hint, Lines } from "@/components/admin/jobs/parts";
-import { num, show } from "@/components/admin/jobs/TakePayment";
-import AmountInput from "./AmountInput";
+import MoneyInput from "@/components/ui/MoneyInput";
 import Approver from "./Approver";
 import ProveBox from "./ProveBox";
 
@@ -18,7 +17,7 @@ import ProveBox from "./ProveBox";
 export default function RefundForm({ payment: p, approvers, reasons, alone, email }) {
   const router = useRouter(),
     toast = useToast();
-  const [amount, setAmount] = useState(show(p.max)),
+  const [amount, setAmount] = useState(p.max),
     [why, setWhy] = useState(""),
     [other, setOther] = useState(""),
     [proving, setProving] = useState(false),
@@ -76,7 +75,7 @@ export default function RefundForm({ payment: p, approvers, reasons, alone, emai
           hint={`Up to ${naira(p.max)} can be returned`}
           error={over ? `Only ${naira(p.max)} can be returned` : ""}
         >
-          {(f) => <AmountInput {...f} value={amount} onChange={setAmount} />}
+          {(f) => <MoneyInput {...f} big value={amount} onChange={setAmount} />}
         </Field>
         <Field label="Why?">
           {(f) => (

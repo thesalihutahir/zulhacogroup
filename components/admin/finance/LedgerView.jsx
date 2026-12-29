@@ -6,6 +6,7 @@ import { fmtDate, naira } from "@/lib/format";
 import { Badge, Button, DataTable, EmptyState, Icon } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Select, DatePicker } from "@/components/ui/forms";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useDialogs } from "@/components/ui/feedback";
 import { useAct } from "../useAct";
 
@@ -241,19 +242,17 @@ export default function LedgerView({ journals, divisions, canPost, canClose, loc
                     options={divOpts}
                     ariaLabel="Division"
                   />
-                  <TextInput
+                  <MoneyInput
                     aria-label="Debit"
-                    inputMode="decimal"
                     placeholder="Debit ₦"
                     value={l.debit}
-                    onChange={(e) => setL(i, { debit: e.target.value, credit: e.target.value ? "" : l.credit })}
+                    onChange={(typed) => setL(i, { debit: typed, credit: typed ? "" : l.credit })}
                   />
-                  <TextInput
+                  <MoneyInput
                     aria-label="Credit"
-                    inputMode="decimal"
                     placeholder="Credit ₦"
                     value={l.credit}
-                    onChange={(e) => setL(i, { credit: e.target.value, debit: e.target.value ? "" : l.debit })}
+                    onChange={(typed) => setL(i, { credit: typed, debit: typed ? "" : l.debit })}
                   />
                   <Button
                     variant="ghost"

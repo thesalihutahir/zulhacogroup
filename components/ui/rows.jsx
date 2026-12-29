@@ -1,7 +1,7 @@
 import Link from "@/components/ui/Link";
 import { Icon, Badge } from "./core";
 import { IconCircle } from "./app";
-import { naira } from "@/lib/format";
+import { naira, naira2 } from "@/lib/format";
 
 /* The work-screen list (approved 27 Dec 2026): one white card, a line between rows. */
 
@@ -128,11 +128,10 @@ export const Head = ({ title, action, className = "" }) => (
 
 /** ₦2,275,850.00 with the kobo quieter. */
 export function Money({ value, className = "text-[40px]" }) {
-  const n = Number(value) || 0,
-    [a, b] = Math.abs(n).toFixed(2).split(".");
+  const [a, b] = naira2(value).split(".");
   return (
     <span className={`font-bold leading-[1.1] tracking-[-0.04em] tabular-nums ${className}`}>
-      {n < 0 ? "−" : ""}₦{Number(a).toLocaleString("en-NG")}
+      {a}
       <span className="text-[0.55em] font-semibold opacity-50">.{b}</span>
     </span>
   );

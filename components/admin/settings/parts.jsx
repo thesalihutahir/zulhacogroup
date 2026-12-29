@@ -8,6 +8,7 @@ import { Facts } from "@/components/Facts";
 import { Field, TextInput, Switch } from "@/components/ui/forms";
 import { Head, Item, Items } from "@/components/ui/rows";
 import { useToast } from "@/components/ui/feedback";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { useAct } from "../useAct";
 
 export const CARD = "rounded-card bg-card p-[18px] shadow-sm sm:p-6";
@@ -72,6 +73,13 @@ export function Part({ title, first, rows, view, locked, start, children, body }
 export const Text = ({ f, set, k, label, hint, ...props }) => (
   <Field label={label} hint={hint}>
     {(p) => <TextInput {...p} {...props} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} />}
+  </Field>
+);
+
+/** A money box for one value of the form. */
+export const Naira = ({ f, set, k, label, hint, ...props }) => (
+  <Field label={label} hint={hint}>
+    {(p) => <MoneyInput {...p} {...props} value={f[k]} onChange={(v) => set(k, v)} />}
   </Field>
 );
 

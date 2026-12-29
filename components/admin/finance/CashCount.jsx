@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "@/lib/navigation";
 import { post } from "@/lib/api-client";
-import { naira } from "@/lib/format";
+import { naira, moneyValue as num } from "@/lib/format";
 import { play } from "@/lib/sound";
 import { Button } from "@/components/ui/core";
 import { StickyBar } from "@/components/ui/app";
@@ -10,7 +10,7 @@ import { Field, TextInput } from "@/components/ui/forms";
 import { Head, Item, Items } from "@/components/ui/rows";
 import { useDialogs, useToast } from "@/components/ui/feedback";
 import { Hint } from "@/components/admin/jobs/parts";
-import { num, show } from "@/components/admin/jobs/TakePayment";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 export default function CashCount({ books, counts, checks }) {
   const router = useRouter(),
@@ -65,22 +65,15 @@ export default function CashCount({ books, counts, checks }) {
         </p>
         <Field label="Cash you counted">
           {(p) => (
-            <div className="relative">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[1.75rem] font-bold">
-                ₦
-              </span>
-              <input
-                {...p}
-                className="input !min-h-[64px] !pl-[2.4rem] !text-[1.75rem] font-bold tabular-nums tracking-[-0.02em]"
-                inputMode="decimal"
-                autoComplete="off"
-                value={counted}
-                onChange={(e) => {
-                  setCounted(show(e.target.value));
-                  setError("");
-                }}
-              />
-            </div>
+            <MoneyInput
+              {...p}
+              big
+              value={counted}
+              onChange={(v) => {
+                setCounted(v);
+                setError("");
+              }}
+            />
           )}
         </Field>
         {typed && diff !== 0 && (
