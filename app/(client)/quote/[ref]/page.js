@@ -9,8 +9,9 @@ import { NotYours, Screen } from "@/components/client/parts";
 import { EmptyState } from "@/components/ui/core";
 import { accountHolder } from "@/lib/account-data";
 import { naira } from "@/lib/format";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Quote", robots: { index: false, follow: false } };
+export const metadata = privateMeta("quote", "Quote");
 
 export default async function QuoteDoc({ params, searchParams }) {
   const ref = decodeURIComponent((await params).ref).toUpperCase(),

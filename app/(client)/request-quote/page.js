@@ -18,6 +18,7 @@ import {
 } from "@/lib/core/division-address.js";
 import { asksQuantity, choicesFor, itemKey } from "@/lib/core/request-form.js";
 import { waLink } from "@/lib/format";
+import { divisionMeta, groupMeta } from "@/lib/seo";
 import PageHead from "@/components/shell/PageHead";
 import RequestForm from "@/components/client/RequestForm";
 import { Screen } from "@/components/client/parts";
@@ -25,10 +26,19 @@ import { Button, EmptyState } from "@/components/ui/core";
 import { Item, Items } from "@/components/ui/rows";
 import { DIVISION_ICON } from "@/components/site/web";
 
-export const metadata = {
-  title: "Request a Quote",
-  description: "Tell us what you need and receive a written quotation from Zulhaco Group.",
-};
+export async function generateMetadata() {
+  const h = await headers(),
+    slug = divisionOfHost(h.get("x-forwarded-host") || h.get("host") || ""),
+    d = divisions.find((x) => x.slug === slug);
+  const m = {
+    title: `Request a Quote | ${d?.name || "Zulhaco Group"}`,
+    description: `Tell us what you need and get a written quote from ${d?.name || "Zulhaco Group"} in Kaduna, Nigeria.`,
+  };
+  // Not taking requests yet: nothing there for someone searching.
+  return d
+    ? divisionMeta(d, "/request-quote", { ...m, index: openDivisions(await getSettings()).includes(slug) })
+    : groupMeta("/request-quote", m);
+}
 const NAME = Object.fromEntries(divisions.map((d) => [d.slug, d.name]));
 
 /** The two-screen request (approved 27 Dec 2026). Each division has its own, on its own address (founders, 28 Dec

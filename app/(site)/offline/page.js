@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/core";
 
-export const metadata = { title: "You are offline" };
+export const metadata = { title: "You are offline", robots: { index: false } };
 export default function Offline() {
   return (
     <div className="wrap section grid min-h-[60vh] place-items-center text-center">

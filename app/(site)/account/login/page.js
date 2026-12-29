@@ -4,8 +4,24 @@ import { getCustomer } from "@/lib/session";
 import { PageHeader } from "@/components/ui/app";
 import { siteUrl } from "@/lib/api";
 import PhoneQr from "@/components/site/PhoneQr";
+import { cardForNext } from "@/lib/core/share.js";
+import { groupMeta, privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Sign in", robots: { index: false } };
+/** A job link opened signed out lands here, and so does the chat app fetching its preview: show what the link is for. */
+export async function generateMetadata({ searchParams }) {
+  const next = (await searchParams)?.next,
+    kind = typeof next === "string" ? cardForNext(next) : null;
+  return kind
+    ? privateMeta(kind, "Sign in")
+    : {
+        ...groupMeta("/account/login", {
+          title: "Your Zulhaco account",
+          description: "Sign in to request quotes, approve proofs, pay invoices and follow every order.",
+        }),
+        title: "Sign in",
+        robots: { index: false },
+      };
+}
 export const dynamic = "force-dynamic";
 export default async function Login({ searchParams }) {
   const q = await searchParams,

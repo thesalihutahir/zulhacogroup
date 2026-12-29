@@ -3,10 +3,16 @@ import { getSettings } from "@/lib/settings";
 import { Accordion } from "@/components/ui/nav";
 import { Button } from "@/components/ui/core";
 import { Block, SectionHeading } from "@/components/site/parts";
+import Facts from "@/components/site/Facts";
+import { faqFacts, groupMeta } from "@/lib/seo";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
-export const metadata = { title: "FAQ", description: "Frequently asked questions about working with Zulhaco Group." };
+export const metadata = groupMeta("/faq", {
+  title: "Questions and Answers | Zulhaco Group",
+  description:
+    "Prices, deposits, delivery, files and accounts: answers to common questions about working with Zulhaco Group.",
+});
 export default async function Faq() {
   const [rows, s] = await Promise.all([getFaqs(), getSettings()]);
   const faqs = rows.length
@@ -45,6 +51,7 @@ export default async function Faq() {
       ];
   return (
     <Block>
+      <Facts of={faqFacts(faqs)} />
       <div className="mx-auto max-w-3xl">
         <SectionHeading as="h1" kicker="FAQ" title="Questions, answered." />
         <div>

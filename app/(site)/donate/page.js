@@ -4,13 +4,15 @@ import { getSettings } from "@/lib/settings";
 import site from "@/lib/site.json";
 import Link from "next/link";
 import { Button, Icon } from "@/components/ui/core";
+import { groupMeta } from "@/lib/seo";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
-export const metadata = {
+export const metadata = groupMeta("/donate", {
   title: "Donate to Zulhaco Aid",
-  description: "Support educational, community and humanitarian initiatives through Zulhaco Aid.",
-};
+  description: "Support educational, community and humanitarian initiatives through Zulhaco Aid in Kaduna, Nigeria.",
+  card: "aid",
+});
 export default async function Donate() {
   const s = await getSettings();
   return (

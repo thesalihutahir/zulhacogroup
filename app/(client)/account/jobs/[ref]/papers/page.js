@@ -4,8 +4,9 @@ import { NotYours, Screen } from "@/components/client/parts";
 import { PaperRows, paperCount } from "@/components/client/papers";
 import { EmptyState } from "@/components/ui/core";
 import { Items } from "@/components/ui/rows";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Receipts and quote", robots: { index: false, follow: false } };
+export const metadata = privateMeta("job", "Receipts and quote");
 
 export default async function Papers({ params }) {
   const d = await loadClientJob((await params).ref, "/papers");

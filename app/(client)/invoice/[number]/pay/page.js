@@ -14,8 +14,9 @@ import PayChoice from "@/components/pay/PayChoice";
 import { NotYours, Screen } from "@/components/client/parts";
 import { Button, EmptyState } from "@/components/ui/core";
 import { Money } from "@/components/ui/rows";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Pay", robots: { index: false, follow: false } };
+export const metadata = privateMeta("pay", "Pay");
 const naira = (kobo) => "₦" + (kobo / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const TITLE = { deposit: "Pay to start", balance: "Pay the balance", full: "Pay for your job" };
 

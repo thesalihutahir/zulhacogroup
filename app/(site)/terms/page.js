@@ -1,6 +1,10 @@
 import { Block } from "@/components/site/parts";
+import { groupMeta } from "@/lib/seo";
 
-export const metadata = { title: "Terms of Service" };
+export const metadata = groupMeta("/terms", {
+  title: "Terms of Service | Zulhaco Group",
+  description: "The terms for using this website and ordering from Zulhaco Group.",
+});
 export default function Page() {
   return (
     <Block>

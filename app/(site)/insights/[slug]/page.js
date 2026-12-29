@@ -4,6 +4,8 @@ import { getPost } from "@/lib/content";
 import { Block } from "@/components/site/parts";
 import { Icon } from "@/components/ui/core";
 import { fmtDate } from "@/lib/format";
+import Facts from "@/components/site/Facts";
+import { groupMeta, postFacts } from "@/lib/seo";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -12,13 +14,20 @@ export async function generateStaticParams() {
 }
 export async function generateMetadata({ params }) {
   const p = await getPost((await params).slug);
-  return p ? { title: p.title, description: p.excerpt || undefined } : {};
+  return p
+    ? groupMeta(`/insights/${p.slug}`, {
+        title: `${p.title} | Zulhaco Group`,
+        description: p.excerpt || p.body,
+        article: { date: p.date },
+      })
+    : {};
 }
 export default async function Post({ params }) {
   const p = await getPost((await params).slug);
   if (!p) notFound();
   return (
     <Block>
+      <Facts of={postFacts(p)} />
       <article className="mx-auto max-w-2xl">
         <Link href="/insights" className="mb-6 inline-flex items-center gap-1 text-sm text-link no-underline">
           <Icon name="left" size={16} />

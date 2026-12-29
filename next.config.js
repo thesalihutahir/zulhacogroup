@@ -31,10 +31,15 @@ const csp = [
   "frame-ancestors 'none'",
   "report-uri /api/csp-report",
 ].join("; ");
-const noStore = [{ key: "Cache-Control", value: "no-store, max-age=0" }];
+// Out of search results too, whatever the page itself says.
+const noIndex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+const noStore = [{ key: "Cache-Control", value: "no-store, max-age=0" }, ...noIndex];
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Put each page's title, description and picture in its <head> for every reader. By default Next.js does so only for
+  // the robots it knows and adds them later for the rest, so an app it does not know (Telegram) would show a bare link.
+  htmlLimitedBots: /.*/,
   // Lint runs in CI (npm run lint) rather than blocking a deploy.
   eslint: { ignoreDuringBuilds: true },
   images: { remotePatterns: [{ protocol: "https", hostname: "firebasestorage.googleapis.com" }] },
@@ -65,6 +70,12 @@ const nextConfig = {
         "/quote/:path*",
         "/unsubscribe",
       ].map((source) => ({ source, headers: noStore })),
+      // The copies on free hosting names are the same website: only zulhacogroup.com belongs in search results.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: ".*\\.(vercel\\.app|workers\\.dev)" }],
+        headers: noIndex,
+      },
       ...adminSources().map((x) => ({ ...x, headers: noStore })),
     ];
   },

@@ -3,10 +3,16 @@ import { getPosts } from "@/lib/content";
 import { Block, SectionHeading } from "@/components/site/parts";
 import { EmptyState, Icon } from "@/components/ui/core";
 import { fmtDate } from "@/lib/format";
+import { groupMeta } from "@/lib/seo";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
-export const metadata = { title: "Insights", description: "News and updates from Zulhaco Group." };
+export const generateMetadata = async () =>
+  groupMeta("/insights", {
+    title: "News and Updates | Zulhaco Group",
+    description: "News and updates from Zulhaco Group in Kaduna, Nigeria.",
+    index: (await getPosts()).length > 0,
+  });
 export default async function Insights() {
   const posts = await getPosts();
   return (

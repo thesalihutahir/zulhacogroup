@@ -3,8 +3,9 @@ import { loadClientJob } from "@/lib/client-job";
 import Chat from "@/components/chat/Chat";
 import PageHead from "@/components/shell/PageHead";
 import { NotYours, Screen } from "@/components/client/parts";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Messages", robots: { index: false, follow: false } };
+export const metadata = privateMeta("job", "Messages");
 
 /** The conversation about one job. */
 export default async function Messages({ params }) {

@@ -9,6 +9,9 @@ import { Button, Icon } from "@/components/ui/core";
 import Link from "next/link";
 import { StickyBar } from "@/components/ui/app";
 import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
+import { serviceCard } from "@/lib/core/share.js";
+import Facts from "@/components/site/Facts";
+import { divisionMeta, serviceFacts, serviceText } from "@/lib/seo";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -16,13 +19,14 @@ export async function generateStaticParams() {
   return [];
 }
 export async function generateMetadata({ params }) {
-  const s = await getService((await params).service);
+  const s = await getService((await params).service),
+    d = s && getDivision(s.division);
   return s
-    ? {
-        title: `${s.title} | ${getDivision(s.division).name}`,
-        description: s.summary || undefined,
-        alternates: { canonical: divisionUrl(s.division, `/services/${s.slug}`) },
-      }
+    ? divisionMeta(d, `/services/${s.slug}`, {
+        title: `${s.title} | ${d.name}`,
+        description: serviceText(s, d),
+        card: serviceCard(s),
+      })
     : {};
 }
 
@@ -42,6 +46,7 @@ export default async function ServicePage({ params }) {
   const quote = requestLink(await getSettings(), s.division, { service: s.slug });
   return (
     <div data-world={s.division} className="bg-page">
+      <Facts of={serviceFacts(s, d)} />
       <section className="wrap grid gap-10 pb-14 pt-8 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-20">
         <div>
           <Link

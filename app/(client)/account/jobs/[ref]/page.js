@@ -13,8 +13,9 @@ import { paperCount } from "@/components/client/papers";
 import { StepTracker } from "@/components/ui/app";
 import { Item, Items } from "@/components/ui/rows";
 import { Hint } from "@/components/admin/jobs/parts";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Your job", robots: { index: false, follow: false } };
+export const metadata = privateMeta("job", "Your job");
 const card = "rounded-card bg-card p-[18px] shadow-sm";
 
 /** One job in the customer's account (approved 27 Dec 2026): the steps, and a short list of what they can open.
