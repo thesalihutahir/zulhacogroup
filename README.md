@@ -218,7 +218,7 @@ Use **test** Paystack keys. In test mode no real money moves. Paystack keeps tes
 - Requests made before this change (without accounts) appear in the customer's account once they sign in with that email.
 
 ### 8.4 Who can do what (Stage 10)
-- **Super Admin** (the protected account) is technical only: accounts, roles, settings (technical part), security, activity log, system health. It sees no requests, orders, customers, money or payroll, is never listed as staff, cannot be put on payroll, and gets no business alerts. It can set up the first CEO; after that, roles that handle money or approvals are given (and changed) by the CEO.
+- **Super Admin** (the protected account) is technical only: accounts, roles, settings (technical part), security, activity log, system health. It sees no requests, orders, customers, money or payroll, is never listed as staff, cannot be put on payroll, and gets no business alerts. It can give or change anyone's position, the CEO's included; nobody can change the protected account itself.
 - **Technical Lead** and **Technical Support** are built-in roles for the 2–3 technical staff (they are employees, so they appear in the directory and payroll).
 - Settings are split: technical (modules, two-factor rule) and business (bank details, VAT, deposits, quote approval limit, donations switch, leave types, online payments). Business settings need the CEO or CFO.
 

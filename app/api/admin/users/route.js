@@ -68,15 +68,8 @@ export async function POST(req) {
       ? { ok: true }
       : { ok: false, reason: "You cannot create staff accounts." };
   if (!mayManage.ok) return bad(mayManage.reason, 403);
-  // The technical Super Admin may set up the first CEO; after that, roles that handle money are the CEO's to give.
-  const allStaff = await db().collection("staff").get();
-  const ceoExists = allStaff.docs.some(
-    (d) =>
-      d.id !== user?.uid && d.data().active !== false && (d.data().assignments || []).some((a) => a.roleId === "ceo")
-  );
-  const opts = { ceoExists };
   for (const a of u.assignments) {
-    const c = canAssignRole(me, a.roleId, a.divisions, target, map, opts);
+    const c = canAssignRole(me, a.roleId, a.divisions, target, map);
     if (!c.ok) return bad(c.reason, 403);
   }
   if (target) {
@@ -84,7 +77,7 @@ export async function POST(req) {
     const keep = new Set(u.assignments.map((a) => a.roleId));
     for (const a of target.assignments)
       if (!keep.has(a.roleId) && map[a.roleId]) {
-        const c = canAssignRole(me, a.roleId, a.divisions, target, map, opts);
+        const c = canAssignRole(me, a.roleId, a.divisions, target, map);
         if (!c.ok) return bad("You cannot take away a position above your level: " + c.reason, 403);
       }
   }
@@ -94,7 +87,7 @@ export async function POST(req) {
   for (const id of new Set([...Object.keys(before), ...Object.keys(switches)])) {
     if (switches[id] === before[id]) continue;
     const on = switches[id] ?? !before[id];
-    const c = canSwitch(me, id, on, u.assignments, map, opts);
+    const c = canSwitch(me, id, on, u.assignments, map);
     if (!c.ok) return bad(c.reason, 403);
   }
   if (user && user.uid === me.uid && !u.active) return bad("You cannot deactivate yourself.");

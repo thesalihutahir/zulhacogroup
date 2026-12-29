@@ -106,18 +106,12 @@ test("CEO can assign everything except CEO and Super Admin roles, and cannot tou
   }
   assert.ok(canManageUser(ceo, target).ok);
 });
-test("super admin sets up the first CEO; after that, money roles are the CEO's to give", () => {
+test("super admin can give any position to anyone, the CEO included", () => {
   const x = staff("x", []);
-  assert.ok(canAssignRole(sup, "ceo", [], x, BUILTIN_ROLES, { ceoExists: false }).ok);
-  assert.ok(!canAssignRole(sup, "ceo", [], x, BUILTIN_ROLES, { ceoExists: true }).ok);
-  assert.ok(!canAssignRole(sup, "ceo", [], x).ok); // unknown: fail safe
-  assert.ok(!canAssignRole(sup, "cfo", [], x, BUILTIN_ROLES, { ceoExists: true }).ok);
-  assert.ok(!canAssignRole(sup, "accountant", [], x, BUILTIN_ROLES, { ceoExists: true }).ok);
-  assert.ok(canAssignRole(sup, "sales_support", ["prints"], x, BUILTIN_ROLES, { ceoExists: true }).ok);
-  assert.ok(canAssignRole(sup, "operations", ["prints"], x, BUILTIN_ROLES, { ceoExists: true }).ok);
-  assert.ok(!canManageUser(sup, cfo).ok && !canManageUser(sup, ceo).ok); // cannot change people in money roles
-  assert.ok(canManageUser(sup, salesApparel).ok);
-  assert.ok(canAssignRole(ceo, "cfo", [], x, BUILTIN_ROLES, { ceoExists: true }).ok); // the CEO can
+  for (const id of ["ceo", "cfo", "coo", "cmo", "accountant", "sales_support", "operations"])
+    for (const who of [x, ceo, cfo]) assert.ok(canAssignRole(sup, id, ["prints"], who).ok, id);
+  for (const who of [ceo, cfo, coo, salesApparel]) assert.ok(canManageUser(sup, who).ok);
+  assert.ok(canAssignRole(ceo, "cfo", [], x).ok); // the CEO can still give the rest
 });
 test("delegation ceiling: no one can hand out more than they hold", () => {
   assert.ok(!canAssignRole(frontPrints, "operations", ["prints"], null).ok); // may not manage staff at all
@@ -160,13 +154,12 @@ test("switches change one permission for one person, inside the same limits", ()
   // Who may turn them.
   assert.ok(canSwitch(ceo, "approve", true, prints).ok);
   assert.ok(!canSwitch(ceo, "take", true, [{ roleId: "ceo", divisions: [] }]).ok); // the CEO records no payments
-  assert.ok(!canSwitch(sup, "approve", true, prints, BUILTIN_ROLES, { ceoExists: true }).ok);
-  assert.ok(canSwitch(sup, "website", true, prints, BUILTIN_ROLES, { ceoExists: true }).ok);
+  assert.ok(canSwitch(sup, "approve", true, prints).ok && canSwitch(sup, "website", true, prints).ok);
+  assert.ok(!canSwitch(sup, "take", true, [{ roleId: "ceo", divisions: [] }]).ok); // held back whoever asks
   assert.ok(!canSwitch(coo, "money", true, prints).ok && canSwitch(coo, "produce", true, prints).ok);
   assert.ok(!canSwitch(frontPrints, "produce", true, prints).ok);
   assert.ok(x("approve").caps.every((c) => can(cfo, c)));
-  // Someone given a money switch is the CEO's to change, like a money position.
-  assert.ok(!canManageUser(sup, staff("p", prints, { switches: { approve: true } })).ok);
+  assert.ok(canManageUser(sup, staff("p", prints, { switches: { approve: true } })).ok);
 });
 test("quotes: no amount limit; only a director approves a price cut", () => {
   const dirA = { uid: "d1", director: true },
@@ -272,5 +265,5 @@ test("the Finance Officer keeps the books but approves nothing", () => {
     "requests:view",
   ])
     assert.ok(!can(acc, cap), `not: ${cap}`);
-  assert.ok(isMoneyRole(BUILTIN_ROLES.accountant)); // so only the CEO can give it
+  assert.ok(isMoneyRole(BUILTIN_ROLES.accountant));
 });
