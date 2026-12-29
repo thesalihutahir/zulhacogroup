@@ -14,6 +14,7 @@ import { StepTracker } from "@/components/ui/app";
 import { Item, Items } from "@/components/ui/rows";
 import { Hint } from "@/components/admin/jobs/parts";
 import { privateMeta } from "@/lib/seo";
+import { replyWithin } from "@/lib/core/hours-view.js";
 
 export const metadata = privateMeta("job", "Your job");
 const card = "rounded-card bg-card p-[18px] shadow-sm";
@@ -95,7 +96,13 @@ export default async function JobPage({ params }) {
       />
     ),
     ready && <GotIt key="got" refCode={r.ref} />,
-    <Item key="chat" href={`${here}/messages`} icon="mail" title="Message us" sub="We usually reply the same day" />,
+    <Item
+      key="chat"
+      href={`${here}/messages`}
+      icon="mail"
+      title="Message us"
+      sub={`We aim to reply ${replyWithin(settings.responseTargetMinutes)}`}
+    />,
     papers > 0 && (
       <Item
         key="papers"

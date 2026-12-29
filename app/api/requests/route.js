@@ -16,6 +16,7 @@ import { notifyCapability } from "@/lib/notify";
 import { assignSales } from "@/lib/jobs";
 import { passOk } from "@/lib/upload-pass";
 import { takesRequests } from "@/lib/core/quote-divisions.js";
+import { replyWithin } from "@/lib/core/hours-view.js";
 
 export const maxDuration = 60;
 
@@ -166,7 +167,7 @@ export async function POST(req) {
   }
   await audit(null, "request.created", { id: rq.id, ref }, { division: b.division });
 
-  const hoursNote = `We respond within ${settings.responseTargetMinutes} minutes during working hours (${(settings.hoursText || []).join("; ")}).`;
+  const hoursNote = `We aim to reply ${replyWithin(settings.responseTargetMinutes)} (${(settings.hoursText || []).join("; ")}).`;
   await sendLetter({
     to: email,
     event: "request.confirmation",

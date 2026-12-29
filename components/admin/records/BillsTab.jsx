@@ -4,7 +4,7 @@ import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Select, DatePicker } from "@/components/ui/forms";
 import { useDialogs } from "@/components/ui/feedback";
-import { useRecords, Amount, Attach, num, nn, METHODS, CATEGORIES, Day } from "./parts";
+import { useRecords, Amount, Attach, num, nn, METHODS, CATEGORIES, Day, useMayEdit } from "./parts";
 
 const tone = (b, today) =>
   b.status === "paid"
@@ -18,6 +18,7 @@ const tone = (b, today) =>
           : ["neutral", "Unpaid"];
 
 export default function BillsTab({ bills, suppliers, divisions, today }) {
+  const may = useMayEdit();
   const { busy, call } = useRecords(),
     dialogs = useDialogs();
   const [nw, setNw] = useState(null),
@@ -58,25 +59,27 @@ export default function BillsTab({ bills, suppliers, divisions, today }) {
             </Button>
           ))}
         </div>
-        <Button
-          icon="plus"
-          size="sm"
-          onClick={() =>
-            setNw({
-              supplierId: suppliers[0]?.id || "",
-              supplierName: suppliers[0]?.name || "",
-              division: divisions.find((d) => d.value === "prints")?.value || divisions[0]?.value,
-              category: "Materials and supplies",
-              description: "",
-              amount: "",
-              billDate: today,
-              dueDate: "",
-              reference: "",
-            })
-          }
-        >
-          Record a bill
-        </Button>
+        {may && (
+          <Button
+            icon="plus"
+            size="sm"
+            onClick={() =>
+              setNw({
+                supplierId: suppliers[0]?.id || "",
+                supplierName: suppliers[0]?.name || "",
+                division: divisions.find((d) => d.value === "prints")?.value || divisions[0]?.value,
+                category: "Materials and supplies",
+                description: "",
+                amount: "",
+                billDate: today,
+                dueDate: "",
+                reference: "",
+              })
+            }
+          >
+            Record a bill
+          </Button>
+        )}
       </div>
       <p className="max-w-xl text-sm text-muted">
         A bill is recorded when the supplier or outside printer does the work, even if you pay later, so what the
@@ -235,6 +238,7 @@ export default function BillsTab({ bills, suppliers, divisions, today }) {
         onClose={() => setEd(null)}
         title={ed ? `${ed.supplierName}: ${nn(ed.amount)}` : ""}
         footer={
+          may &&
           ed &&
           ed.status !== "paid" &&
           ed.status !== "void" && (

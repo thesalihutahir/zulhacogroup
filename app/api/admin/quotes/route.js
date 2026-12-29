@@ -67,7 +67,7 @@ export async function POST(req) {
       const cur = await qref.get();
       if (!cur.exists || !["draft", "pending_approval"].includes(cur.data().status))
         return bad("Only drafts can be edited. Create a new version instead.");
-      await qref.update({ ...fields, approvals: [], updatedAt: FieldValue.serverTimestamp() });
+      await qref.update({ ...fields, approvals: [], declined: null, updatedAt: FieldValue.serverTimestamp() });
     } else {
       qref = db()
         .collection("quotes")
@@ -146,6 +146,37 @@ export async function POST(req) {
     });
     await deliver(q, r, g.staff);
     await audit(g.staff, "quote.approve_send", { id: q.id, ref: r.ref }, { total: q.total });
+    return json({ ok: true });
+  }
+
+  // A director says no to a price cut: the quote goes back to a draft, with the reason, for whoever wrote it.
+  if (b.action === "decline_price") {
+    const g = await staffGuard(null);
+    if (g.error) return g.error;
+    if (g.staff.director !== true) return bad("Only a director can decide a price below the list.", 403);
+    const reason = String(b.reason || "")
+      .trim()
+      .slice(0, 300);
+    if (!reason) return bad("Say why, so the price can be put right.");
+    const ref = db()
+      .collection("quotes")
+      .doc(String(b.quoteId || ""));
+    const by = g.staff.name || g.staff.email;
+    const q = await db().runTransaction(async (t) => {
+      const d = await t.get(ref);
+      if (!d.exists || d.data().status !== "pending_approval") return null;
+      t.update(ref, { status: "draft", approvals: [], declined: { uid: g.staff.uid, by, reason, at: now } });
+      return snap(d);
+    });
+    if (!q) return bad("This quote is no longer waiting for a director.");
+    if (q.createdBy !== g.staff.uid)
+      await notifyUser(q.createdBy, {
+        title: `Price not approved: ${q.ref}`,
+        body: `${by}: ${reason}`,
+        href: `/admin/jobs/${q.requestId}`,
+        type: "approval",
+      });
+    await audit(g.staff, "quote.decline_price", { id: q.id, ref: q.ref }, { total: q.total, reason });
     return json({ ok: true });
   }
 

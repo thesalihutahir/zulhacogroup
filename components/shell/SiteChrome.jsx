@@ -198,7 +198,7 @@ export function SiteFooter({ home = false, hide = [], hours = [], phones = [], e
             title="Company"
             links={COMPANY_LINKS.filter(shown(home ? [] : hide)).map(([h, l]) => [main(h), l])}
           />
-          <div>
+          <div className="col-span-2 lg:col-span-1">
             <h2 className="mb-3 !text-sm !font-semibold !tracking-normal text-on-band">Talk to us</h2>
             <ul className="grid gap-2 text-[15px]">
               {phones.map((p) => (
@@ -210,7 +210,7 @@ export function SiteFooter({ home = false, hide = [], hours = [], phones = [], e
               ))}
               {email && (
                 <li>
-                  <a href={`mailto:${email}`} className="break-all text-on-band/80 no-underline hover:text-on-band">
+                  <a href={`mailto:${email}`} className="break-words text-on-band/80 no-underline hover:text-on-band">
                     {email}
                   </a>
                 </li>

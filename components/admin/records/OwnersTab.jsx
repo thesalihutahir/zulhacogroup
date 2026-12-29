@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button, DataTable, EmptyState } from "@/components/ui/core";
 import { Drawer } from "@/components/ui/overlay";
 import { Field, TextInput, Select, DatePicker } from "@/components/ui/forms";
-import { useRecords, Amount, num, nn, METHODS, CATEGORIES, Day } from "./parts";
+import { useRecords, Amount, num, nn, METHODS, CATEGORIES, Day, useMayEdit } from "./parts";
 
 export const OWNER_TYPES = [
   { value: "in_loan", label: "Put money into the company (to be paid back)" },
@@ -15,6 +15,7 @@ export const OWNER_TYPES = [
 const SIGN = { in_loan: 1, paid_expense: 1, out: -1 };
 
 export default function OwnersTab({ entries, divisions, today }) {
+  const may = useMayEdit();
   const { busy, call } = useRecords();
   const [nw, setNw] = useState(null);
   const owners = [...new Set(entries.map((e) => e.owner))].sort();
@@ -36,24 +37,26 @@ export default function OwnersTab({ entries, divisions, today }) {
           Every naira an owner puts in or takes out. Money taken out is not profit: it reduces what the company owes
           them, and if it goes past that, the owner owes the company.
         </p>
-        <Button
-          icon="plus"
-          size="sm"
-          onClick={() =>
-            setNw({
-              owner: owners[0] || "",
-              type: "in_loan",
-              amount: "",
-              date: today,
-              method: "transfer",
-              category: "Materials and supplies",
-              division: "group",
-              note: "",
-            })
-          }
-        >
-          Record owners&apos; money
-        </Button>
+        {may && (
+          <Button
+            icon="plus"
+            size="sm"
+            onClick={() =>
+              setNw({
+                owner: owners[0] || "",
+                type: "in_loan",
+                amount: "",
+                date: today,
+                method: "transfer",
+                category: "Materials and supplies",
+                division: "group",
+                note: "",
+              })
+            }
+          >
+            Record owners&apos; money
+          </Button>
+        )}
       </div>
       {summary.length > 0 && (
         <DataTable

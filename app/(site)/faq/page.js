@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/core";
 import { Block, SectionHeading } from "@/components/site/parts";
 import Facts from "@/components/site/Facts";
 import { faqFacts, groupMeta } from "@/lib/seo";
+import { replyWithin } from "@/lib/core/hours-view.js";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
@@ -26,7 +27,7 @@ export default async function Faq() {
         {
           id: "b",
           title: "How quickly will you respond?",
-          body: `We aim to respond within ${s.responseTargetMinutes} minutes during working hours (${(s.hoursText || []).join("; ")}).`,
+          body: `We aim to reply ${replyWithin(s.responseTargetMinutes)} (${(s.hoursText || []).join("; ")}).`,
         },
         {
           id: "c",
@@ -41,7 +42,7 @@ export default async function Faq() {
         {
           id: "e",
           title: "What happens to the files I upload?",
-          body: "Files are stored privately and scanned before our team opens them. Only the people handling your request can see them.",
+          body: "Files are stored privately. Only the people handling your request can see them.",
         },
         {
           id: "f",

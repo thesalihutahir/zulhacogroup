@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { post } from "@/lib/api-client";
 import { uploadTo } from "@/lib/firebase-client";
 import { EXPENSE_CATEGORIES } from "@/lib/constants";
@@ -41,6 +41,10 @@ export const LIFE = {
   Other: 3,
 };
 
+/** False on a tab this person may only read (the CEO): nothing to add, change or attach. The API refuses it too. */
+export const MayEdit = createContext(true);
+export const useMayEdit = () => useContext(MayEdit);
+
 /** Posts to the records API with a busy flag, a toast and a refresh. */
 export function useRecords() {
   const { busy, run } = useAct();
@@ -58,8 +62,10 @@ export const num = (v) => (v === "" || v == null ? 0 : Number(v));
 /** Files kept with a record (receipts, invoices, agreements). */
 export function Attach({ scope, id, files = [] }) {
   const { busy, call } = useRecords(),
+    may = useMayEdit(),
     [up, setUp] = useState(0),
     [list, setList] = useState(files);
+  if (!may && !list.length) return null;
   return (
     <div className="space-y-2">
       <p className="field-label !mb-0">Documents</p>
@@ -69,21 +75,23 @@ export function Attach({ scope, id, files = [] }) {
           {f.name}
         </a>
       ))}
-      <FileDropzone
-        disabled={busy}
-        label="Drop a receipt, invoice or agreement"
-        hint="PDF or photo"
-        onFiles={async (fs) => {
-          for (const file of fs) {
-            try {
-              const r = await uploadTo("staff/{uid}", file, setUp);
-              const ok = await call("attach", { scope, id, path: r.path, name: file.name }, "File attached.");
-              if (ok) setList((l) => [...l, { id: ok.id, name: file.name }]);
-            } catch {}
-            setUp(0);
-          }
-        }}
-      />
+      {may && (
+        <FileDropzone
+          disabled={busy}
+          label="Drop a receipt, invoice or agreement"
+          hint="PDF or photo"
+          onFiles={async (fs) => {
+            for (const file of fs) {
+              try {
+                const r = await uploadTo("staff/{uid}", file, setUp);
+                const ok = await call("attach", { scope, id, path: r.path, name: file.name }, "File attached.");
+                if (ok) setList((l) => [...l, { id: ok.id, name: file.name }]);
+              } catch {}
+              setUp(0);
+            }
+          }}
+        />
+      )}
       {up > 0 && <p className="text-sm text-muted">Uploading {up}%</p>}
     </div>
   );

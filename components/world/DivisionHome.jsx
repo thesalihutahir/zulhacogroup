@@ -204,7 +204,9 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
                     <Thumb s={s} slug={slug} i={i} />
                     <div className="min-w-0 flex-1">
                       <H3 className="group-hover:underline">{s.title}</H3>
-                      <p className="mt-0.5 text-[15px] text-muted">{s.summary || "Request a quote"}</p>
+                      <p className="mt-0.5 text-[15px] text-muted">
+                        {s.summary || (ask.open ? "Request a quote" : "Contact us about this")}
+                      </p>
                     </div>
                     <Icon name="right" size={16} className="shrink-0 text-muted" />
                   </Link>
