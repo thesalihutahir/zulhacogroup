@@ -1,17 +1,17 @@
 import { getDivision, getPortfolio } from "@/lib/content";
 import PortfolioGrid from "@/components/site/PortfolioGrid";
 import { Block, SectionHeading } from "@/components/site/parts";
-import { divisionUrl } from "@/lib/core/division-address.js";
+import { divisionMeta } from "@/lib/seo";
 
 export const revalidate = 60;
 export async function generateMetadata({ params }) {
   const d = getDivision((await params).slug);
   return d
-    ? {
-        title: `Our work | ${d.name}`,
-        description: `Selected work from ${d.name}.`,
-        alternates: { canonical: divisionUrl(d.slug, "/portfolio") },
-      }
+    ? divisionMeta(d, "/portfolio", {
+        title: `Our Work | ${d.name}`,
+        description: `Selected work from ${d.name} in Kaduna, Nigeria.`,
+        index: (await getPortfolio(d.slug)).length > 0,
+      })
     : {};
 }
 export default async function DivisionWork({ params }) {

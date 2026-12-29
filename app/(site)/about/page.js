@@ -2,11 +2,13 @@ import site from "@/lib/site.json";
 import WorldImage from "@/components/ui/WorldImage";
 import { Button, Icon } from "@/components/ui/core";
 import { Band, Heading } from "@/components/site/web";
+import { groupMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: "About",
-  description: "About Zulhaco Group: our story, mission, values and the principles that guide our business.",
-};
+export const metadata = groupMeta("/about", {
+  title: "About Zulhaco Group, a Kaduna Company",
+  description:
+    "Our story, mission and values: a Kaduna company with four divisions, built on Islamic business principles, honest dealing and transparent prices.",
+});
 const VALUES = [
   ["shield", "Integrity", "Acting honestly, keeping commitments and keeping words and actions consistent."],
   ["check", "Quality", "High standards in products, services, workmanship and customer experience."],

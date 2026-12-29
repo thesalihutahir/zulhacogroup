@@ -12,8 +12,9 @@ import PageHead from "@/components/shell/PageHead";
 import { NotYours, Screen } from "@/components/client/parts";
 import { accountHolder } from "@/lib/account-data";
 import { naira } from "@/lib/format";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Invoice", robots: { index: false, follow: false } };
+export const metadata = privateMeta("invoice", "Invoice");
 const LABEL = { issued: "Unpaid", part_paid: "Part paid", paid: "Paid", void: "Void" };
 
 export default async function InvoicePage({ params, searchParams }) {

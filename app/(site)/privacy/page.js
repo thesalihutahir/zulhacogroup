@@ -1,6 +1,10 @@
 import { Block } from "@/components/site/parts";
+import { groupMeta } from "@/lib/seo";
 
-export const metadata = { title: "Privacy Policy" };
+export const metadata = groupMeta("/privacy", {
+  title: "Privacy Policy | Zulhaco Group",
+  description: "What personal information Zulhaco Group collects, why, and the choices you have.",
+});
 export default function Page() {
   return (
     <Block>

@@ -15,8 +15,9 @@ import PayChoice from "@/components/pay/PayChoice";
 import { NotYours, Screen } from "@/components/client/parts";
 import { Button, EmptyState } from "@/components/ui/core";
 import { Money } from "@/components/ui/rows";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Pay", robots: { index: false, follow: false } };
+export const metadata = privateMeta("pay", "Pay");
 const TITLE = { deposit: "Pay to start", balance: "Pay the balance", full: "Pay for your job" };
 
 /** Paying one invoice (approved 27 Dec 2026): what is left, how to pay it, one button. */

@@ -8,38 +8,27 @@ import { Button, Icon } from "@/components/ui/core";
 import { Band, Heading, MoreLink, DivisionMark } from "@/components/site/web";
 import { waLink } from "@/lib/format";
 import { divisionUrl } from "@/lib/core/division-address.js";
+import Facts from "@/components/site/Facts";
+import { groupMeta, homeFacts } from "@/lib/seo";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
+export const metadata = groupMeta("/", {
+  title: "Zulhaco Group | Printing, Media and Apparel in Kaduna, Nigeria",
+  description:
+    "Zulhaco Group brings printing, multimedia, apparel and community support together in Kaduna, Nigeria. Written quotes, approved proofs and realistic timelines.",
+});
 
 /** Home (approved 23 Dec 2026): a normal company home page. What Zulhaco does, who we are and how we work, with
  *  "Explore our services" leading to the divisions. */
 export default async function Home() {
   const [work, s, kind] = await Promise.all([getPortfolio(), getSettings(), getTestimonials()]);
   const c = site.company;
-  const ld = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: c.name,
-    legalName: c.legal,
-    email: s.email,
-    foundingDate: "2024-09-26",
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "Nc2 Jama’a Road, by Lagos Street, Kaduna North",
-      addressLocality: "Kaduna",
-      addressRegion: "Kaduna State",
-      addressCountry: "NG",
-    },
-  };
   const shots = work.filter((w) => w.images?.[0]).slice(0, 8);
   const wa = waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.");
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }}
-      />
+      <Facts of={homeFacts(s)} />
 
       <Band className="!pt-10 sm:!pt-14 lg:!pt-16" inner="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
         <div>

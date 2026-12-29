@@ -1,6 +1,10 @@
 import { Block } from "@/components/site/parts";
+import { groupMeta } from "@/lib/seo";
 
-export const metadata = { title: "Cookie Notice" };
+export const metadata = groupMeta("/cookies", {
+  title: "Cookie Notice | Zulhaco Group",
+  description: "The cookies the Zulhaco Group website uses and what each one is for.",
+});
 export default function Page() {
   return (
     <Block>

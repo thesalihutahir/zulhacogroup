@@ -8,8 +8,9 @@ import { QuoteButtons } from "@/components/client/JobButtons";
 import { NotYours, Screen } from "@/components/client/parts";
 import { Money } from "@/components/ui/rows";
 import { Hint, Lines } from "@/components/admin/jobs/parts";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Your price", robots: { index: false, follow: false } };
+export const metadata = privateMeta("quote", "Your price");
 
 /** The price to accept: the figure, what it covers, and two buttons. */
 export default async function QuotePage({ params }) {

@@ -1,15 +1,17 @@
 import { notFound } from "next/navigation";
 import { getDivision, getServices, getPortfolio, getTestimonials } from "@/lib/content";
 import Testimonials from "@/components/site/Testimonials";
-import { divisionUrl } from "@/lib/core/division-address.js";
 import { getSettings } from "@/lib/settings";
 import DivisionHome from "@/components/world/DivisionHome";
+import Facts from "@/components/site/Facts";
+import { DIVISION_TEXT, divisionFacts, divisionMeta } from "@/lib/seo";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
 export async function generateMetadata({ params }) {
-  const d = getDivision((await params).slug);
-  return d ? { title: d.name, description: d.summary, alternates: { canonical: divisionUrl(d.slug) } } : {};
+  const { slug } = await params,
+    d = getDivision(slug);
+  return d ? divisionMeta(d, "/", DIVISION_TEXT[slug]) : {};
 }
 
 export default async function Division({ params }) {
@@ -24,6 +26,7 @@ export default async function Division({ params }) {
   ]);
   return (
     <div data-world={slug}>
+      <Facts of={divisionFacts(d, services)} />
       <DivisionHome d={d} services={services} work={work} settings={settings}>
         <Testimonials items={kind} />
       </DivisionHome>

@@ -6,8 +6,9 @@ import ProofPictures from "@/components/client/ProofPictures";
 import { NotYours, Screen } from "@/components/client/parts";
 import { Button, EmptyState } from "@/components/ui/core";
 import { Hint } from "@/components/admin/jobs/parts";
+import { privateMeta } from "@/lib/seo";
 
-export const metadata = { title: "Check your proof", robots: { index: false, follow: false } };
+export const metadata = privateMeta("job", "Check your proof");
 
 /** The proof as a picture, with Approve under it (approved 27 Dec 2026). */
 export default async function ProofPage({ params }) {

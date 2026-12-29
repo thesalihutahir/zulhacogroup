@@ -1,16 +1,15 @@
 import ContactView from "@/components/site/ContactView";
 import { getDivision } from "@/lib/content";
-import { divisionUrl } from "@/lib/core/division-address.js";
+import { divisionMeta } from "@/lib/seo";
 
 export const revalidate = 60;
 export async function generateMetadata({ params }) {
   const d = getDivision((await params).slug);
   return d
-    ? {
-        title: `Contact | ${d.name}`,
-        description: `Contact ${d.name} in Kaduna, Nigeria.`,
-        alternates: { canonical: divisionUrl(d.slug, "/contact") },
-      }
+    ? divisionMeta(d, "/contact", {
+        title: `Contact ${d.name} in Kaduna, Nigeria`,
+        description: `Call, WhatsApp, email or visit ${d.name} in Kaduna North, Nigeria. See our working hours and send us a message.`,
+      })
     : {};
 }
 export default async function DivisionContact({ params }) {

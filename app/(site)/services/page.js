@@ -7,11 +7,13 @@ import { HERO_OF } from "@/lib/images";
 import { Band, Heading, DivisionMark } from "@/components/site/web";
 import { DIVISION_SHORT } from "@/lib/world";
 import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
+import { groupMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: "Our services",
-  description: "Zulhaco Prints, Multimedia, Apparel and Aid: choose the division that fits what you need.",
-};
+export const metadata = groupMeta("/services", {
+  title: "Our Services: Printing, Media and Apparel | Zulhaco Group",
+  description:
+    "Printing and branding, photography and video, uniforms and custom clothing, and community support. Choose the Zulhaco division that fits what you need.",
+});
 
 /** "Explore our services" (approved 23 Dec 2026): every division in its own section and colours, so a visitor goes
  *  straight to the right one. /divisions opens this page. */

@@ -86,7 +86,7 @@ npm run seed                                              # optional: default se
 Unzip the new version over the repository and push. Files that a version removes are deleted automatically before every build (`scripts/remove-stale.mjs`, run as `prebuild`), so a leftover file cannot break the site. To also remove them from GitHub, run once: `npm run prebuild`, then commit.
 
 ### 3.3b Replacing photos
-Every site photo is a placeholder in `public/images/<division>/`. To use a real photo, save it as `.webp` with the **same file name** (about 2400 px wide; portrait `-mobile` versions about 1080 px) and push. Smaller copies for phones are made automatically at build time (`scripts/image-sizes.mjs`). Only use photos of your own real work, or clearly mark illustrations.
+Every site photo is a placeholder in `public/images/<division>/`. To use a real photo, save it as `.webp` with the **same file name** (about 2400 px wide; portrait `-mobile` versions about 1080 px) and push. Smaller copies for phones are made automatically at build time (`scripts/image-sizes.mjs`). The pictures shown when a link is shared (`public/share/`) are drawn by hand with `node scripts/share-images.mjs`; their words are in `lib/core/share.js`. Only use photos of your own real work, or clearly mark illustrations.
 
 ### 3.4 Scheduled jobs
 Cloudflare starts them itself on the live site. The times are in `wrangler.jsonc` (in UTC) and what runs at each time is in `live/jobs.js`. The only setting they need is `CRON_SECRET` on the Cloudflare Worker.
