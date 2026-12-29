@@ -295,7 +295,7 @@ test("sending later is done by the five-minute job, and a refusal comes back as 
   refuse = "E_RECIPIENT_SUPPRESSED";
   await run();
   refuse = null;
-  const back = await get(app.GET, { draft: e.id });
+  const back = (await get(app.GET, { write: 1, draft: e.id })).draft;
   assert.match(back.problem, /refused an earlier email/);
   assert.ok((await told("cfo")).includes("An email was not sent"));
   // One that stopped half way is never sent again by itself.
@@ -308,7 +308,7 @@ test("sending later is done by the five-minute job, and a refusal comes back as 
   const count = outbox.length;
   await run();
   assert.equal(outbox.length, count);
-  assert.match((await get(app.GET, { draft: e.id })).problem, /not sure this was sent/);
+  assert.match((await get(app.GET, { write: 1, draft: e.id })).draft.problem, /not sure this was sent/);
   assert.equal((await post(act.POST, { action: "drop", draft: e.id })).dropped, true);
   assert.equal(
     (await post(act.POST, { action: "queue", draft: (await save({ to: "" })).id })).error,
@@ -337,7 +337,8 @@ test("forwarding sends the message on as it was, with its files", async () => {
     ].join("\r\n"),
   });
   const { draft } = await post(act.POST, { action: "forward", box: "prints", id: r.thread, msg: r.id });
-  const d = await get(app.GET, { draft });
+  const { draft: d, senders } = await get(app.GET, { write: 1, draft });
+  assert.ok(senders.some((x) => x.id === "prints" && x.card.name));
   assert.deepEqual([d.subject, d.forwards.from, d.files], ["Fwd: Our logo", "Amina Bello", []]);
   await write({ draft, to: "designer@x.com", subject: d.subject, html: "<p>Please use this.</p>" });
   await post(act.POST, { action: "queue", draft });
