@@ -7,7 +7,7 @@ import { groupMeta } from "@/lib/seo";
 export const metadata = groupMeta("/about", {
   title: "About Zulhaco Group, a Kaduna Company",
   description:
-    "Our story, mission and values: a Kaduna company with four divisions, built on Islamic business principles, honest dealing and transparent prices.",
+    "Our mission and values: a Kaduna printing, branding and packaging company guided by Islamic business principles, honest dealing and transparent prices.",
 });
 const VALUES = [
   ["shield", "Integrity", "Acting honestly, keeping commitments and keeping words and actions consistent."],
@@ -28,16 +28,21 @@ export default function About() {
     <>
       <Band className="!pb-10 !pt-10 sm:!pt-14" inner="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
         <div>
-          <Heading as="h1" title="About Zulhaco" lead="A Nigerian group built on ethics and craft." />
+          <Heading
+            as="h1"
+            title="About Zulhaco"
+            lead="We help businesses, organisations and individuals present themselves professionally."
+          />
           <div className="mt-6 grid gap-4 text-[17px] leading-relaxed text-muted">
             <p>
-              Zulhaco Group operates through {c.legal}, bringing together printing, multimedia, apparel and
-              community-impact divisions.
+              Zulhaco Group operates through {c.legal}, a Nigerian company based in Kaduna State. Through Zulhaco
+              Prints, our principal division, we provide printing, branding and packaging, working with customers from
+              the first design through production to final delivery.
             </p>
             <p>
-              Zulhaco began in late 2023, when its founders started developing the business concept. It was incorporated
-              as {c.legal} on {c.incorporated}, and is structured around four complementary divisions that share one
-              standard of professional and ethical conduct.
+              We place particular importance on understanding what each customer needs, agreeing on clear specifications
+              and delivering work that meets the agreed standard. We are developing our Multimedia, Apparel and Aid
+              divisions progressively.
             </p>
           </div>
         </div>

@@ -1,13 +1,17 @@
 import Link from "next/link";
 import site from "@/lib/site.json";
-import { getPortfolio, getTestimonials } from "@/lib/content";
+import { getTestimonials } from "@/lib/content";
 import Testimonials from "@/components/site/Testimonials";
 import WorldImage from "@/components/ui/WorldImage";
 import { getSettings } from "@/lib/settings";
 import { Button, Icon } from "@/components/ui/core";
-import { Band, Heading, MoreLink, DivisionMark } from "@/components/site/web";
+import { Band, Heading } from "@/components/site/web";
+import { JobExample, OfferList, WorkGrid } from "@/components/site/home";
+import { OFFER, OFFER_INTRO } from "@/lib/core/offer.js";
+import { pagePictures } from "@/lib/core/site-pictures.js";
 import { waLink } from "@/lib/format";
 import { divisionUrl } from "@/lib/core/division-address.js";
+import { HERO_OF } from "@/lib/images";
 import Facts from "@/components/site/Facts";
 import { groupMeta, homeFacts } from "@/lib/seo";
 import { replyWithin } from "@/lib/core/hours-view.js";
@@ -15,166 +19,173 @@ import { replyWithin } from "@/lib/core/hours-view.js";
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
 export const revalidate = 60;
 export const metadata = groupMeta("/", {
-  title: "Zulhaco Group | Printing, Media and Apparel in Kaduna, Nigeria",
+  title: "Zulhaco Group | Printing, Branding and Packaging in Kaduna, Nigeria",
   description:
-    "Zulhaco Group brings printing, multimedia, apparel and community support together in Kaduna, Nigeria. Written quotes, approved proofs and realistic timelines.",
+    "Printing, branding, packaging and creative solutions for businesses, organisations and individuals. Order online and follow your job from quotation to delivery.",
 });
 
-/** Home (approved 23 Dec 2026): a normal company home page. What Zulhaco does, who we are and how we work, with
- *  "Explore our services" leading to the divisions. */
+const VALUES = [
+  ["Integrity", "Being honest in our dealings, keeping our promises and taking responsibility for our work."],
+  ["Quality", "Paying attention to detail and delivering work that meets agreed standards."],
+  ["Innovation", "Adopting useful technologies and finding better ways to serve our customers."],
+  ["Customer satisfaction", "Listening to our customers and treating their expectations with care."],
+  ["Community impact", "Contributing to society through responsible business and charitable initiatives."],
+];
+
+/** Home (30 Dec 2026): what the company does, in the words of the company profile. Few sections, website pictures in
+ *  the main places and finished work in one grid. The company's story is never told on public pages. */
 export default async function Home() {
-  const [work, s, kind] = await Promise.all([getPortfolio(), getSettings(), getTestimonials()]);
-  const c = site.company;
-  const shots = work.filter((w) => w.images?.[0]).slice(0, 8);
+  const [s, kind] = await Promise.all([getSettings(), getTestimonials()]);
   const wa = waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry.");
+  const others = site.divisions.filter((d) => d.slug !== "prints");
   return (
     <>
       <Facts of={homeFacts(s)} />
 
-      <Band className="!pt-10 sm:!pt-14 lg:!pt-16" inner="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-        <div>
-          <p className="mb-4 text-sm font-semibold text-primary">Zulhaco Group · Kaduna, Nigeria</p>
-          <Heading
-            as="h1"
-            title="Printing, media, apparel and community support, done honestly."
-            lead={`${c.legal} brings four divisions together under one standard: written quotes, approved proofs and realistic timelines.`}
-          />
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button href="/services" size="lg" icon="grid">
-              Explore our services
-            </Button>
-            <Button href="/request-quote" size="lg" variant="outline">
-              Request a quote
-            </Button>
+      <section className="relative overflow-hidden bg-page">
+        <div className="wrap band-in flex flex-col justify-center py-12 sm:py-20 lg:min-h-[640px]">
+          <div className="lg:max-w-[46%]">
+            <h1 className="!text-[clamp(2.375rem,4.4vw,3.75rem)] !font-bold !leading-[1.04] !tracking-[-0.04em]">
+              Printing, branding, packaging and creative solutions.
+            </h1>
+            <p className="mt-6 max-w-[27em] text-[17px] leading-relaxed text-muted">
+              We help businesses, organisations and individuals present themselves professionally.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button href="/request-quote" size="lg">
+                Request a quote
+              </Button>
+              <Button href="#offer" size="lg" variant="outline">
+                What we offer
+              </Button>
+            </div>
           </div>
         </div>
-        <WorldImage
-          name="group-hero"
-          mobile
-          alt=""
-          priority
-          ratio="aspect-[4/5] sm:aspect-[16/11] lg:aspect-[1/1]"
-          className="overflow-hidden rounded-[20px]"
-          sizes="(min-width: 1024px) 45vw, 100vw"
-        />
-      </Band>
+        <div className="lg:absolute lg:inset-y-0 lg:right-0 lg:w-[50%]">
+          <WorldImage
+            name="group-hero"
+            priority
+            ratio="aspect-[4/3] lg:aspect-auto lg:h-full"
+            className="rounded-bl-[120px] object-[82%_50%] sm:rounded-bl-[200px] lg:rounded-bl-[320px]"
+            sizes="(min-width: 1024px) 80vw, 130vw"
+          />
+        </div>
+      </section>
 
-      <Band tone="alt" id="what-we-do">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <Heading title="What we do" lead="Four divisions, each with its own team and prices." />
-          <Button href="/services" icon="grid" className="hidden lg:inline-flex">
-            Explore our services
+      <Band id="offer" className="scroll-mt-16" inner="grid gap-10 lg:grid-cols-[1fr_1.9fr] lg:gap-16">
+        <div>
+          <Heading title="What we offer" lead={`${OFFER_INTRO} Zulhaco Prints handles all of it.`} />
+          <Button href={divisionUrl("prints")} variant="outline" className="mt-6">
+            Visit Zulhaco Prints
+            <Icon name="right" size={16} />
           </Button>
         </div>
-        <ul className="mt-8 grid lg:grid-cols-2 lg:gap-x-12">
-          {site.divisions.map((d) => (
-            <li
-              key={d.slug}
-              data-world={d.slug}
-              className="flex gap-4 border-t border-line py-6 last:border-b lg:[&:nth-last-child(2)]:border-b"
+        <OfferList items={OFFER} href={divisionUrl("prints")} />
+      </Band>
+
+      <Band tone="alt" id="work">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <Heading title="Made for our customers" />
+          <Button href="/portfolio" variant="outline">
+            See our work
+          </Button>
+        </div>
+        <WorkGrid pictures={pagePictures("group", s.pictures)} />
+      </Band>
+
+      <Band tone="dark" id="online" inner="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <Heading title="Order online. Follow it live." />
+          <div className="mt-4 max-w-[34em] space-y-4 text-[17px] leading-relaxed text-on-band/80">
+            <p>
+              Send your request on our website, accept your quotation, approve your design and pay, all from your own
+              account. You see each stage of the job as it happens, until it is in your hands.
+            </p>
+            <p>
+              Our team runs every order, payment and record on our own management system, so each job has a complete
+              record from the first message to delivery.
+            </p>
+          </div>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/request-quote"
+              className="inline-flex min-h-[52px] items-center rounded-full bg-on-band px-7 font-semibold text-band no-underline transition-transform active:scale-[0.98]"
             >
-              <DivisionMark world={d.slug} />
-              <div className="min-w-0">
-                <h3 className="!text-lg !font-bold !tracking-[-0.02em]">{d.name}</h3>
-                <p className="mt-1 text-[15px] leading-relaxed text-muted">{d.summary}</p>
-                <MoreLink href={divisionUrl(d.slug)} className="mt-2.5">
-                  Learn more
-                </MoreLink>
+              Start an order
+            </Link>
+            <Link
+              href="/account"
+              className="inline-flex min-h-[52px] items-center rounded-full border-2 border-on-band/35 px-7 font-semibold text-on-band no-underline transition-colors hover:border-on-band/70"
+            >
+              Follow a job
+            </Link>
+          </div>
+        </div>
+        <JobExample />
+      </Band>
+
+      <Band id="values" inner="grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <WorldImage
+          name="group-ethics"
+          ratio="aspect-[4/3] lg:aspect-auto lg:h-full"
+          className="rounded-[20px] rounded-br-[120px] sm:rounded-br-[200px]"
+          sizes="(min-width: 1024px) 45vw, 100vw"
+        />
+        <div>
+          <Heading
+            title="Ethics at Heart, Value in Hand."
+            lead="Our approach to business is guided by Islamic principles and a commitment to honesty, fairness and responsibility."
+          />
+          <dl className="mt-8 border-b border-line">
+            {VALUES.map(([t, d]) => (
+              <div key={t} className="grid gap-x-6 gap-y-1 border-t border-line py-4 sm:grid-cols-[170px_1fr]">
+                <dt className="text-[15px] font-semibold">{t}</dt>
+                <dd className="text-[15px] leading-relaxed text-muted">{d}</dd>
               </div>
+            ))}
+          </dl>
+        </div>
+      </Band>
+
+      <Band tone="alt" id="divisions">
+        <Heading
+          title="The rest of the Group"
+          lead="Zulhaco Prints is our principal division. We are developing the other three progressively."
+        />
+        <ul className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
+          {others.map((d) => (
+            <li key={d.slug}>
+              <WorldImage
+                name={HERO_OF[d.slug]}
+                ratio="aspect-[16/10]"
+                className="rounded-[20px]"
+                sizes="(min-width: 768px) 30vw, 100vw"
+              />
+              <h3 className="mt-5 !text-[19px] !font-semibold !tracking-[-0.015em]">{d.name}</h3>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{d.summary}</p>
+              <Button href={divisionUrl(d.slug)} variant="outline" className="mt-4">
+                Visit {d.name.replace("Zulhaco ", "")}
+              </Button>
             </li>
           ))}
         </ul>
-        <Button href="/services" size="lg" icon="grid" block className="mt-8 lg:hidden">
-          Explore our services
-        </Button>
       </Band>
-
-      <Band inner="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-        <WorldImage
-          name="group-about"
-          alt=""
-          ratio="aspect-[16/11]"
-          className="overflow-hidden rounded-[20px]"
-          sizes="(min-width: 1024px) 45vw, 100vw"
-        />
-        <div>
-          <Heading
-            title="Who we are"
-            lead={`Zulhaco began in late 2023 and was incorporated as ${c.legal} on ${c.incorporated}. We are a Kaduna company built on Islamic business principles: honest in what we represent, fair in our agreements and transparent in pricing.`}
-          />
-          <blockquote className="mt-6 max-w-2xl border-l-[3px] border-primary pl-4 text-[17px] font-medium leading-relaxed">
-            Our vision: to become a leading conglomerate recognised for its ethical practices, quality services and
-            positive societal impact.
-          </blockquote>
-          <MoreLink href="/about" className="mt-6">
-            About Zulhaco
-          </MoreLink>
-        </div>
-      </Band>
-
-      <Band tone="alt" id="how">
-        <Heading title="How it works" />
-        <ol className="mt-8 grid lg:grid-cols-4 lg:gap-8">
-          {site.steps.map((st, i) => (
-            <li key={st.t} className="border-t border-line py-5">
-              <span className="text-[15px] font-bold tabular-nums text-primary">0{i + 1}</span>
-              <h3 className="mt-1.5 !text-[17px] !font-semibold !tracking-[-0.01em]">{st.t}</h3>
-              <p className="mt-1 text-[15px] leading-relaxed text-muted">{st.d}</p>
-            </li>
-          ))}
-        </ol>
-      </Band>
-
-      {shots.length > 0 && (
-        <Band id="work">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <Heading title="Recent work" />
-            <MoreLink href="/portfolio">See all our work</MoreLink>
-          </div>
-          <ul className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-            {shots.map((w) => (
-              <li key={w.id} className="w-[64vw] max-w-[300px] shrink-0 snap-start">
-                <img
-                  src={w.images[0]}
-                  alt={w.title}
-                  loading="lazy"
-                  className="aspect-[4/5] w-full rounded-[18px] object-cover"
-                />
-                <p className="mt-2 text-sm font-medium">{w.title}</p>
-              </li>
-            ))}
-          </ul>
-        </Band>
-      )}
 
       <Testimonials items={kind} />
 
-      <Band tone="dark" inner="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl">
-          <h2 className="!text-[clamp(1.875rem,4vw,2.5rem)] !font-bold !leading-[1.1] !tracking-[-0.035em]">
-            Have a job in mind?
-          </h2>
-          <p className="mt-3 text-[17px] leading-relaxed text-on-band/75">
-            Send us the details and get a written quote. We aim to reply {replyWithin(s.responseTargetMinutes)}.
-          </p>
-        </div>
+      <Band id="start" inner="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+        <Heading
+          title="Tell us what you need."
+          lead={`You receive a clear quotation before any work begins. We aim to reply ${replyWithin(s.responseTargetMinutes)}.`}
+        />
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/request-quote"
-            className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-on-band px-7 font-semibold text-band no-underline transition-transform active:scale-[0.98]"
-          >
+          <Button href="/request-quote" size="lg">
             Request a quote
-          </Link>
+          </Button>
           {wa && (
-            <a
-              href={wa}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border-2 border-on-band/35 px-7 font-semibold text-on-band no-underline transition-colors hover:border-on-band/70"
-            >
-              <Icon name="whatsapp" size={20} />
+            <Button href={wa} target="_blank" rel="noopener noreferrer" size="lg" variant="outline" icon="whatsapp">
               WhatsApp us
-            </a>
+            </Button>
           )}
         </div>
       </Band>
