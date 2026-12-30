@@ -5,7 +5,10 @@ import { can } from "@/lib/rbac";
 import { DIVISION_CODES } from "@/lib/constants";
 import { audit } from "@/lib/audit";
 import { forget } from "@/lib/memo";
-import { RULES, asItem, itemProblem } from "@/lib/core/pricing-form.js";
+import { getServices } from "@/lib/content";
+import { ourPicture } from "@/lib/public-picture";
+import { refreshPublicSite } from "@/lib/site-cache";
+import { MAX_PICTURES, RULES, asItem, itemProblem } from "@/lib/core/pricing-form.js";
 
 const money = z.number().min(0).max(1e10);
 const item = z.object({
@@ -19,6 +22,8 @@ const item = z.object({
     .max(10),
   options: z.array(z.object({ label: z.string().min(1).max(80), price: money })).max(20),
   online: z.boolean(),
+  group: z.string().max(120),
+  images: z.array(z.string().refine(ourPicture)).max(MAX_PICTURES),
 });
 // Any of the rules; what is not sent stays as it was.
 const rules = z
@@ -47,7 +52,10 @@ async function handlePOST(req) {
     // `item` is the form as typed; the website and the app send the same.
     if (!b.item || typeof b.item !== "object") return bad(OLD_APP, 409);
     const typed = asItem(b.item),
-      wrong = itemProblem(typed);
+      // Apps from before January 2027 know nothing about groups and pictures: what is saved stays.
+      knows = "group" in b.item && "images" in b.item,
+      groups = knows ? (await getServices()).filter((s) => s.division === typed.division && s.division !== "aid") : [],
+      wrong = itemProblem(typed, groups);
     if (wrong) return bad(wrong);
     const p = item.safeParse(typed);
     if (!p.success) return bad("Check the item's name and prices.");
@@ -59,6 +67,7 @@ async function handlePOST(req) {
       if (!cur.exists) return bad("Item not found", 404);
       if (!can(me, "quotes:pricing", cur.data().division)) return bad("You cannot change this item.", 403);
       // Written whole, so an item from the old price list leaves its costs and percentages behind.
+      if (!knows) Object.assign(data, { group: cur.data().group || "", images: cur.data().images || [] });
       await cur.ref.set({ ...data, createdAt: cur.data().createdAt || null });
     } else
       id = (
@@ -66,6 +75,7 @@ async function handlePOST(req) {
           .collection("priceItems")
           .add({ ...data, createdAt: FieldValue.serverTimestamp() })
       ).id;
+    refreshPublicSite();
     await audit(me, "pricing.save", { id, label: p.data.name }, { division: p.data.division });
     return json({ ok: true, id });
   }
@@ -77,6 +87,7 @@ async function handlePOST(req) {
     if (!cur.exists) return bad("Item not found", 404);
     if (!can(me, "quotes:pricing", cur.data().division)) return bad("You cannot remove this item.", 403);
     await cur.ref.delete();
+    refreshPublicSite();
     await audit(me, "pricing.delete", { id: cur.id, label: cur.data().name });
     return json({ ok: true });
   }

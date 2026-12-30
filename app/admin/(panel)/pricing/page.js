@@ -18,6 +18,7 @@ export default async function Pricing({ searchParams }) {
       items={d.items}
       divisions={d.divisions}
       editDivisions={d.editDivisions}
+      groups={d.groups}
       rules={d.rules}
       canRules={d.canRules}
       canStart={can(staff, "requests:create")}

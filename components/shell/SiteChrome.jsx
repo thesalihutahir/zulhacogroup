@@ -175,13 +175,45 @@ export function SiteHeader({ path, div, home = false, hide = [], quote: quotes =
   );
 }
 
+/** The footer. A phone gets the short one: the logo, one way to call and to write, and three pages. */
 export function SiteFooter({ home = false, hide = [], hours = [], phones = [], email }) {
   const c = site.company;
   const main = home ? mainUrl : (p) => p;
+  const company = COMPANY_LINKS.filter(shown(home ? [] : hide)).map(([h, l]) => [main(h), l]);
+  const round =
+    "grid h-11 w-11 place-items-center rounded-full border-2 border-on-band/25 text-on-band transition-colors hover:border-on-band/70";
   return (
     <footer data-world="group" className="mt-auto bg-band text-on-band/80 print:hidden">
-      <div className="wrap pb-8 pt-12 sm:pt-16">
-        <div className="grid grid-cols-2 gap-8 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+      <div className="wrap pb-6 pt-8 sm:pb-8 sm:pt-16">
+        <div className="sm:hidden">
+          <div className="flex items-center justify-between gap-4">
+            <WorldLogo world="group" onBand className="h-11 text-on-band" label="Zulhaco Group" />
+            <div className="flex gap-2">
+              {phones[0] && (
+                <a href={`tel:${phones[0]}`} aria-label={`Call ${phones[0]}`} className={round}>
+                  <Icon name="phone" size={18} />
+                </a>
+              )}
+              {email && (
+                <a href={`mailto:${email}`} aria-label={`Email ${email}`} className={round}>
+                  <Icon name="mail" size={18} />
+                </a>
+              )}
+            </div>
+          </div>
+          <nav aria-label="Company" className="mt-4 flex flex-wrap gap-x-5">
+            {["Services", "About", "Contact"].map((l) => (
+              <Link
+                key={l}
+                href={main(`/${l.toLowerCase()}`)}
+                className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-on-band no-underline"
+              >
+                {l}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="hidden grid-cols-2 gap-8 sm:grid lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div className="col-span-2 lg:col-span-1">
             <WorldLogo world="group" onBand className="h-14 text-on-band" label="Zulhaco Group" />
             <p className="mt-5 max-w-xs text-[15px] leading-relaxed">
@@ -194,10 +226,7 @@ export function SiteFooter({ home = false, hide = [], hours = [], phones = [], e
             title="Services"
             links={site.divisions.map((d) => [divisionUrl(d.slug), DIVISION_SHORT[d.slug]])}
           />
-          <FooterList
-            title="Company"
-            links={COMPANY_LINKS.filter(shown(home ? [] : hide)).map(([h, l]) => [main(h), l])}
-          />
+          <FooterList title="Company" links={company} />
           <div className="col-span-2 lg:col-span-1">
             <h2 className="mb-3 !text-sm !font-semibold !tracking-normal text-on-band">Talk to us</h2>
             <ul className="grid gap-2 text-[15px]">
@@ -223,13 +252,18 @@ export function SiteFooter({ home = false, hide = [], hours = [], phones = [], e
             </ul>
           </div>
         </div>
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-on-band/15 pt-5 text-sm text-on-band/60">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 border-t border-on-band/15 pt-3 text-[13px] text-on-band/60 sm:mt-10 sm:gap-3 sm:pt-5 sm:text-sm">
           <span>
             © {new Date().getFullYear()} {c.legal}
+            <span className="sm:hidden"> · {c.rc}</span>
           </span>
-          <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-4">
             {LEGAL_LINKS.map(([h, l]) => (
-              <Link key={h} href={main(h)} className="text-on-band/60 no-underline hover:text-on-band">
+              <Link
+                key={h}
+                href={main(h)}
+                className="inline-flex items-center text-on-band/60 no-underline hover:text-on-band max-sm:min-h-[40px]"
+              >
                 {l}
               </Link>
             ))}

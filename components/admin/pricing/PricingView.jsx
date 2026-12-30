@@ -16,7 +16,16 @@ const NEW = "new";
 
 /** The price list. Phone: the list, then an item on its own page. Computer: the list with the open item beside it.
  *  People who set prices change the item; the others see what a customer would pay. The open item is in the address. */
-export default function PricingView({ items, divisions, editDivisions, rules, canRules, canStart, start }) {
+export default function PricingView({
+  items,
+  divisions,
+  editDivisions,
+  groups = {},
+  rules,
+  canRules,
+  canStart,
+  start,
+}) {
   const dialogs = useDialogs(),
     { busy, run } = useAct();
   const first = items.find((x) => x.id === start.item);
@@ -166,6 +175,14 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
                       onClick={() => it.id !== open && leave(() => show(it.id))}
                       className={`press flex min-h-[66px] w-full items-center gap-3 rounded-row px-3 py-3 text-left hover:bg-tint/60 active:bg-tint ${it.id === open ? "bg-tint" : ""}`}
                     >
+                      {it.images?.[0] && (
+                        <img
+                          src={it.images[0]}
+                          alt=""
+                          loading="lazy"
+                          className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                        />
+                      )}
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 block text-[15px] font-semibold leading-snug tracking-[-0.01em]">
                           {it.name}
@@ -198,6 +215,7 @@ export default function PricingView({ items, divisions, editDivisions, rules, ca
               key={open}
               item={adding ? null : item}
               division={div}
+              groups={groups[item?.division || div]}
               rules={rules}
               onSaved={saved}
               onRemove={remove}

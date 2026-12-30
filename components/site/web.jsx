@@ -10,7 +10,7 @@ const cx = (...a) => a.filter(Boolean).join(" ");
 export function Band({ tone = "page", id, className = "", inner = "", children, world, ...rest }) {
   const bg = tone === "alt" ? "bg-panel" : tone === "dark" ? "bg-band text-on-band" : "bg-page";
   return (
-    <section id={id} data-world={world} className={cx(bg, "py-14 sm:py-20 lg:py-24", className)} {...rest}>
+    <section id={id} data-world={world} className={cx(bg, "py-16 sm:py-20 lg:py-24", className)} {...rest}>
       <div className={cx("wrap band-in", inner)}>{children}</div>
     </section>
   );
