@@ -1,4 +1,5 @@
 import Link from "next/link";
+import WorldImage from "@/components/ui/WorldImage";
 import { JOB_STEPS } from "@/lib/core/job-flow.js";
 
 /* Sections shared by the Group and Prints home pages (30 Dec 2026): open space, thin lines, real work gathered in one
@@ -24,6 +25,7 @@ function Picture({ p, sizes }) {
 
 // Where each picture sits on a 2-column phone grid and a 4-column desktop grid. Every layout fills its rectangle.
 const PLACES = {
+  5: ["col-span-2 row-span-2", "", "", "", ""],
   6: ["col-span-2 row-span-2", "", "row-span-2", "", "col-span-2", "col-span-2"],
   8: ["col-span-2 row-span-2", "row-span-2", "", "", "", "row-span-2 lg:row-span-1", "", "col-span-2 lg:col-span-1"],
 };
@@ -49,27 +51,59 @@ export function WorkGrid({ pictures }) {
   );
 }
 
-/** What we offer: one line per group of products, no boxes or icons. `href`: where a line leads. */
-export function OfferList({ items, href }) {
+// Colour blocks for a division's offer, all from its own palette. "soft" is light in both themes, so its words are deep.
+const BLOCKS = [
+  "bg-band text-on-band",
+  "bg-soft text-deep",
+  "bg-primary text-on-primary",
+  "bg-panel text-fg",
+  "bg-band text-on-band",
+];
+
+/** What a division offers: colour blocks with the full list, or website pictures when there is one line each. */
+export function OfferBlocks({ items }) {
+  const five = items.length === 5;
   return (
-    <ul className="border-b border-line">
-      {items.map((g) => {
-        const inner = (
-          <>
-            <h3 className="!text-[19px] !font-semibold !leading-snug !tracking-[-0.015em]">{g.name}</h3>
-            <p className="mt-1.5 text-[15px] leading-relaxed text-muted sm:mt-0">{g.items.join("\u00a0· ")}</p>
-          </>
-        );
-        const cls = "grid gap-x-10 py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]";
-        return (
-          <li key={g.name} className="border-t border-line">
-            {href ? (
-              <Link href={href} className={`${cls} text-fg no-underline`}>
-                {inner}
+    <ul className="mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6">
+      {items.map((g, i) => {
+        const wide = five ? (i < 2 ? "lg:col-span-3" : "lg:col-span-2") : "lg:col-span-3";
+        const last = five && i === 4 ? "sm:col-span-2" : "";
+        if (g.image)
+          return (
+            <li key={g.name} className={`${wide} ${last}`}>
+              <Link
+                href={g.href}
+                className="group relative flex h-[260px] items-end overflow-hidden rounded-[24px] bg-band text-on-band no-underline sm:h-[320px]"
+              >
+                <WorldImage
+                  name={g.image}
+                  ratio="h-full"
+                  className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  sizes="(min-width: 1024px) 580px, 100vw"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-band via-band/40 to-band/0"
+                />
+                <h3 className="relative max-w-[16em] p-6 !text-[20px] !font-semibold !leading-snug !tracking-[-0.02em] sm:p-7">
+                  {g.name}
+                </h3>
               </Link>
-            ) : (
-              <div className={cls}>{inner}</div>
-            )}
+            </li>
+          );
+        return (
+          <li
+            key={g.name}
+            className={`flex min-h-[230px] flex-col justify-between gap-10 rounded-[24px] p-6 sm:p-8 ${wide} ${last} ${BLOCKS[i % BLOCKS.length]}`}
+          >
+            <h3 className="!text-[clamp(1.375rem,2.2vw,1.75rem)] !font-semibold !leading-[1.15] !tracking-[-0.03em]">
+              {g.name}
+            </h3>
+            <ul className="grid gap-1.5 text-[15px] leading-snug opacity-90">
+              {g.items.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
           </li>
         );
       })}

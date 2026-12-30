@@ -3,7 +3,6 @@ import { getDivision, getServices, getPortfolio, getTestimonials } from "@/lib/c
 import Testimonials from "@/components/site/Testimonials";
 import { getSettings } from "@/lib/settings";
 import DivisionHome from "@/components/world/DivisionHome";
-import PrintsHome from "@/components/world/PrintsHome";
 import Facts from "@/components/site/Facts";
 import { DIVISION_TEXT, divisionFacts, divisionMeta } from "@/lib/seo";
 
@@ -25,13 +24,12 @@ export default async function Division({ params }) {
     getSettings(),
     getTestimonials(slug),
   ]);
-  const HomePage = slug === "prints" ? PrintsHome : DivisionHome;
   return (
     <div data-world={slug}>
       <Facts of={divisionFacts(d, services)} />
-      <HomePage d={d} services={services} work={work} settings={settings}>
+      <DivisionHome d={d} services={services} work={work} settings={settings}>
         <Testimonials items={kind} />
-      </HomePage>
+      </DivisionHome>
     </div>
   );
 }
