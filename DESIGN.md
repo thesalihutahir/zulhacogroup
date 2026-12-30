@@ -11,6 +11,13 @@ the staff admin and the Android admin app are one product and look the same: sof
 big bold titles, round icon buttons, pill chips and a floating charcoal pill nav bar. Approved mockups: project files
 `redesign-2026-12/`. Read this before any UI work.
 
+**Home pages (approved 30 Dec 2026).** The Group page speaks for all four divisions equally, from the hero down
+(`components/site/GroupHero.jsx`: one picture per division, then the tagline). A division page speaks only for itself; all four use
+`components/world/DivisionHome.jsx`. "What we offer" is picture cards with a name only (`OfferCards`); each opens a service page
+with its products, sample pictures and Order buttons (`components/site/Products.jsx`). Real product photos appear in one bento
+grid per page; website pictures everywhere else, never presented as our work. "Our story" is never public. On phones: `py-16`
+sections, at most five work pictures, and a footer of logo, call, email, three links and the legal line.
+
 The public pages are a normal company website, not an app (founders, 23 Dec 2026; mockups
 `redesign-2026-12/public-v2/`): a sticky header (logo, Home · Services · About · Our work · Contact, Sign in, Request a
 quote; a menu on phones), a charcoal footer with company details, and open full-width sections (`components/site/web.jsx`:

@@ -2,13 +2,14 @@
 import { useState } from "react";
 import { post } from "@/lib/api-client";
 import { suggestedPrice } from "@/lib/core/pricing.js";
-import { asItem, blankItem, gain, itemProblem } from "@/lib/core/pricing-form.js";
+import { MAX_PICTURES, asItem, blankItem, gain, itemProblem } from "@/lib/core/pricing-form.js";
 import { grouped, moneyValue, naira, plainMoney } from "@/lib/format";
 import { Button, Icon } from "@/components/ui/core";
 import { StickyBar } from "@/components/ui/app";
-import { Field, Switch, TextInput } from "@/components/ui/forms";
+import { Field, Select, Switch, TextInput } from "@/components/ui/forms";
 import MoneyInput from "@/components/ui/MoneyInput";
 import { Choice, Hint } from "../jobs/parts";
+import PicturePicker from "../PicturePicker";
 import { useAct } from "../useAct";
 
 const CARD = "soft-fields space-y-4 rounded-card bg-card p-[18px] shadow-sm sm:p-6";
@@ -44,15 +45,18 @@ const asForm = (it) => ({
     ? it.prices.map((p) => ({ from: String(p.from), each: plainMoney(p.each) }))
     : [{ from: "1", each: "" }],
   options: it.options.map((o) => ({ label: o.label, price: plainMoney(o.price) })),
+  group: it.group || "",
+  images: it.images || [],
 });
 
-/** One item of the price list, new or saved. `onSaved(id)`; `onDirty`: typed in or not. */
-export default function ItemForm({ item, division, rules, onSaved, onDirty, onRemove, removing }) {
+/** One item of the price list, new or saved. `groups`: the website pages it can show on. `onSaved(id)`; `onDirty`: typed in or not. */
+export default function ItemForm({ item, division, groups = [], rules, onSaved, onDirty, onRemove, removing }) {
   const { busy, run } = useAct();
   const [f, setF] = useState(() => (item ? asForm(item) : blankItem(division))),
     // One plain price until they ask for cheaper bigger orders, or a smallest order is set.
     [table, setTable] = useState(!!item && (item.prices.length > 1 || item.prices[0]?.from > 1)),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [sending, setSending] = useState(false);
   const set = (patch) => {
     setF((p) => ({ ...p, ...patch }));
     setError("");
@@ -67,7 +71,7 @@ export default function ItemForm({ item, division, rules, onSaved, onDirty, onRe
   async function save(e) {
     e.preventDefault();
     const it = asItem(f),
-      wrong = itemProblem(it);
+      wrong = itemProblem(it, groups);
     if (wrong) return setError(wrong);
     const r = await run(() => post("/api/admin/pricing", { action: "item.save", id: item?.id, item: f }), "Saved.");
     if (r) {
@@ -227,12 +231,43 @@ export default function ItemForm({ item, division, rules, onSaved, onDirty, onRe
           )}
         </div>
       </div>
-      <div className="flex items-center gap-3 rounded-card bg-card p-[18px] shadow-sm sm:px-6">
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-snug">Customers can order this online</span>
-          <span className="block text-[13px] text-muted">Shows on the request form</span>
-        </span>
-        <Switch checked={f.online} onChange={(online) => set({ online })} ariaLabel="Customers can order this online" />
+      <div className={CARD}>
+        <div className="flex items-center gap-3">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold leading-snug">Customers can order this online</span>
+            <span className="block text-[13px] text-muted">Shows on the website with an order button</span>
+          </span>
+          <Switch
+            checked={f.online}
+            onChange={(online) => set({ online })}
+            ariaLabel="Customers can order this online"
+          />
+        </div>
+        {f.online && groups.length > 0 && (
+          <Field label="Where customers find it">
+            {(a) => (
+              <Select
+                {...a}
+                value={f.group}
+                onChange={(group) => set({ group })}
+                options={groups.map((g) => ({ value: g.slug, label: g.title }))}
+                ariaLabel="Where customers find it"
+                placeholder="Choose a page"
+              />
+            )}
+          </Field>
+        )}
+        {f.online && (
+          <PicturePicker
+            label="Sample pictures"
+            hint="The first one shows on the website’s card."
+            folder="products"
+            max={MAX_PICTURES}
+            value={f.images}
+            onChange={(images) => set({ images })}
+            onBusy={setSending}
+          />
+        )}
       </div>
       {item && <Hint className="px-1">Old quotes keep their old price.</Hint>}
       {error && (
@@ -252,7 +287,7 @@ export default function ItemForm({ item, division, rules, onSaved, onDirty, onRe
             Remove
           </Button>
         )}
-        <Button type="submit" className="flex-1 sm:ml-auto sm:flex-none" loading={busy}>
+        <Button type="submit" className="flex-1 sm:ml-auto sm:flex-none" loading={busy} disabled={sending}>
           {item ? "Save price" : "Save"}
         </Button>
       </StickyBar>

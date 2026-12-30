@@ -5,14 +5,14 @@ import site from "@/lib/site.json";
 import { Button, Icon } from "@/components/ui/core";
 import WorldImage from "@/components/ui/WorldImage";
 import { Band, Heading } from "@/components/site/web";
-import { JobExample, OfferBlocks, WorkGrid } from "@/components/site/home";
-import { DIVISION_WORDS, OFFER, PRINTS_STEPS } from "@/lib/core/offer.js";
+import { JobExample, OfferCards, WorkGrid } from "@/components/site/home";
+import { DIVISION_WORDS, PRINTS_STEPS } from "@/lib/core/offer.js";
 import { pagePictures } from "@/lib/core/site-pictures.js";
 import { serviceImage } from "@/lib/images";
 import { waLink } from "@/lib/format";
 
-/* One website template for every division (30 Dec 2026, second direction): a full picture on top, the offer in blocks
-   of the division's own colours, its work, then how it works. A page speaks only about its own division; the whole
+/* One website template for every division (30 Dec 2026, second direction): a full picture on top, a picture for
+   each kind of work it offers, finished work, then how it works. A page speaks only about its own division; the whole
    company is on the Group's home page. The division's colour world recolours all of it. */
 
 const CONFIG = {
@@ -53,7 +53,7 @@ const CONFIG = {
   },
 };
 const pill =
-  "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-7 font-semibold no-underline transition";
+  "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 font-semibold no-underline transition sm:px-7";
 
 export default function DivisionHome({ d, services = [], work = [], settings = {}, children }) {
   const slug = d.slug,
@@ -64,14 +64,12 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
   const ask = requestLink(settings, slug),
     quote = askUrl(slug, ask);
   const wa = waLink(settings.whatsapp, `Hello ${d.name}, I'd like to make an enquiry.`);
-  const offer =
-    slug === "prints"
-      ? OFFER
-      : services.slice(0, 5).map((s, i) => ({
-          name: s.title,
-          image: serviceImage(slug, i),
-          href: divisionUrl(slug, `/services/${s.slug}`),
-        }));
+  const offer = services.map((s, i) => ({
+    name: s.title,
+    src: s.images?.[0],
+    image: serviceImage(slug, i),
+    href: divisionUrl(slug, `/services/${s.slug}`),
+  }));
   // Real work only: the pictures staff chose for the page, or the division's published projects.
   const shots = pagePictures(slug, settings.pictures).length
     ? pagePictures(slug, settings.pictures)
@@ -80,7 +78,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
 
   return (
     <>
-      <section className="relative isolate flex min-h-[600px] items-end overflow-hidden bg-band text-on-band sm:min-h-[640px] lg:min-h-[720px] lg:items-center">
+      <section className="relative isolate flex min-h-[min(600px,calc(100svh-68px))] items-end overflow-hidden bg-band text-on-band sm:min-h-[640px] lg:min-h-[720px] lg:items-center">
         <div className="absolute inset-0 -z-10">
           <WorldImage
             name={cfg.hero}
@@ -129,7 +127,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
       {offer.length > 0 && (
         <Band id="services" className="scroll-mt-16">
           <Heading title={aid ? "Where we put our effort" : "What we offer"} lead={words.lead} />
-          <OfferBlocks items={offer} />
+          <OfferCards items={offer} />
         </Band>
       )}
 
@@ -168,7 +166,7 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
           </div>
           <ol>
             {cfg.steps.map(([t, x], i) => (
-              <li key={t} className="flex gap-6 border-b border-line py-7 first:pt-0 last:border-0 sm:gap-10">
+              <li key={t} className="flex gap-5 border-b border-line py-6 first:pt-0 last:border-0 sm:gap-10 sm:py-7">
                 <span className="w-[1.2em] shrink-0 text-[clamp(2.25rem,4vw,3.25rem)] font-bold leading-none tracking-[-0.04em] tabular-nums text-primary">
                   {i + 1}
                 </span>

@@ -88,6 +88,8 @@ Unzip the new version over the repository and push. Files that a version removes
 ### 3.3b Replacing photos
 Every site photo is a placeholder in `public/images/<division>/`. To use a real photo, save it as `.webp` with the **same file name** (about 2400 px wide; portrait `-mobile` versions about 1080 px) and push. Smaller copies for phones are made automatically at build time (`scripts/image-sizes.mjs`). The pictures shown when a link is shared (`public/share/`) are drawn by hand with `node scripts/share-images.mjs`; their words are in `lib/core/share.js`. Only use photos of your own real work, or clearly mark illustrations.
 
+The photos of real work on the Group and division home pages can be replaced without code: Admin → Settings → Home page pictures (also in the Android app). Products and their sample pictures come from Admin → Prices: an item that is on for customers, with a page chosen under "Where customers find it", appears on that service page with an Order button. Prices and costs are never shown there. Aid has no product pages with ordering.
+
 ### 3.4 Scheduled jobs
 Cloudflare starts them itself on the live site. The times are in `wrangler.jsonc` (in UTC) and what runs at each time is in `live/jobs.js`. The only setting they need is `CRON_SECRET` on the Cloudflare Worker.
 - **Daily (07:00 Lagos):** deadline and expiry reminders plus tidying (`/api/cron/reminders`).

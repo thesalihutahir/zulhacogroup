@@ -1,16 +1,20 @@
 import { getSettings } from "@/lib/settings";
 import { requestLink } from "@/lib/core/quote-divisions.js";
-import { notFound } from "next/navigation";
-import { getServices, getService, getDivision } from "@/lib/content";
+import { notFound, permanentRedirect } from "next/navigation";
+import { getProducts, getServices, getService, getDivision } from "@/lib/content";
 import { FORM_FIELDS } from "@/lib/forms";
 import { HERO_OF, serviceImage, imageSrc } from "@/lib/images";
 import WorldImage from "@/components/ui/WorldImage";
-import { Button, Icon } from "@/components/ui/core";
+import { Icon } from "@/components/ui/core";
 import Link from "next/link";
-import { StickyBar } from "@/components/ui/app";
 import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
+import { DIVISION_WORDS, MOVED_SERVICES } from "@/lib/core/offer.js";
+import { itemKey } from "@/lib/core/request-form.js";
+import { usualProducts } from "@/lib/core/products.js";
 import { serviceCard } from "@/lib/core/share.js";
 import Facts from "@/components/site/Facts";
+import Products from "@/components/site/Products";
+import { Band, Heading } from "@/components/site/web";
 import { divisionMeta, serviceFacts, serviceText } from "@/lib/seo";
 
 // Cached for a minute; staff edits refresh it at once (lib/site-cache.js).
@@ -30,125 +34,145 @@ export async function generateMetadata({ params }) {
     : {};
 }
 
-/** Service: one open page (website look). Prices and turnaround appear only once the founders confirm them. */
+/** One kind of work a division does (30 Dec 2026): its picture, then every product staff put under it on the Prices page,
+ *  each with a sample picture and an order button. Zulhaco Aid sells nothing, so its pages have no products. */
 export default async function ServicePage({ params }) {
   const { slug: division, service: slug } = await params;
   const s = await getService(slug);
+  if (!s && MOVED_SERVICES[slug] && division === "prints")
+    permanentRedirect(divisionUrl("prints", `/services/${MOVED_SERVICES[slug]}`));
   if (!s || s.division !== division) notFound();
-  const d = getDivision(s.division);
-  const all = await getServices(s.division);
-  const idx = all.findIndex((x) => x.slug === slug);
-  const related = all.filter((x) => x.slug !== slug).slice(0, 4);
-  const asks = (FORM_FIELDS[s.division] || [])
+  const d = getDivision(division),
+    sells = division !== "aid";
+  const [all, settings, own] = await Promise.all([
+    getServices(division),
+    getSettings(),
+    sells ? getProducts(division, slug) : [],
+  ]);
+  const products = own.length ? own : usualProducts(division, slug);
+  const related = all.filter((x) => x.slug !== slug);
+  const picture = (x) => x.images?.[0] || imageSrc(serviceImage(division, all.indexOf(x)));
+  const at = all.findIndex((x) => x.slug === slug);
+  const ask = requestLink(settings, division, { service: slug });
+  // Straight to the request form with the product chosen, or to the contact page while the division takes no requests.
+  const order = (p) => ({
+    href: askUrl(division, requestLink(settings, division, { service: slug, [itemKey(division)]: p.name })),
+    label: ask.open ? "Order" : "Ask",
+  });
+  const tells = (FORM_FIELDS[division] || [])
     .filter((f) => f.type !== "textarea" || f.required)
     .slice(0, 5)
     .map((f) => f.label);
-  const quote = requestLink(await getSettings(), s.division, { service: s.slug });
   return (
-    <div data-world={s.division} className="bg-page">
+    <div data-world={division} className="bg-page">
       <Facts of={serviceFacts(s, d)} />
-      <section className="wrap grid gap-10 pb-14 pt-8 sm:pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-20">
-        <div>
+      <section className="relative isolate flex min-h-[340px] items-end overflow-hidden bg-band text-on-band sm:min-h-[420px]">
+        <div className="absolute inset-0 -z-10">
+          {s.images?.[0] ? (
+            <img src={s.images[0]} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <WorldImage
+              name={at >= 0 ? serviceImage(division, at) : HERO_OF[division]}
+              ratio="h-full"
+              className="absolute inset-0"
+              priority
+            />
+          )}
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-band from-15% via-band/65 via-60% to-band/10"
+          />
+        </div>
+        <div className="wrap band-in pb-9 pt-6 sm:pb-12">
           <Link
-            href={divisionUrl(s.division)}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-link no-underline hover:underline"
+            href={divisionUrl(division, "/#services")}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-on-band/40 px-4 text-sm font-semibold text-on-band no-underline transition-colors hover:border-on-band/80"
           >
             <Icon name="left" size={14} />
             {d.name}
           </Link>
-          <h1 className="mt-4 !text-[clamp(2.25rem,6vw,3.5rem)] !font-bold !leading-[1.03] !tracking-[-0.04em]">
+          <h1 className="mt-16 max-w-[13em] !text-[clamp(2.25rem,6vw,4rem)] !font-bold !leading-[1.02] !tracking-[-0.04em]">
             {s.title}
           </h1>
-          {s.summary && <p className="mt-4 text-[19px] leading-relaxed">{s.summary}</p>}
+          <p className="mt-3 max-w-[36em] text-[17px] leading-relaxed text-on-band/90">
+            {s.summary || DIVISION_WORDS[division].lead}
+          </p>
+        </div>
+      </section>
+
+      {(products.length > 0 || s.body) && (
+        <Band id="products">
+          {products.length > 0 && (
+            <>
+              <Heading
+                title="Choose what you need"
+                lead={
+                  ask.open
+                    ? "Order any of them online. You receive a clear quotation before any work begins."
+                    : "Ask us about any of them and we will guide you."
+                }
+              />
+              <Products items={products} order={order} />
+            </>
+          )}
           {s.body && (
-            <div className="mt-4 space-y-3 text-[17px] leading-relaxed text-muted">
+            <div
+              className={`max-w-[42em] space-y-3 text-[17px] leading-relaxed text-muted ${products.length ? "mt-14" : ""}`}
+            >
               {s.body.split(/\n\n+/).map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
             </div>
           )}
-          {asks.length > 0 && (
-            <div className="mt-8" id="prepare">
-              <h2 className="!text-[19px] !font-bold">What to tell us</h2>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {asks.map((a) => (
-                  <li key={a} className="flex items-center gap-2 text-base">
-                    <Icon name="check" size={18} className="shrink-0 text-link" />
-                    {a}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <StickyBar>
-            <Button
-              href={askUrl(s.division, quote)}
-              icon={quote.open ? "plus" : "mail"}
-              block
-              size="lg"
-              className="sm:!w-auto"
-            >
-              {quote.open ? "Request a quote for this" : "Contact us about this"}
-            </Button>
-          </StickyBar>
-        </div>
-        <div>
-          {s.images?.[0] ? (
-            <img src={s.images[0]} alt={s.title} className="aspect-[4/3] w-full rounded-[20px] object-cover" />
-          ) : (
-            <WorldImage
-              name={idx >= 0 ? serviceImage(s.division, idx) : HERO_OF[s.division]}
-              alt=""
-              ratio="aspect-[4/3]"
-              className="rounded-[20px]"
-              sizes="(min-width: 1024px) 45vw, 100vw"
-              priority
-            />
-          )}
-          {s.images?.length > 1 && (
-            <ul className="no-scrollbar -mx-5 mt-3 flex gap-3 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-              {s.images.slice(1).map((u) => (
-                <li key={u} className="w-[60vw] max-w-[220px] shrink-0">
-                  <img src={u} alt={s.title} className="aspect-[4/3] w-full rounded-2xl object-cover" loading="lazy" />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+        </Band>
+      )}
+
+      {!products.length && sells && tells.length > 0 && (
+        <Band id="prepare" inner="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+          <Heading title="What to tell us" lead="It helps us give you a clear quotation the first time." />
+          <ul className="grid content-start">
+            {tells.map((a) => (
+              <li key={a} className="border-b border-line py-4 text-[17px] font-medium first:pt-0">
+                {a.replace(/\?$/, "")}
+              </li>
+            ))}
+          </ul>
+        </Band>
+      )}
+
+      <Band tone="dark" id="start" inner="flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
+        <h2 className="max-w-[16em] !text-[clamp(1.75rem,4vw,2.75rem)] !font-bold !leading-[1.08] !tracking-[-0.04em]">
+          {!sells ? "Work with us." : products.length ? "Need something else?" : "Tell us what you need."}
+        </h2>
+        <Link
+          href={askUrl(division, ask)}
+          className="press inline-flex min-h-[52px] items-center justify-center self-start rounded-full bg-on-band px-7 font-semibold text-band no-underline"
+        >
+          {ask.label}
+        </Link>
+      </Band>
 
       {related.length > 0 && (
-        <section className="bg-panel py-14 sm:py-20" id="more">
-          <div className="wrap">
-            <h2 className="!text-[clamp(1.875rem,4vw,2.5rem)] !font-bold !leading-[1.1] !tracking-[-0.035em]">
-              More from {d.name}
-            </h2>
-            <ul className="mt-8 grid sm:grid-cols-2 sm:gap-x-12">
-              {related.map((r) => (
-                <li key={r.id} className="border-t border-line">
-                  <Link
-                    href={divisionUrl(s.division, `/services/${r.slug}`)}
-                    className="group flex items-center gap-4 py-5 text-fg no-underline"
-                  >
-                    <img
-                      src={r.images?.[0] || imageSrc(serviceImage(s.division, all.indexOf(r)))}
-                      alt=""
-                      loading="lazy"
-                      className="h-16 w-16 shrink-0 rounded-2xl object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="!text-[17px] !font-semibold group-hover:underline">{r.title}</h3>
-                      {r.summary && <p className="mt-0.5 text-[15px] text-muted">{r.summary}</p>}
-                    </div>
-                    <Icon name="right" size={16} className="shrink-0 text-muted" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <Band id="more">
+          <Heading title={`More from ${d.name}`} />
+          <ul className="mt-6 grid sm:grid-cols-2 sm:gap-x-12">
+            {related.map((r) => (
+              <li key={r.id} className="border-b border-line">
+                <Link
+                  href={divisionUrl(division, `/services/${r.slug}`)}
+                  className="group flex items-center gap-4 py-4 text-fg no-underline"
+                >
+                  <img src={picture(r)} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />
+                  <h3 className="min-w-0 flex-1 !text-[17px] !font-semibold !leading-snug group-hover:underline">
+                    {r.title}
+                  </h3>
+                  <Icon name="right" size={16} className="shrink-0 text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Band>
       )}
-      <div className="h-20 sm:hidden" aria-hidden="true" />
     </div>
   );
 }

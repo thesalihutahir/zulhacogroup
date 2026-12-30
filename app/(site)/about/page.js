@@ -7,7 +7,7 @@ import { groupMeta } from "@/lib/seo";
 export const metadata = groupMeta("/about", {
   title: "About Zulhaco Group, a Kaduna Company",
   description:
-    "Our mission and values: a Kaduna printing, branding and packaging company guided by Islamic business principles, honest dealing and transparent prices.",
+    "Our mission and values: a Kaduna company in printing, multimedia, apparel and community support, guided by Islamic business principles, honest dealing and transparent prices.",
 });
 const VALUES = [
   ["shield", "Integrity", "Acting honestly, keeping commitments and keeping words and actions consistent."],
@@ -35,14 +35,17 @@ export default function About() {
           />
           <div className="mt-6 grid gap-4 text-[17px] leading-relaxed text-muted">
             <p>
-              Zulhaco Group operates through {c.legal}, a Nigerian company based in Kaduna State. Through Zulhaco
-              Prints, our principal division, we provide printing, branding and packaging, working with customers from
-              the first design through production to final delivery.
+              Zulhaco Group operates through {c.legal}, a Nigerian company based in Kaduna State. Our four divisions are
+              Zulhaco Prints, Zulhaco Multimedia, Zulhaco Apparel and Zulhaco Aid. Together they cover printing and
+              branding, photography and video, clothing and uniforms, and support for communities.
             </p>
             <p>
               We place particular importance on understanding what each customer needs, agreeing on clear specifications
-              and delivering work that meets the agreed standard. We are developing our Multimedia, Apparel and Aid
-              divisions progressively.
+              and delivering work that meets the agreed standard. That is the same in every division.
+            </p>
+            <p>
+              Customers send their requests on our website, then accept the quotation, pay and follow each job live from
+              one account. Our staff run every order, payment and record on a management system we built ourselves.
             </p>
           </div>
         </div>

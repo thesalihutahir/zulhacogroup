@@ -144,3 +144,47 @@ test("a customer's guide price takes a size, and only for what is sold online", 
   await db().collection("priceItems").doc(id).set({ online: false }, { merge: true });
   assert.equal((await call(guide.POST, { item: id, qty: 2, size: { w: 6, h: 4 } })).total, null);
 });
+
+test("sample pictures and the website page they show on; an older app leaves both alone", async () => {
+  await as("boss");
+  const url = (n) =>
+    `https://firebasestorage.googleapis.com/v0/b/${process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/o/public%2Fproducts%2F${n}?alt=media`;
+  const item = { ...banner, name: "Paper bag", group: "packaging", images: [url("a.webp"), url("b.webp")] };
+  assert.match(
+    (await call(save.POST, { action: "item.save", item: { ...item, group: "nowhere" } })).error,
+    /where customers find it/
+  );
+  assert.equal(
+    (await call(save.POST, { action: "item.save", item: { ...item, images: ["https://evil.example/x.png"] } })).status,
+    400
+  );
+  const r = await call(save.POST, { action: "item.save", item });
+  assert.equal(r.status, 200, r.error);
+  assert.ok((await get()).groups.prints.some((g) => g.slug === "packaging"));
+  assert.equal(
+    (await call(save.POST, { action: "item.save", id: r.id, item: { ...banner, name: "Bag" } })).status,
+    200
+  );
+  const it = snap(await db().collection("priceItems").doc(r.id).get());
+  assert.deepEqual([it.name, it.group, it.images], ["Bag", "packaging", item.images]);
+});
+test("home page pictures: only our own uploads, only by people who publish the website", async () => {
+  const pictures = await import("../../app/api/admin/site-pictures/route.js");
+  const url = `https://firebasestorage.googleapis.com/v0/b/${process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/o/public%2Fsite%2Fa.webp?alt=media`;
+  await as("ada");
+  assert.equal((await call(pictures.POST, { id: "prints-1", url })).status, 403);
+  await db()
+    .collection("staff")
+    .doc("web")
+    .set({
+      email: "web@x.com",
+      active: true,
+      assignments: [{ roleId: "ceo", divisions: [] }],
+    });
+  await as("web");
+  assert.equal((await call(pictures.POST, { id: "prints-1", url: "https://evil.example/x.png" })).status, 400);
+  assert.equal((await call(pictures.POST, { id: "nothing", url })).status, 404);
+  const r = await call(pictures.POST, { id: "prints-1", url });
+  assert.equal(r.status, 200, r.error);
+  assert.equal(snap(await db().collection("settings").doc("main").get()).pictures["prints-1"], url);
+});

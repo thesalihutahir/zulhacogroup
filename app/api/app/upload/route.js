@@ -9,7 +9,16 @@ import { ALLOWED_EXT, MAX_FILE_BYTES } from "@/lib/constants";
 export const dynamic = "force-dynamic";
 
 const IMAGE_TYPES = /^image\/(png|jpeg|webp|avif)$/;
-const CONTENT_TYPES = ["services", "portfolio", "posts", "faqs"];
+/** The folders of public pictures, and who may add to each. products: Prices. site: the home pages' pictures. */
+const WEBSITE = ["content:edit"];
+const CONTENT_TYPES = {
+  services: WEBSITE,
+  portfolio: WEBSITE,
+  posts: WEBSITE,
+  faqs: WEBSITE,
+  site: WEBSITE,
+  products: ["quotes:pricing"],
+};
 
 /** The app's file upload, step 1: a one-off upload URL, then the app sends the bytes straight to Cloud Storage.
  *  Default: this person's staff folder (the same folder the website uses); attach with POST /api/admin/files, or to a
@@ -49,10 +58,11 @@ export async function POST(req) {
 }
 
 async function contentImage(b) {
-  const g = await staffGuard("content:edit");
-  if (g.error) return g.error;
   const type = String(b.type || "");
-  if (!CONTENT_TYPES.includes(type)) return bad("Unknown content type");
+  if (!CONTENT_TYPES[type]) return bad("Unknown content type");
+  const g = await staffGuard(null);
+  if (g.error) return g.error;
+  if (!CONTENT_TYPES[type].some((c) => can(g.staff, c))) return bad("You do not have permission for this action", 403);
   const name = String(b?.name || "").slice(0, 200),
     size = Number(b?.size),
     contentType = String(b.contentType || "");

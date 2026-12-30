@@ -22,6 +22,7 @@ export async function GET() {
     })),
     divisions: d.divisions,
     editDivisions: d.editDivisions,
+    groups: d.groups,
     canRules: d.canRules,
     suggestPct: pricingRules(d.rules).suggestPct,
     rules: ruleGroups(d.rules),

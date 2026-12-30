@@ -1,11 +1,14 @@
 import { getSettings } from "@/lib/settings";
 import { requestLink } from "@/lib/core/quote-divisions.js";
+import Link from "next/link";
 import site from "@/lib/site.json";
 import WorldImage from "@/components/ui/WorldImage";
 import { Button, Icon } from "@/components/ui/core";
 import { HERO_OF } from "@/lib/images";
 import { Band, Heading, DivisionMark } from "@/components/site/web";
 import { DIVISION_SHORT } from "@/lib/world";
+import { getServices } from "@/lib/content";
+import { DIVISION_WORDS } from "@/lib/core/offer.js";
 import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
 import { groupMeta } from "@/lib/seo";
 
@@ -18,7 +21,7 @@ export const metadata = groupMeta("/services", {
 /** "Explore our services" (approved 23 Dec 2026): every division in its own section and colours, so a visitor goes
  *  straight to the right one. /divisions opens this page. */
 export default async function Services() {
-  const settings = await getSettings();
+  const [settings, services] = await Promise.all([getSettings(), getServices()]);
   return (
     <>
       <Band className="!pb-8 !pt-10 sm:!pb-10 sm:!pt-14">
@@ -57,14 +60,21 @@ export default async function Services() {
                   {d.name}
                 </h2>
                 {d.tagline && <p className="mt-1 text-sm font-semibold text-primary">{d.tagline}</p>}
-                <p className="mt-3 text-[17px] leading-relaxed text-muted">{d.summary}</p>
-                <ul className="mt-5 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-                  {d.services.map((x) => (
-                    <li key={x} className="flex gap-2.5 text-[15px] leading-snug">
-                      <Icon name="check" size={16} className="mt-0.5 shrink-0 text-primary" />
-                      {x}
-                    </li>
-                  ))}
+                <p className="mt-3 text-[17px] leading-relaxed text-muted">{DIVISION_WORDS[d.slug].does}</p>
+                <ul className="mt-5">
+                  {services
+                    .filter((x) => x.division === d.slug)
+                    .map((x) => (
+                      <li key={x.id} className="border-b border-line">
+                        <Link
+                          href={divisionUrl(d.slug, `/services/${x.slug}`)}
+                          className="flex min-h-[52px] items-center justify-between gap-4 py-2 text-[17px] font-medium leading-snug text-fg no-underline hover:underline"
+                        >
+                          {x.title}
+                          <Icon name="right" size={14} className="shrink-0 text-muted" />
+                        </Link>
+                      </li>
+                    ))}
                 </ul>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Button href={ask.href}>{ask.label}</Button>

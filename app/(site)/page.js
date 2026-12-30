@@ -4,9 +4,11 @@ import { getTestimonials } from "@/lib/content";
 import Testimonials from "@/components/site/Testimonials";
 import WorldImage from "@/components/ui/WorldImage";
 import { getSettings } from "@/lib/settings";
-import { Button, Icon } from "@/components/ui/core";
+import { Button } from "@/components/ui/core";
 import { Band, Heading } from "@/components/site/web";
+import GroupHero from "@/components/site/GroupHero";
 import { WorkGrid } from "@/components/site/home";
+import { requestLink } from "@/lib/core/quote-divisions.js";
 import { DIVISION_WORDS } from "@/lib/core/offer.js";
 import { pagePictures } from "@/lib/core/site-pictures.js";
 import { waLink } from "@/lib/format";
@@ -24,8 +26,6 @@ export const metadata = groupMeta("/", {
     "Zulhaco Group brings four divisions together in Kaduna, Nigeria: Zulhaco Prints, Zulhaco Multimedia, Zulhaco Apparel and Zulhaco Aid.",
 });
 
-const PANELS = { prints: "prints-packaging", multimedia: "mm-hero", apparel: "ap-merch", aid: "aid-education" };
-const AT = { multimedia: "object-[78%_50%]", apparel: "object-[30%_50%]", aid: "object-[70%_50%]" };
 const VALUES = [
   ["Integrity", "Being honest in our dealings and keeping our promises."],
   ["Quality", "Delivering work that meets agreed standards."],
@@ -43,53 +43,7 @@ export default async function Home() {
     <>
       <Facts of={homeFacts(s)} />
 
-      <section className="bg-page pb-14 pt-12 sm:pb-20 sm:pt-16">
-        <div className="wrap band-in">
-          <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-end lg:gap-16">
-            <h1 className="!text-[clamp(2.75rem,7vw,5.5rem)] !font-bold !leading-[0.98] !tracking-[-0.04em]">
-              Four divisions.
-              <br />
-              One standard.
-            </h1>
-            <p className="max-w-[32em] text-[17px] leading-relaxed text-muted lg:pb-2">
-              Zulhaco Group brings printing, multimedia, apparel and community support together in Kaduna, Nigeria, to
-              help businesses, organisations and individuals.
-            </p>
-          </div>
-          <ul className="mt-9 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-4 lg:flex lg:h-[480px]">
-            {site.divisions.map((d) => (
-              <li
-                key={d.slug}
-                data-world={d.slug}
-                className="lg:min-w-0 lg:flex-1 lg:transition-[flex-grow] lg:duration-500 lg:ease-out lg:hover:grow-[1.6] lg:focus-within:grow-[1.6]"
-              >
-                <Link
-                  href={divisionUrl(d.slug)}
-                  className="relative flex h-[56vw] max-h-[340px] items-end overflow-hidden rounded-[24px] bg-band text-on-band no-underline lg:h-full lg:max-h-none"
-                >
-                  <WorldImage
-                    name={PANELS[d.slug]}
-                    priority
-                    ratio="h-full"
-                    className={`absolute inset-0 ${AT[d.slug] || ""}`}
-                    sizes="(min-width: 1024px) 700px, 70vw"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-band via-band/25 to-band/0"
-                  />
-                  <span className="relative flex w-full items-center justify-between gap-2 p-4 sm:p-6">
-                    <span className="text-[19px] font-semibold tracking-[-0.02em] sm:text-[24px]">
-                      {DIVISION_SHORT[d.slug]}
-                    </span>
-                    <Icon name="right" size={16} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <GroupHero ask={requestLink(s)} />
 
       <Band tone="alt" id="divisions" className="scroll-mt-16">
         <Heading
@@ -125,8 +79,8 @@ export default async function Home() {
       <Band id="standard" inner="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16">
         <div>
           <Heading
-            title="Ethics at Heart, Value in Hand."
-            lead="Every division works by the same principles: honesty, fairness and responsibility, guided by Islamic business ethics."
+            title="One standard for every division."
+            lead="All four work by the same principles: honesty, fairness and responsibility, guided by Islamic business ethics."
           />
           <dl className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
             {VALUES.map(([t, d]) => (
