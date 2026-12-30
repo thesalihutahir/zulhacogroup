@@ -71,6 +71,7 @@ If you ever switch the primary host, change all three, then redeploy.
 | `PAYSTACK_TRANSFER_KEY` | For payroll | A separate restricted key with only transfer, recipient, bank and balance scopes. Sending money uses only this key and stays off without it, so the website's payment key cannot send money out. Secret. |
 | `PAYSTACK_APPROVAL_TOKEN` | Optional | The secret part of the transfer approval address (8.2). Made from `LINK_SECRET` when not set. Secret. |
 | `PAYSTACK_ENFORCE_IPS` | Optional | `1` to accept webhook and approval calls only from Paystack's published addresses (52.31.139.75, 52.49.173.169, 52.214.14.220). Turn on once you have seen events arrive. |
+| `MONIEPOINT_WEBHOOK_SECRET` | Optional | The secret Moniepoint shows once when its webhook subscription is saved. Alerts sent to `/api/moniepoint/webhook` are only written down (Admin → `/money/alerts`): a test of what Moniepoint reports. Secret. |
 | `SCAN_PROVIDER`, `CLOUDMERSIVE_API_KEY` | For uploads | Virus scanning. With provider `none`, uploads stay "pending" and cannot be opened (this is deliberate). |
 
 Use the **same** `SESSION_SECRET`, `LINK_SECRET`, `CRON_SECRET` and `MFA_ENCRYPTION_KEY` on every host that shares the database. Use long random values (at least 32 characters). Never commit them.
