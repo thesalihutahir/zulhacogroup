@@ -38,7 +38,7 @@ export default async function System() {
           ))}
         </ul>
       </section>
-      {owner && <TestDataPanel status={tdStatus} />}
+      {owner && <TestDataPanel status={tdStatus} email={me.email || ""} />}
     </div>
   );
 }

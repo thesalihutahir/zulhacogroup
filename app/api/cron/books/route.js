@@ -1,4 +1,5 @@
 import { cronAuthorized } from "@/lib/cron";
+import { freshStart } from "@/lib/clearing";
 import { json, bad } from "@/lib/api";
 import { notifyCapability } from "@/lib/notify";
 import { prepareMonth, preparedBooks, lagosToday, isMonthEnd } from "@/lib/books";
@@ -22,7 +23,10 @@ export async function GET(req) {
     const have = await preparedBooks(month, "group");
     if (lagosHour >= 23 && !(have && lagosToday(have.preparedMs) === today))
       done.push({ month, scopes: await prepareMonth(month) });
-  } else if (!(await preparedBooks(prev(month), "group")))
+  } else if (
+    prev(month) >= lagosToday((await freshStart()) || 0).slice(0, 7) &&
+    !(await preparedBooks(prev(month), "group"))
+  )
     done.push({ month: prev(month), scopes: await prepareMonth(prev(month), "Automatic, caught up") });
   for (const d of done)
     await notifyCapability("finance:reports_view", null, {

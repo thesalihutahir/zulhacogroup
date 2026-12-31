@@ -4,7 +4,7 @@ import { transferEvent } from "@/lib/transfers";
 import { accountPayment } from "@/lib/pay-accounts";
 import { settle, getAttempt } from "@/lib/payments";
 import { refundProcessed, refundFailed } from "@/lib/refunds";
-import { clearingNow } from "@/lib/clearing";
+import { beforeFresh, clearingNow, freshStart } from "@/lib/clearing";
 import { heard } from "@/lib/paystack-health";
 import { postOrFlag } from "@/lib/money-issues";
 import { notifyCapability } from "@/lib/notify";
@@ -142,7 +142,7 @@ async function chargeSuccess(d) {
   if (d.channel === "dedicated_nuban") return accountPayment(d, "webhook");
   const ref = String(d.reference || "");
   const r = await settle(ref, d, "webhook");
-  if (r !== "unknown") return;
+  if (r !== "unknown" || beforeFresh(d, await freshStart())) return;
   // A monthly donation renewing: Paystack creates the reference, so record it as a new donation.
   if (d.plan?.plan_code || d.subscription) {
     const id = `ZGR-${ref}`,
