@@ -101,6 +101,50 @@ test("the guide price gives a total and nothing about how it is made", async () 
   assert.equal((await call(guide.POST, { item: "wed", qty: 10 })).total, null); // under the smallest order
   assert.equal((await call(guide.POST, { item: "nothing", qty: 10 })).total, null);
 });
+test("extras picked on the form count in the guide price and reach the job, checked against the price list", async () => {
+  await customer(null);
+  await db()
+    .collection("priceItems")
+    .doc("flex")
+    .set({
+      name: "Flex banner",
+      division: "prints",
+      sold: "size",
+      cost: 200,
+      prices: [{ from: 1, each: 300 }],
+      options: [
+        { label: "Eyelets", price: 1000 },
+        { label: "Stand", price: 5000 },
+      ],
+      online: true,
+    });
+  const size = { w: 6, h: 4 },
+    ask = { item: "flex", qty: 2, size };
+  assert.equal((await call(guide.POST, ask)).total, 14400);
+  assert.equal((await call(guide.POST, { ...ask, extras: ["Eyelets"] })).total, 16400);
+  assert.equal((await call(guide.POST, { ...ask, extras: ["Made up"] })).total, 14400);
+  const r = await call(
+    send.POST,
+    form({
+      priceItemId: "flex",
+      extras: ["Stand", "Made up"],
+      size,
+      answers: { product: "Flex banner", quantity: "2" },
+    })
+  );
+  assert.equal(r.status, 200, r.error);
+  const q = await one("requests", "ref", r.ref);
+  assert.deepEqual([q.priceItemId, q.extras, q.size, q.answers.extras], ["flex", ["Stand"], size, "Stand"]);
+  // Staff open the job: the first price starts from exactly that.
+  const { loadJobPage } = await import("../../lib/job-page.js");
+  const { getStaff } = await import("../../lib/session.js");
+  globalThis.__cookie = await signSession({ uid: "desk", email: "desk@x.com", staff: true, mfa: "ok" }, 3600);
+  const page = await loadJobPage(await getStaff(), q.id);
+  assert.deepEqual([page.asked.priceItemId, page.asked.options, page.asked.unitPrice], ["flex", [1], 12200]);
+  // An item of another division, or none at all, is never priced.
+  const odd = await call(send.POST, form({ priceItemId: "a/b", extras: ["Stand"] }));
+  assert.deepEqual((await one("requests", "ref", odd.ref)).extras, []);
+});
 test("paying the rest early: one balance bill, made once, for its owner only", async () => {
   await customer(null);
   const r = await call(
@@ -121,21 +165,18 @@ test("paying the rest early: one balance bill, made once, for its owner only", a
     summary: "200 wedding cards",
     history: [],
   });
-  await db()
-    .collection("invoices")
-    .doc("dep")
-    .set({
-      number: "INV-DEP",
-      orderId: "o1",
-      requestId: q.id,
-      ref: r.ref,
-      kind: "deposit",
-      net: 45000,
-      status: "paid",
-      total: 45000,
-      paid: 45000,
-      createdMs: 1,
-    });
+  await db().collection("invoices").doc("dep").set({
+    number: "INV-DEP",
+    orderId: "o1",
+    requestId: q.id,
+    ref: r.ref,
+    kind: "deposit",
+    net: 45000,
+    status: "paid",
+    total: 45000,
+    paid: 45000,
+    createdMs: 1,
+  });
   await customer("eve@example.com");
   assert.ok((await call(act.POST, { ref: r.ref, action: "pay_balance" })).status >= 400);
   await customer("bola@example.com");

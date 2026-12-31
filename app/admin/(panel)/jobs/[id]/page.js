@@ -53,6 +53,7 @@ export default async function JobPage({ params, searchParams }) {
       priceList={priceList}
       pricingRules={page.pricingRules}
       what={r.summary || ""}
+      asked={page.asked}
     />
   );
   const answers = Object.entries(r.answers || {}).filter(([, v]) => v);

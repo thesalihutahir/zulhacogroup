@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
-import { bucket, db, FieldValue } from "@/lib/firebase-admin";
+import { bucket, db, FieldValue, snap } from "@/lib/firebase-admin";
 import { json, bad, readJson, limited, newSalt, trackUrl, sameOrigin } from "@/lib/api";
 import { getCustomer } from "@/lib/session";
 import { nextRef } from "@/lib/refs";
@@ -16,6 +16,8 @@ import { notifyCapability } from "@/lib/notify";
 import { assignSales } from "@/lib/jobs";
 import { passOk } from "@/lib/upload-pass";
 import { takesRequests } from "@/lib/core/quote-divisions.js";
+import { extrasPicked } from "@/lib/core/request-form.js";
+import { priceItem } from "@/lib/core/pricing.js";
 import { replyWithin } from "@/lib/core/hours-view.js";
 
 export const maxDuration = 60;
@@ -26,6 +28,11 @@ const schema = z.object({
   serviceTitle: z.string().max(200).optional().nullable(),
   summary: z.string().max(140).optional().nullable(), // "200 wedding cards": the job's name until it is priced
   priceItemId: z.string().max(100).optional().nullable(),
+  extras: z.array(z.string().max(200)).max(20).optional(), // the item's extras they ticked, by name
+  size: z
+    .object({ w: z.number().positive().max(1000), h: z.number().positive().max(1000) })
+    .optional()
+    .nullable(), // in feet, for an item sold by size
   answers: z.record(z.string(), z.string().max(2000)).default({}),
   artworkStatus: z.string().max(40).optional().nullable(),
   deadline: z.string().max(40).optional().nullable(),
@@ -88,6 +95,13 @@ export async function POST(req) {
     if (Number((await file.getMetadata())[0].size) > MAX_FILE_BYTES) return bad(`${f.name} is larger than 25 MB.`);
   }
 
+  // What they picked from the price list, checked against it, so staff can price exactly that.
+  const listed =
+    b.priceItemId && !b.priceItemId.includes("/") ? await db().collection("priceItems").doc(b.priceItemId).get() : null;
+  const item = listed?.exists ? priceItem(snap(listed), settings.pricingRules) : null,
+    picked = item?.division === b.division && item.online ? item : null,
+    extras = picked ? extrasPicked(picked, b.extras).map((i) => picked.options[i].label) : [];
+
   const ref = await nextRef(b.division);
   const salt = newSalt();
   const now = Date.now();
@@ -101,8 +115,10 @@ export async function POST(req) {
     serviceSlug: b.serviceSlug || null,
     serviceTitle: b.serviceTitle || null,
     summary: b.summary || null,
-    priceItemId: b.priceItemId || null,
-    answers: b.answers,
+    priceItemId: picked?.id || null,
+    extras,
+    size: picked?.sold === "size" ? b.size || null : null,
+    answers: { ...b.answers, ...(extras.length ? { extras: extras.join(", ") } : {}) },
     artworkStatus: b.artworkStatus || null,
     deadline: b.deadline || null,
     delivery: b.delivery || null,

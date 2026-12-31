@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openDivisions, quoteDivisions, requestLink, takesRequests } from "../lib/core/quote-divisions.js";
-import { choicesFor, itemKey, requestSummary } from "../lib/core/request-form.js";
+import { askedLine, choicesFor, extrasPicked, itemKey, requestSummary } from "../lib/core/request-form.js";
 import { clientJob, happenings, heroOf, toPay } from "../lib/core/client-view.js";
 
 test("request form divisions: only Prints until someone switches another on", () => {
@@ -21,6 +21,37 @@ test("request form: the price list's names, or the usual list while it is empty"
   assert.deepEqual(choicesFor("prints", items), [{ id: "a", name: "Wedding card", minQty: 50, priced: true }]); // no costs
   assert.ok(choicesFor("prints", []).some((c) => c.name === "Flyers" && !c.priced));
   assert.equal(itemKey("prints"), "product");
+});
+test("request form: an item's extras are offered with their price, and start the price staff give", () => {
+  const card = {
+    id: "w",
+    name: "Wedding card",
+    division: "prints",
+    sold: "number",
+    cost: 200,
+    prices: [{ from: 50, each: 400 }],
+    options: [
+      { label: "Foil paper", price: 50 },
+      { label: "Hard cover", price: 150 },
+      { label: "Hard cover", price: 999 },
+    ],
+    online: true,
+  };
+  assert.deepEqual(choicesFor("prints", [card])[0].extras, [
+    { label: "Foil paper", price: 50 },
+    { label: "Hard cover", price: 150 },
+  ]);
+  assert.deepEqual(extrasPicked(card, ["Hard cover", "Gone", "Foil paper", "Foil paper"]), [0, 1]);
+  assert.deepEqual(extrasPicked(card, "Foil paper"), []);
+  const r = { priceItemId: "w", extras: ["Hard cover"], answers: { quantity: "200" }, createdMs: now };
+  const line = askedLine(r, [card]);
+  assert.deepEqual(
+    [line.description, line.qty, line.unitPrice, line.options, line.urgent],
+    ["Wedding card, Hard cover", 200, 550, [1], false]
+  );
+  // Needed the next day: the urgent price they were shown.
+  assert.equal(askedLine({ ...r, deadline: "2026-12-29" }, [card]).unitPrice, 660);
+  assert.equal(askedLine({ ...r, priceItemId: "gone" }, [card]), null);
 });
 test("a request reads like a job", () => {
   assert.equal(requestSummary("Wedding card with envelope", 200), "200 wedding cards with envelope");

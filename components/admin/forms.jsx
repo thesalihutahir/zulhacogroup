@@ -184,6 +184,14 @@ const firstLine = (what) => {
   const m = /^([\d,]+)\s+(.+)$/.exec(what.trim());
   return m ? { ...emptyLine, qty: m[1].replace(/,/g, ""), description: m[2] } : { ...emptyLine, description: what };
 };
+/** A line worked out already, ready to change. */
+const typedLine = (l) => ({ ...l, qty: String(l.qty), unitPrice: plainMoney(l.unitPrice || "") });
+/** "With Foil paper, urgent (under 48 hours)": what a line's price counts besides the item itself. */
+const withExtras = (l, list) => {
+  const own = list.find((x) => x.id === l.priceItemId)?.options || [],
+    all = [...(l.options || []).map((i) => own[i]?.label), l.urgent && "urgent (under 48 hours)"].filter(Boolean);
+  return l.priceItemId && all.length ? `With ${all.join(", ")}` : undefined;
+};
 /** How many to start with: the smallest order, or one when it is sold by size. */
 const firstQty = (item) => String(item && item.sold !== "size" ? smallest(item) : 1);
 /** What the line's price asks for: a director below the list price, both directors and a reason below the lowest. */
@@ -198,11 +206,12 @@ export function QuoteEditor({
   priceList = [],
   pricingRules = {},
   what = "",
+  asked = null,
 }) {
   const { busy, run, router } = useAct(),
     dialogs = useDialogs();
   const [qid, setQid] = useState(null),
-    [lines, setLines] = useState([quotes.length ? { ...emptyLine } : firstLine(what)]),
+    [lines, setLines] = useState([asked ? typedLine(asked) : quotes.length ? { ...emptyLine } : firstLine(what)]),
     [notes, setNotes] = useState(""),
     [days, setDays] = useState(String(pricingRulesOf(pricingRules).quoteValidDays)),
     [reason, setReason] = useState(""),
@@ -224,7 +233,7 @@ export function QuoteEditor({
   const total = lines.reduce((s, l) => s + num(l.qty) * num(l.unitPrice), 0);
   const load = (q) => {
     setQid(q.id);
-    setLines(q.items.map((i) => ({ ...i, qty: String(i.qty), unitPrice: plainMoney(i.unitPrice) })));
+    setLines(q.items.map(typedLine));
     setNotes(q.notes || "");
     setReason(q.overrideReason || "");
     setDays(String(q.validDays || pricingRulesOf(pricingRules).quoteValidDays));
@@ -350,7 +359,7 @@ export function QuoteEditor({
           {lines.map((l, i) => (
             <div key={i} className={`space-y-3.5 ${i ? "border-t border-line pt-3.5" : ""}`}>
               {priceList.length > 0 && l.kind !== "design" && (
-                <Field label={i ? "Next item" : "Item"}>
+                <Field label={i ? "Next item" : "Item"} hint={withExtras(l, priceList)}>
                   {(p) => (
                     <Select
                       {...p}

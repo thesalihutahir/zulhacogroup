@@ -17,7 +17,7 @@ import { sizeText } from "@/lib/core/pricing.js";
 import { Button, Icon, Spinner } from "@/components/ui/core";
 import { StickyBar } from "@/components/ui/app";
 import { Item, Items } from "@/components/ui/rows";
-import { Field, FileDropzone, DatePicker, Select, Textarea, TextInput } from "@/components/ui/forms";
+import { Checkbox, Field, FileDropzone, DatePicker, Select, Textarea, TextInput } from "@/components/ui/forms";
 import { useToast } from "@/components/ui/feedback";
 
 const DRAFT = "zg_request",
@@ -52,7 +52,8 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
       item: hit ? hit.id : start.item ? OTHER : "",
       other: hit ? "" : start.item,
       qty: start.qty,
-      size: { w: "", h: "" },
+      size: start.size ? { w: String(start.size.w), h: String(start.size.h) } : { w: "", h: "" },
+      extras: start.extras,
       due: "",
       notes: start.notes,
       name: signedIn?.name || "",
@@ -82,7 +83,9 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
   const choice = d.choices.find((c) => c.id === s.item) || null;
   const itemName = s.item === OTHER ? s.other.trim() : choice?.name || "",
     size = choice?.size ? sizeOf(s.size) : undefined,
-    qty = d.quantity ? Number(s.qty) || 0 : 0;
+    qty = d.quantity ? Number(s.qty) || 0 : 0,
+    // Only this item's own extras count: one kept from an earlier choice or an older price list does not.
+    extras = (choice?.extras || []).map((x) => x.label).filter((x) => s.extras?.includes(x));
 
   // Bring back what was typed before, unless they came to order something in particular.
   useEffect(() => {
@@ -116,7 +119,7 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
     } catch {}
   }, [d.id, s, step, files, done]);
 
-  // The guide price follows the item, the number and the date.
+  // The guide price follows the item, its extras, the number and the date.
   const priced = choice?.priced && qty > 0 && (!choice.size || size),
     sized = sizeText(size);
   useEffect(() => {
@@ -124,14 +127,14 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
     if (!priced) return;
     let live = true;
     const t = setTimeout(async () => {
-      const r = await post("/api/requests/price", { item: s.item, qty, size, due: s.due }).catch(() => null);
+      const r = await post("/api/requests/price", { item: s.item, qty, size, extras, due: s.due }).catch(() => null);
       if (live && r?.total) setGuide(r.total);
     }, 350);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [priced, s.item, qty, sized, s.due]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [priced, s.item, qty, sized, extras.join("|"), s.due]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function next() {
     const e = {};
@@ -205,6 +208,8 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
         serviceTitle: start.service?.title === itemName ? start.service.title : null,
         summary,
         priceItemId: choice?.priced ? choice.id : null,
+        extras,
+        size: size || null,
         answers: {
           [d.key]: itemName,
           ...(qty ? { quantity: String(qty) } : {}),
@@ -320,6 +325,24 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
               </Field>
             )}
             {choice?.size && <SizeFields value={s.size} onChange={(v) => set("size", v)} />}
+            {choice?.extras && (
+              <fieldset>
+                <legend className="field-label">Extras</legend>
+                <div className="grid justify-items-start">
+                  {choice.extras.map((x) => (
+                    <Checkbox
+                      key={x.label}
+                      className="min-h-[44px] items-center"
+                      checked={extras.includes(x.label)}
+                      onChange={(on) =>
+                        set("extras", on ? [...extras, x.label] : extras.filter((label) => label !== x.label))
+                      }
+                      label={x.price ? `${x.label}, ${naira(x.price)} each` : x.label}
+                    />
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <div className={`grid gap-3.5 ${d.quantity ? "grid-cols-2" : ""}`}>
               {d.quantity && (
                 <Field
@@ -526,6 +549,7 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
             rows={[
               ["Item", qty ? `${itemName}, ${qty.toLocaleString("en-NG")}` : itemName],
               sized ? ["Size", sized] : null,
+              extras.length ? ["Extras", extras.join(", ")] : null,
               s.due ? ["Needed by", shortDay(s.due)] : null,
               sent.length ? [sent.length > 1 ? "Files" : "File", sent.length > 1 ? sent.length : sent[0].name] : null,
               guide ? ["Guide price", naira(guide)] : null,

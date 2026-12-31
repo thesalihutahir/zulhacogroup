@@ -116,13 +116,15 @@ export default async function RequestQuote({ searchParams }) {
   };
 
   // What we already know: "Order again", a service page, or a link that names the product.
-  const start = { item: "", qty: "", notes: "", service: null },
+  const start = { item: "", qty: "", notes: "", extras: [], size: null, service: null },
     key = itemKey(asked);
   if (before?.division === asked)
     Object.assign(start, {
       item: String(before.answers?.[key] || before.summary || before.serviceTitle || "").slice(0, 120),
       qty: String(before.answers?.quantity || "").replace(/\D/g, ""),
       notes: String(before.answers?.notes || ""),
+      extras: before.extras || [],
+      size: before.size || null,
     });
   else {
     const svc = services.find((s) => s.slug === q?.service && s.division === asked);
