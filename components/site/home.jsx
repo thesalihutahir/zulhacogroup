@@ -41,6 +41,16 @@ const PLACES = {
   ],
 };
 
+/** A picture of published work opens that work's page. */
+const WorkLink = ({ href, children }) =>
+  href ? (
+    <Link href={href} className="press block h-full w-full">
+      {children}
+    </Link>
+  ) : (
+    children
+  );
+
 /** Finished work in one bento grid. */
 export function WorkGrid({ pictures }) {
   const places = PLACES[pictures.length] || [];
@@ -51,14 +61,16 @@ export function WorkGrid({ pictures }) {
           key={p.id}
           className={`overflow-hidden rounded-[20px] bg-panel ${places[i] || ""} ${i > 4 ? "max-sm:hidden" : ""}`}
         >
-          <Picture
-            p={p}
-            sizes={
-              /col-span-2/.test(places[i] || "")
-                ? "(min-width: 1024px) 580px, 100vw"
-                : "(min-width: 1024px) 285px, 50vw"
-            }
-          />
+          <WorkLink href={p.href}>
+            <Picture
+              p={p}
+              sizes={
+                /col-span-2/.test(places[i] || "")
+                  ? "(min-width: 1024px) 580px, 100vw"
+                  : "(min-width: 1024px) 285px, 50vw"
+              }
+            />
+          </WorkLink>
         </li>
       ))}
     </ul>

@@ -1,5 +1,6 @@
 import { json, bad, staffGuard } from "@/lib/api";
 import { loadContentList } from "@/lib/content-page";
+import { loadWorkList } from "@/lib/work-page";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req, { params }) {
   const g = await staffGuard("content:edit");
   if (g.error) return g.error;
-  const list = await loadContentList((await params).type);
+  const { type } = await params;
+  const list = type === "portfolio" ? await loadWorkList(g.staff) : await loadContentList(type);
   return list ? json(list) : bad("Not found", 404);
 }
