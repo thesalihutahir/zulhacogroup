@@ -1,19 +1,23 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Icon } from "@/components/ui/core";
+import { Avatar, Icon } from "@/components/ui/core";
 import { Modal } from "@/components/ui/overlay";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import WorldLogo from "./WorldLogo";
 import { DIVISION_ICON } from "@/components/site/web";
 import { DIVISION_SHORT } from "@/lib/world";
 import { LEGAL_LINKS, isActive } from "@/lib/app-nav";
-import { seemsSignedIn } from "@/lib/signed-in";
+import { useMe } from "./useMe";
 import { askUrl, divisionUrl, mainUrl } from "@/lib/core/division-address.js";
 import site from "@/lib/site.json";
 
 /* The public website's own chrome (approved 23 Dec 2026): a normal website header with links, a phone menu and a
    footer. The signed-in account and the admin have their own frame. */
+
+/** The sign-in page that comes back to this address when it can. */
+const SIGN_IN = "/account/login",
+  SIGN_UP = "/account/login?mode=signup";
 
 /** Header links. Sections with nothing published (`hide`) are left out. */
 export const SITE_LINKS = [
@@ -46,15 +50,15 @@ const current = (path, href) =>
       ? path === "/services" || path.startsWith("/divisions")
       : isActive(path, href);
 
-export function SiteHeader({ path, div, home = false, hide = [], quote: quotes = {} }) {
+export function SiteHeader({ path, div, home = false, hide = [], quote: quotes = {}, whatsapp }) {
   const [menu, setMenu] = useState(false),
-    [mine, setMine] = useState(false);
-  useEffect(() => setMine(seemsSignedIn()), [path]);
+    me = useMe(path);
   useEffect(() => setMenu(false), [path]);
   const links = home ? divisionLinks(div, hide) : SITE_LINKS.filter(shown(hide)).map(([h, l]) => [h, l, h]);
   const main = home ? mainUrl : (p) => p;
   const ask = quotes[div || "group"] || { open: true, href: "/request-quote" },
-    quote = div === "aid" ? main("/donate") : div ? askUrl(div, ask) : ask.href;
+    quote = div === "aid" ? main("/donate") : div ? askUrl(div, ask) : ask.href,
+    quoteLabel = div === "aid" ? "Donate" : ask.open ? "Request a quote" : "Contact us";
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-page/90 backdrop-blur-md safe-t print:hidden">
@@ -64,11 +68,11 @@ export function SiteHeader({ path, div, home = false, hide = [], quote: quotes =
             aria-label={div ? `Zulhaco ${DIVISION_SHORT[div]} home` : "Zulhaco Group home"}
             className="flex min-h-[44px] shrink-0 items-center gap-2.5 text-fg no-underline"
           >
-            {/* Below 380px the full logo would be too small to read beside the button, so the symbol stands alone. */}
-            <WorldLogo shape="symbol" className="h-8 -translate-y-[3px] min-[380px]:hidden" label="" />
+            {/* Below 340px the full logo would be too small to read beside the buttons, so the symbol stands alone. */}
+            <WorldLogo shape="symbol" className="h-8 -translate-y-[3px] min-[340px]:hidden" label="" />
             <WorldLogo
               world={div || "group"}
-              className="hidden h-10 -translate-y-[3px] min-[380px]:block sm:h-12"
+              className="hidden h-9 -translate-y-[3px] min-[340px]:block min-[380px]:h-10 sm:h-12"
               label=""
             />
           </Link>
@@ -88,27 +92,12 @@ export function SiteHeader({ path, div, home = false, hide = [], quote: quotes =
             </ul>
           </nav>
           <div className="ml-auto flex items-center gap-2 lg:ml-0">
-            <Link
-              href={main("/account")}
-              className="hidden min-h-[44px] items-center gap-2 rounded-full border-2 border-line px-4 text-[15px] font-semibold text-fg no-underline transition-colors hover:border-fg/40 sm:inline-flex"
-            >
-              <Icon name="user" size={18} />
-              {mine ? "My account" : "Sign in"}
-            </Link>
+            <AccountButton me={me} main={main} />
             <Link
               href={quote}
-              className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-on-primary no-underline transition-colors hover:bg-primary-hover sm:min-h-[44px] sm:px-5 sm:text-[15px]"
+              className="hidden min-h-[44px] items-center whitespace-nowrap rounded-full bg-primary px-5 text-[15px] font-semibold text-on-primary no-underline transition-colors hover:bg-primary-hover sm:inline-flex"
             >
-              {div === "aid" ? (
-                "Donate"
-              ) : !ask.open ? (
-                "Contact us"
-              ) : (
-                <>
-                  <span className="sm:hidden">Get a quote</span>
-                  <span className="hidden sm:inline">Request a quote</span>
-                </>
-              )}
+              {quoteLabel}
             </Link>
             <button
               type="button"
@@ -123,7 +112,8 @@ export function SiteHeader({ path, div, home = false, hide = [], quote: quotes =
         </div>
       </header>
       <Modal open={menu} onClose={() => setMenu(false)} title="Menu" size="sm">
-        <nav aria-label="Menu" className="grid gap-5">
+        <nav aria-label="Menu" className="grid grid-cols-[minmax(0,1fr)] gap-5">
+          <AccountCard me={me} main={main} close={() => setMenu(false)} />
           <ul className="grid">
             {links.map(([h, l, to]) => (
               <li key={h}>
@@ -157,29 +147,146 @@ export function SiteHeader({ path, div, home = false, hide = [], quote: quotes =
               ))}
             </ul>
           </div>
-          <Link
-            href={main("/account")}
-            onClick={() => setMenu(false)}
-            className="flex min-h-[50px] items-center justify-center gap-2 rounded-full border-2 border-line font-semibold text-fg no-underline"
-          >
-            <Icon name="user" size={18} />
-            {mine ? "My account" : "Sign in to your account"}
-          </Link>
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted">Appearance</span>
             <ThemeToggle compact />
           </div>
         </nav>
       </Modal>
+      <AskBar path={path} href={quote} label={quoteLabel} whatsapp={div === "aid" ? null : whatsapp} />
     </>
   );
 }
 
-/** The footer. A phone gets the short one: the logo, one way to call and to write, and three pages. */
-export function SiteFooter({ home = false, hide = [], hours = [], phones = [], email }) {
+const pill =
+  "inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-line text-[15px] font-semibold text-fg no-underline transition-colors hover:border-fg/40";
+
+/** Always in view, on every page and screen: "Sign in", or the customer's own picture and name once they have. */
+function AccountButton({ me, main }) {
+  if (!me)
+    return (
+      <Link href={main(SIGN_IN)} className={`${pill} whitespace-nowrap px-4`}>
+        <Icon name="user" size={18} />
+        Sign in
+      </Link>
+    );
+  const name = me.first || "My account";
+  return (
+    <Link href={main("/account")} aria-label="My account, you are signed in" className={`${pill} pl-1.5 pr-4`}>
+      <span className="relative">
+        <Avatar name={me.first || me.email || "Me"} src={me.photo} size={30} />
+        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-success-solid ring-2 ring-page" />
+      </span>
+      <span className="max-w-[92px] truncate sm:max-w-[140px]">{name}</span>
+    </Link>
+  );
+}
+
+/** The top of the phone menu: whether the visitor is signed in, and what they can do about it. */
+function AccountCard({ me, main, close }) {
+  const solid =
+      "flex min-h-[48px] items-center justify-center rounded-full bg-primary px-3 text-[15px] font-semibold text-on-primary no-underline",
+    line =
+      "flex min-h-[48px] items-center justify-center rounded-full whitespace-nowrap border-2 border-line px-1.5 text-[15px] font-semibold text-fg no-underline";
+  if (!me)
+    return (
+      <div className="min-w-0 rounded-[20px] bg-panel p-4">
+        <p className="font-semibold">You are not signed in</p>
+        <p className="mt-0.5 text-sm text-muted">Sign in to see your prices, pay and follow your jobs.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Link href={main(SIGN_IN)} onClick={close} className={solid}>
+            Sign in
+          </Link>
+          <Link href={main(SIGN_UP)} onClick={close} className={line}>
+            Create account
+          </Link>
+        </div>
+      </div>
+    );
+  return (
+    <div className="min-w-0 rounded-[20px] bg-panel p-4">
+      <div className="flex items-center gap-3">
+        <Avatar name={me.first || me.email || "Me"} src={me.photo} size={44} />
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{me.first ? `Hello, ${me.first}` : "You are signed in"}</p>
+          {me.email && <p className="truncate text-sm text-muted">Signed in as {me.email}</p>}
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Link href={main("/account")} onClick={close} className={solid}>
+          My account
+        </Link>
+        <Link href={main("/account/jobs")} onClick={close} className={line}>
+          My jobs
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+// Pages that already are the answer to "what do I do next", or that are about something else.
+const NO_BAR = /^\/(account|contact|donate|unsubscribe|v|offline)(\/|$)/;
+
+/** Phones: the request button stays at the bottom of the screen once the page's own first button has scrolled away. */
+function AskBar({ path, href, label, whatsapp }) {
+  const [on, setOn] = useState(false);
+  const off = NO_BAR.test(path);
+  useEffect(() => {
+    if (off) return;
+    // Away again where the page ends with its own request button and the footer.
+    const end = document.getElementById("start") || document.querySelector("footer");
+    const look = () =>
+      setOn(window.scrollY > 420 && !(end && end.getBoundingClientRect().top < window.innerHeight - 60));
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, [off, path]);
+  if (off) return null;
+  return (
+    <div
+      inert={!on}
+      className={`fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-page/95 backdrop-blur-md transition-transform duration-300 ease-out motion-reduce:transition-none sm:hidden print:hidden ${on ? "" : "translate-y-full"}`}
+    >
+      <div className="safe-b">
+        <div className="wrap flex items-center gap-2 py-2.5">
+          <Link
+            href={href}
+            className="press flex min-h-[50px] flex-1 items-center justify-center rounded-full bg-primary font-semibold text-on-primary no-underline"
+          >
+            {label}
+          </Link>
+          {whatsapp && (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with us on WhatsApp"
+              className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full border-2 border-line text-fg"
+            >
+              <Icon name="whatsapp" size={24} />
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The footer. Its logo is the division's own on that division's pages. A phone gets the short one: the logo, one way to call and to write, and three pages. */
+export function SiteFooter({ div, home = false, hide = [], hours = [], phones = [], email }) {
   const c = site.company;
   const main = home ? mainUrl : (p) => p;
   const company = COMPANY_LINKS.filter(shown(home ? [] : hide)).map(([h, l]) => [main(h), l]);
+  const logo = (className) => (
+    <span data-world={div || "group"} className="inline-flex text-on-band">
+      <WorldLogo
+        world={div || "group"}
+        onBand
+        className={className}
+        label={div ? `Zulhaco ${DIVISION_SHORT[div]}` : "Zulhaco Group"}
+      />
+    </span>
+  );
   const round =
     "grid h-11 w-11 place-items-center rounded-full border-2 border-on-band/25 text-on-band transition-colors hover:border-on-band/70";
   return (
@@ -187,7 +294,7 @@ export function SiteFooter({ home = false, hide = [], hours = [], phones = [], e
       <div className="wrap pb-6 pt-8 sm:pb-8 sm:pt-16">
         <div className="sm:hidden">
           <div className="flex items-center justify-between gap-4">
-            <WorldLogo world="group" onBand className="h-11 text-on-band" label="Zulhaco Group" />
+            {logo("h-11")}
             <div className="flex gap-2">
               {phones[0] && (
                 <a href={`tel:${phones[0]}`} aria-label={`Call ${phones[0]}`} className={round}>
@@ -215,7 +322,7 @@ export function SiteFooter({ home = false, hide = [], hours = [], phones = [], e
         </div>
         <div className="hidden grid-cols-2 gap-8 sm:grid lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div className="col-span-2 lg:col-span-1">
-            <WorldLogo world="group" onBand className="h-14 text-on-band" label="Zulhaco Group" />
+            {logo("h-14")}
             <p className="mt-5 max-w-xs text-[15px] leading-relaxed">
               {c.legal} · {c.rc}
               <br />

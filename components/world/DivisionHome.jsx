@@ -218,7 +218,10 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
             <h2 className="!text-[clamp(2rem,4.5vw,3.25rem)] !font-bold !leading-[1.05] !tracking-[-0.04em]">
               Tell us what you need.
             </h2>
-            <p className="mt-3 text-[17px] text-on-band/80">You receive a clear quotation before any work begins.</p>
+            <p className="mt-3 text-[17px] text-on-band/80">
+              You receive a clear quotation before any work begins.
+              {ask.open && " You don’t need an account to ask."}
+            </p>
           </div>
           <Link href={quote} className={`${pill} bg-on-band text-band active:scale-[0.98]`}>
             {ask.label}

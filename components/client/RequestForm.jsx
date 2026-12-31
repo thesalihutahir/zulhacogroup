@@ -275,6 +275,30 @@ export default function RequestForm({ division: d, start, fresh, me: signedIn, h
       <Screen world={world}>
         <PageHead title="What do you need?" sub="Step 1 of 2" back={home} />
         <div className="space-y-3 pb-24 sm:pb-0">
+          <section className="flex items-center justify-between gap-4 rounded-card bg-card px-[18px] py-3.5 shadow-sm">
+            {me ? (
+              <p className="flex min-w-0 items-center gap-2.5 text-[15px]">
+                <Icon name="success" size={20} className="shrink-0 text-success-fg" />
+                <span className="min-w-0 truncate">Signed in as {me.email}</span>
+              </p>
+            ) : (
+              <>
+                <p className="text-[15px] leading-snug">
+                  <span className="font-medium">You don&rsquo;t need an account to ask.</span>
+                  <span className="block text-[13px] text-muted">
+                    Have one already? Sign in and we fill in your details.
+                  </span>
+                </p>
+                <Button
+                  href={mainUrl(`/account/login?next=${encodeURIComponent(`/request-quote?division=${d.id}`)}`)}
+                  variant="outline"
+                  className="shrink-0"
+                >
+                  Sign in
+                </Button>
+              </>
+            )}
+          </section>
           <section className={card}>
             <Field label="Item" error={errs.item}>
               {(p) => (

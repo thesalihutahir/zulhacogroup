@@ -6,6 +6,7 @@ import AttributionCapture from "@/components/site/AttributionCapture";
 import { WorldSync } from "@/components/theme/WorldSync";
 import { DIVISION_IDS, requestLink } from "@/lib/core/quote-divisions.js";
 import site from "@/lib/site.json";
+import { waLink } from "@/lib/format";
 
 /** Public shell. The page colour world is kept on <html> by WorldSync, so header and page follow the division.
  *  `division`: this is that division's own website, so the menu is about the division.
@@ -19,6 +20,7 @@ export default async function PublicShell({ division = null, children }) {
   const contact = {
     phones: s.phones || [],
     email: s.email,
+    whatsapp: s.whatsapp && waLink(s.whatsapp, "Hello Zulhaco, I'd like to make an enquiry."),
     hours: s.hoursText || site.company.hours || [],
   };
   return (

@@ -37,7 +37,7 @@ export default async function Faq() {
         {
           id: "d",
           title: "Do I need an account?",
-          body: "Yes, to request a quote online. Create one with your email and a password, or continue with Google. Your account keeps every request, quote, order and invoice, and only you can accept quotes for your orders. If you visit us or call, our staff can record your request for you without an account.",
+          body: "Not to ask for a price. Tell us what you need and leave your name, phone number and email address; we send you a link that opens your account, with no password to make. You sign in to accept the price, pay and follow the job. You can also create an account first, with Google or with your email and a password.",
         },
         {
           id: "e",

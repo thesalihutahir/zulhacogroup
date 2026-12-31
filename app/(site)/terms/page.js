@@ -29,8 +29,9 @@ export default async function Terms() {
       </Part>
       <Part id="account" title="Your account">
         <p>
-          You need an account to send a request online, and you must be 18 or over. Please give us correct details, keep
-          your password private, and tell us quickly if you think someone else has used your account.
+          You can send a request online without an account. To accept a quote, pay online and follow a job you sign in,
+          and you must be 18 or over. Please give us correct details, keep your password private, and tell us quickly if
+          you think someone else has used your account.
         </p>
       </Part>
       <Part id="quotes" title="Quotes and orders">
