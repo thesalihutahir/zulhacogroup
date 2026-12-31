@@ -24,7 +24,7 @@ import { readNote, writeNote } from "@/lib/shared-note";
 import { rememberSignedIn } from "@/lib/signed-in";
 import { Button, Icon } from "@/components/ui/core";
 import { Field, TextInput, PasswordInput } from "@/components/ui/forms";
-import { useToast } from "@/components/ui/feedback";
+import { useDialogs, useToast } from "@/components/ui/feedback";
 
 const safeNext = (n) =>
   typeof n === "string" && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/admin") ? n : "/account";
@@ -505,8 +505,16 @@ export function AccountVerify() {
 export function SignOutEverywhere() {
   const router = useRouter(),
     toast = useToast(),
+    dialogs = useDialogs(),
     [busy, setBusy] = useState(false);
   async function go() {
+    const sure = await dialogs.confirm({
+      title: "Sign out on all devices?",
+      message: "You will need to sign in again on every phone and computer, this one too.",
+      confirmLabel: "Sign out everywhere",
+      cancelLabel: "Stay signed in",
+    });
+    if (!sure) return;
     setBusy(true);
     try {
       const r = await fetch("/api/account/signout-all", { method: "POST" });

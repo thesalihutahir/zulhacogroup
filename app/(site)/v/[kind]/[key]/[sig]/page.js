@@ -1,7 +1,7 @@
-import { getStaff } from "@/lib/session";
+import { adminUrl } from "@/lib/core/division-address.js";
+import { verifyPath } from "@/lib/verify";
 import { checkCode } from "@/lib/verify-page";
-import { Icon } from "@/components/ui/core";
-import CollectButton from "@/components/docs/CollectButton";
+import { Button, Icon } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Check a document", robots: { index: false, follow: false } };
@@ -40,27 +40,20 @@ function Shell({ ok, title, sub, rows = [], children, paper = true }) {
 }
 
 export default async function Verify({ params }) {
-  const { kind, key: raw, sig } = await params;
-  const v = await checkCode(kind, decodeURIComponent(raw), sig, ["o", "r"].includes(kind) ? await getStaff() : null);
-  const c = v.collect;
+  const { kind, key: raw, sig } = await params,
+    key = decodeURIComponent(raw);
+  // Nobody is staff on the public pages: a job is handed over in the admin, which this page only leads to.
+  const v = await checkCode(kind, key, sig, null);
   return (
     <Shell ok={v.ok} paper={v.paper} title={v.title} sub={v.sub} rows={v.rows}>
-      {c &&
-        (c.state === "done" ? (
-          <p className="text-sm text-muted">This job is already marked as collected.</p>
-        ) : c.state === "not_ready" ? (
-          <p className="text-sm text-muted">This job is not marked Ready yet, so it cannot be handed over from here.</p>
-        ) : (
-          <>
-            {c.owed && (
-              <p className="rounded-card bg-warning-bg p-4 text-sm text-warning-fg">
-                There is still {c.owed} to pay. Collect it before handing over. If it is not paid, the job closes and
-                the amount is recorded as owed.
-              </p>
-            )}
-            <CollectButton id={c.id} code={sig} receipt={c.receipt} />
-          </>
-        ))}
+      {v.ok && ["o", "r"].includes(kind) && (
+        <div className="space-y-2">
+          <p className="text-sm text-muted">For Zulhaco staff only:</p>
+          <Button variant="outline" href={adminUrl(`/admin/scan?code=${encodeURIComponent(verifyPath(kind, key))}`)}>
+            Hand over in the admin
+          </Button>
+        </div>
+      )}
     </Shell>
   );
 }
