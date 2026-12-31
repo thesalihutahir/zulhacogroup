@@ -18,6 +18,12 @@ with its products, sample pictures and Order buttons (`components/site/Products.
 grid per page; website pictures everywhere else, never presented as our work. "Our story" is never public. On phones: `py-16`
 sections, at most five work pictures, and a footer of logo, call, email, three links and the legal line.
 
+**Our work (31 Dec 2026).** Finished work is written in Settings > Our work (`components/admin/work`, collection `portfolio`) and every
+field shows on the public pages (`components/site/WorkPage.jsx`): cover, name, kind, text, customer, month, all pictures. Each
+piece has its own page at `/portfolio/<name>` on its division's address, with a button to request something like it. The admin's preview
+uses the public card (`WorkCard`), so change both by changing it once. Rules are in `lib/core/work.js`. "Show it on the home page" puts
+a piece before the home page's own pictures and first in the list.
+
 The public pages are a normal company website, not an app (founders, 23 Dec 2026; mockups
 `redesign-2026-12/public-v2/`): a sticky header (logo, Home · Services · About · Our work · Contact, Sign in, Request a
 quote; a menu on phones), a charcoal footer with company details, and open full-width sections (`components/site/web.jsx`:
