@@ -44,6 +44,10 @@ test("a division's address shows that division's pages", () => {
   assert.equal(visit("https://prints.zulhacogroup.com/services/banners"), "shows /divisions/prints/services/banners");
   assert.equal(visit("https://aid.zulhacogroup.com/contact"), "shows /divisions/aid/contact");
   assert.equal(visit("https://apparel.zulhacogroup.com/portfolio"), "shows /divisions/apparel/portfolio");
+  assert.equal(
+    visit("https://prints.zulhacogroup.com/portfolio/gift-boxes"),
+    "shows /divisions/prints/portfolio/gift-boxes"
+  );
 });
 test("the old addresses of division pages lead to the new ones", () => {
   assert.equal(visit(`${S}/divisions/prints`), "to https://prints.zulhacogroup.com/");

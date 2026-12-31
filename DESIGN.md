@@ -24,6 +24,12 @@ and what to do. On phones the request button and WhatsApp stay at the bottom of 
 Every place that asks for a request says no account is needed. "What we offer" is slim cards on phones only. The footer carries the
 logo of the division whose page it is.
 
+**Our work (31 Dec 2026).** Finished work is written in Settings > Our work (`components/admin/work`, collection `portfolio`) and every
+field shows on the public pages (`components/site/WorkPage.jsx`): cover, name, kind, text, customer, month, all pictures. Each
+piece has its own page at `/portfolio/<name>` on its division's address, with a button to request something like it. The admin's preview
+uses the public card (`WorkCard`), so change both by changing it once. Rules are in `lib/core/work.js`. "Show it on the home page" puts
+a piece before the home page's own pictures and first in the list.
+
 The public pages are a normal company website, not an app (founders, 23 Dec 2026; mockups
 `redesign-2026-12/public-v2/`): a sticky header (logo, Home · Services · About · Our work · Contact, Sign in, Request a
 quote; a menu on phones), a charcoal footer with company details, and open full-width sections (`components/site/web.jsx`:

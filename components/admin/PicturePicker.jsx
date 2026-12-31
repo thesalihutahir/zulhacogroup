@@ -21,8 +21,9 @@ export async function sendPicture(file, folder, toast) {
   }
 }
 
-/** Pictures in a row of squares, with one square to add more. The first is the main one; tap another to make it first. */
-export default function PicturePicker({ label, hint, folder, max = 4, value, onChange, onBusy = () => {} }) {
+/** Pictures in a row of squares, with one square to add more. The first is the main one; tap another to make it first.
+ *  cover: a word to put on the first one, such as "Cover". */
+export default function PicturePicker({ label, hint, folder, max = 4, cover, value, onChange, onBusy = () => {} }) {
   const toast = useToast(),
     input = useRef(null),
     latest = useRef(value);
@@ -57,6 +58,11 @@ export default function PicturePicker({ label, hint, folder, max = 4, value, onC
             >
               <img src={u} alt="" className="h-full w-full object-cover" />
             </button>
+            {cover && i === 0 && (
+              <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-full bg-band px-2 py-0.5 text-[12px] font-semibold text-on-band">
+                {cover}
+              </span>
+            )}
             <button
               type="button"
               aria-label={`Remove picture ${i + 1}`}

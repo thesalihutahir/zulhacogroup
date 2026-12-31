@@ -3,13 +3,16 @@ import { notFound } from "next/navigation";
 import PageHead from "@/components/shell/PageHead";
 import { requireStaff } from "@/lib/session";
 import { loadContentList } from "@/lib/content-page";
+import { loadWorkList } from "@/lib/work-page";
+import WorkList from "@/components/admin/work/WorkList";
 import { Badge, Button, DataTable, EmptyState } from "@/components/ui/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Content" };
-export default async function ContentList({ params }) {
+export default async function ContentList({ params, searchParams }) {
   const { type } = await params;
-  await requireStaff("content:edit");
+  const staff = await requireStaff("content:edit");
+  if (type === "portfolio") return <WorkList {...await loadWorkList(staff)} query={await searchParams} />;
   const list = await loadContentList(type);
   if (!list) notFound();
   const { rows } = list;

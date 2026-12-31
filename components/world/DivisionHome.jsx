@@ -8,6 +8,7 @@ import { Band, Heading } from "@/components/site/web";
 import { JobExample, OfferCards, WorkGrid } from "@/components/site/home";
 import { DIVISION_WORDS, PRINTS_STEPS } from "@/lib/core/offer.js";
 import { pagePictures } from "@/lib/core/site-pictures.js";
+import { homeShots } from "@/lib/core/work.js";
 import { serviceImage } from "@/lib/images";
 import { waLink } from "@/lib/format";
 
@@ -70,10 +71,8 @@ export default function DivisionHome({ d, services = [], work = [], settings = {
     image: serviceImage(slug, i),
     href: divisionUrl(slug, `/services/${s.slug}`),
   }));
-  // Real work only: the pictures staff chose for the page, or the division's published projects.
-  const shots = pagePictures(slug, settings.pictures).length
-    ? pagePictures(slug, settings.pictures)
-    : work.filter((w) => w.images?.[0]).map((w) => ({ id: w.id, src: w.images[0], alt: w.title, own: true }));
+  // Real work only: the published work marked for this page, then the page's own pictures or the rest of the work.
+  const shots = homeShots(work, pagePictures(slug, settings.pictures));
   const grid = shots.length >= 8 ? shots.slice(0, 8) : shots.slice(0, 4);
 
   return (

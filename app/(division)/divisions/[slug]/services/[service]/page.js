@@ -1,11 +1,11 @@
 import { getSettings } from "@/lib/settings";
 import { requestLink } from "@/lib/core/quote-divisions.js";
 import { notFound, permanentRedirect } from "next/navigation";
-import { getProducts, getServices, getService, getDivision } from "@/lib/content";
+import { getPortfolio, getProducts, getServices, getService, getDivision } from "@/lib/content";
 import { FORM_FIELDS } from "@/lib/forms";
 import { HERO_OF, serviceImage, imageSrc } from "@/lib/images";
 import WorldImage from "@/components/ui/WorldImage";
-import { Icon } from "@/components/ui/core";
+import { Button, Icon } from "@/components/ui/core";
 import Link from "next/link";
 import { askUrl, divisionUrl } from "@/lib/core/division-address.js";
 import { DIVISION_WORDS, MOVED_SERVICES } from "@/lib/core/offer.js";
@@ -14,6 +14,7 @@ import { usualProducts } from "@/lib/core/products.js";
 import { serviceCard } from "@/lib/core/share.js";
 import Facts from "@/components/site/Facts";
 import Products from "@/components/site/Products";
+import { WorkCards } from "@/components/site/Work";
 import { Band, Heading } from "@/components/site/web";
 import { divisionMeta, serviceFacts, serviceText } from "@/lib/seo";
 
@@ -44,11 +45,13 @@ export default async function ServicePage({ params }) {
   if (!s || s.division !== division) notFound();
   const d = getDivision(division),
     sells = division !== "aid";
-  const [all, settings, own] = await Promise.all([
+  const [all, settings, own, work] = await Promise.all([
     getServices(division),
     getSettings(),
     sells ? getProducts(division, slug) : [],
+    getPortfolio(division),
   ]);
+  const done = work.filter((w) => w.service === slug).slice(0, 4);
   const products = own.length ? own : usualProducts(division, slug);
   const related = all.filter((x) => x.slug !== slug);
   const picture = (x) => x.images?.[0] || imageSrc(serviceImage(division, all.indexOf(x)));
@@ -137,6 +140,18 @@ export default async function ServicePage({ params }) {
               </li>
             ))}
           </ul>
+        </Band>
+      )}
+
+      {done.length > 0 && (
+        <Band tone="alt" id="work">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <Heading title="Work we have finished" />
+            <Button href={divisionUrl(division, `/portfolio?show=${slug}`)} variant="outline">
+              See all our work
+            </Button>
+          </div>
+          <WorkCards items={done} className="mt-8 sm:mt-10" />
         </Band>
       )}
 
