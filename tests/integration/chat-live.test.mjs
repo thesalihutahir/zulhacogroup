@@ -66,6 +66,34 @@ test("one browser can be signed in to both sides, and signing out of one keeps t
   });
 });
 
+test("on the public pages nobody is staff, also after the customer signs out; the admin and the app still are", async () => {
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  process.env.NEXT_PUBLIC_SITE_URL = "https://zulhacogroup.com";
+  try {
+    await browser(await both(), async (jar) => {
+      for (const host of ["zulhacogroup.com", "prints.zulhacogroup.com"]) {
+        globalThis.__testHeaders = { host };
+        assert.equal((await S.getSession()).email, "aisha@x.com");
+        assert.equal(await S.getStaff(), null);
+      }
+      await S.clearSessionCookie("customer");
+      for (const host of ["zulhacogroup.com", "prints.zulhacogroup.com"]) {
+        globalThis.__testHeaders = { host };
+        assert.equal(await S.getSession(), null);
+        assert.equal(await S.getStaffSession(), null);
+      }
+      globalThis.__testHeaders = { host: "admin.zulhacogroup.com" };
+      assert.equal((await S.getStaff()).uid, "sales");
+      globalThis.__testHeaders = { host: "zulhacogroup.com", authorization: `Bearer ${jar.zg_admin}` };
+      assert.equal((await S.getStaff()).uid, "sales");
+    });
+  } finally {
+    delete globalThis.__testHeaders;
+    process.env.NEXT_PUBLIC_SITE_URL = site;
+    if (site === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+  }
+});
+
 test("a customer cookie never counts as staff, and the cookies from before the address change are not accepted", async () => {
   await browser({ zg_admin: await signSession(CUSTOMER, 3600) }, async () => assert.equal(await S.getStaff(), null));
   const old = await signSession(CUSTOMER, 3600);

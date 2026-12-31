@@ -64,7 +64,7 @@ test("a visitor can never change a customer record that is already there", async
   const c = (await db().collection("customers").doc("amina@example.com").get()).data();
   assert.deepEqual([c.name, c.phone], ["Amina Bello", "0803"]);
 });
-test("refused: no email, a division that is off, staff, and a file this form did not upload", async () => {
+test("refused: no email, a division that is off, and a file this form did not upload", async () => {
   await customer(null);
   assert.equal((await call(send.POST, form({ contact: { name: "No Mail", phone: "0809 000 0177" } }))).status, 400);
   assert.equal((await call(send.POST, form({ division: "apparel" }))).status, 409);
@@ -72,8 +72,6 @@ test("refused: no email, a division that is off, staff, and a file this form did
   assert.ok(passOk(path, passFor(path)) && !passOk(path.replace("card", "other"), passFor(path)));
   const f = await call(send.POST, form({ files: [{ path, name: "card.pdf", pass: "made.up" }] }));
   assert.equal(f.status, 400);
-  globalThis.__cookie = await signSession({ uid: "s", email: "s@x.com", staff: true, mfa: "ok" }, 3600);
-  assert.equal((await call(send.POST, form())).status, 403);
 });
 test("divisions are switched by someone who runs Settings, and the form follows", async () => {
   const set = (uid, roleId) =>

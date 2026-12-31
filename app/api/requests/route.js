@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { bucket, db, FieldValue } from "@/lib/firebase-admin";
 import { json, bad, readJson, limited, newSalt, trackUrl, sameOrigin } from "@/lib/api";
-import { getCustomer, getStaffSession } from "@/lib/session";
+import { getCustomer } from "@/lib/session";
 import { nextRef } from "@/lib/refs";
 import { getSettings } from "@/lib/settings";
 import { getDivision } from "@/lib/content";
@@ -63,8 +63,6 @@ export async function POST(req) {
   // Anyone can ask (approved 27 Dec 2026): a signed-in customer, or a visitor who leaves an email address. Seeing the
   // job, accepting the price and paying from the account still need that address to be proved by signing in.
   const sess = await getCustomer();
-  if (!sess && (await getStaffSession()))
-    return bad("You are signed in as staff. Record the customer's job in the admin.", 403);
   const own = sess?.email ? String(sess.email).toLowerCase() : null;
   if (!own && (await limited(req, "request-guest", 6, 10 * 60000)))
     return bad("Too many requests. Sign in, or try again later.", 429);

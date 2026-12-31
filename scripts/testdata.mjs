@@ -95,7 +95,7 @@ async function ensureServer() {
   fail("The site did not start. Run `npm run dev` yourself, then run this again.");
 }
 
-function cookie(who, staff) {
+function signedIn(who, staff) {
   if (!process.env.SESSION_SECRET) fail("SESSION_SECRET is not set.");
   const now = Math.floor(Date.now() / 1000);
   const body = Buffer.from(
@@ -109,14 +109,15 @@ function cookie(who, staff) {
     })
   ).toString("base64url");
   const sig = crypto.createHmac("sha256", process.env.SESSION_SECRET).update(body).digest("base64url");
-  return `${staff ? "zg_admin" : "zg_client"}=${body}.${sig}`;
+  // Staff as the Android app does it: the staff cookie does not count on the public address.
+  return staff ? { authorization: `Bearer ${body}.${sig}` } : { cookie: `zg_client=${body}.${sig}` };
 }
 async function call(who, path, body, staff = true) {
   const r = await fetch(BASE + path, {
     method: body ? "POST" : "GET",
     headers: {
       "content-type": "application/json",
-      cookie: cookie(who, staff),
+      ...signedIn(who, staff),
       origin: BASE,
       "idempotency-key": crypto.randomUUID(),
     },

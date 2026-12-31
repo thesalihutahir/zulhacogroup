@@ -5,12 +5,13 @@ import CommandPalette from "@/components/shell/CommandPalette";
 import SlideFrame from "@/components/shell/SlideFrame";
 import { play } from "@/lib/sound";
 import { sectionOf } from "@/lib/nav";
-import { leave } from "@/components/shell/leave";
+import { useLeaveAdmin } from "@/components/shell/leave";
 
 /** Admin frame: the side menu with the six sections, search and notifications. */
 export default function AdminNav({ items, sections, me, children }) {
   const [search, setSearch] = useState(false),
-    inbox = useInbox();
+    inbox = useInbox(),
+    leave = useLeaveAdmin();
   const extra = useMemo(
     () => ({
       openSearch: () => {

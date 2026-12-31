@@ -2,13 +2,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getServices, divisions } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
-import { getStaffSession } from "@/lib/session";
 import { loadRequestByRef } from "@/lib/api";
 import { accountHolder } from "@/lib/account-data";
 import { db, snap } from "@/lib/firebase-admin";
 import { openDivisions, requestLink } from "@/lib/core/quote-divisions.js";
 import {
-  adminUrl,
   divisionOfHost,
   divisionUrl,
   hasDivisionAddresses,
@@ -49,7 +47,7 @@ export default async function RequestQuote({ searchParams }) {
     h = await headers(),
     host = h.get("x-forwarded-host") || h.get("host") || "",
     here = divisionOfHost(host);
-  const [sess, me, settings] = await Promise.all([getStaffSession(), accountHolder(), getSettings()]);
+  const [me, settings] = await Promise.all([accountHolder(), getSettings()]);
   const open = openDivisions(settings);
   const again = q?.reorder && me ? await loadRequestByRef(String(q.reorder).toUpperCase()) : null,
     before = again && again.customerEmail === me.email && NAME[again.division] ? again : null;
@@ -63,21 +61,6 @@ export default async function RequestQuote({ searchParams }) {
   if (asked && !here && isOurHost(host) && hasDivisionAddresses())
     redirect(quoteUrl(asked, new URLSearchParams(Object.entries(q || {}).filter(([, v]) => typeof v === "string"))));
   const home = me ? mainUrl("/account") : asked ? divisionUrl(asked) : "/";
-
-  // Staff signed in on the public site: customers who visit or call are recorded in the admin.
-  if (sess && !me)
-    return (
-      <Screen world={asked || "prints"}>
-        <PageHead title="Request a quote" back={home} />
-        <EmptyState
-          icon="users"
-          title="You are signed in as staff"
-          action={<Button href={adminUrl(`/admin/jobs/new${asked ? `?division=${asked}` : ""}`)}>New job</Button>}
-        >
-          Record a customer’s job in the admin, so it carries their details and your name.
-        </EmptyState>
-      </Screen>
-    );
 
   if (!open.length || (asked && !open.includes(asked))) {
     const wa = waLink(settings.whatsapp, `Hello Zulhaco, I'd like to ask about ${asked ? NAME[asked] : "a job"}.`);
