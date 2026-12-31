@@ -3,6 +3,7 @@ import { AccountLogin } from "@/components/AccountAuth";
 import { getCustomer } from "@/lib/session";
 import { PageHeader } from "@/components/ui/app";
 import { siteUrl } from "@/lib/api";
+import { Button } from "@/components/ui/core";
 import PhoneQr from "@/components/site/PhoneQr";
 import { cardForNext } from "@/lib/core/share.js";
 import { groupMeta, privateMeta } from "@/lib/seo";
@@ -39,6 +40,15 @@ export default async function Login({ searchParams }) {
         verified={q?.verified === "1"}
         startWith={["signup", "reset"].includes(q?.mode) ? q.mode : "signin"}
       />
+      <div className="mt-6 max-w-md rounded-card bg-panel p-6">
+        <h2 className="!text-[17px] !font-semibold">Only want a price?</h2>
+        <p className="mt-1 text-[15px] text-muted">
+          You don&rsquo;t need an account to ask. Tell us what you need and we will reply.
+        </p>
+        <Button href="/request-quote" variant="outline" className="mt-4">
+          Request a quote
+        </Button>
+      </div>
       <PhoneQr
         className="mt-6"
         url={`${siteUrl()}/account/login${next !== "/account" ? `?next=${encodeURIComponent(next)}` : ""}`}

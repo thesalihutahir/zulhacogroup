@@ -69,7 +69,7 @@ export function WorkGrid({ pictures }) {
 export function OfferCards({ items }) {
   const five = items.length === 5;
   return (
-    <ul className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-6">
+    <ul className="mt-7 grid gap-3 sm:mt-10 sm:gap-4 sm:grid-cols-2 lg:grid-cols-6">
       {items.map((g, i) => (
         <li
           key={g.href}
@@ -77,7 +77,7 @@ export function OfferCards({ items }) {
         >
           <Link
             href={g.href}
-            className="press group relative flex h-[210px] items-end overflow-hidden rounded-[24px] bg-band text-on-band no-underline sm:h-[320px]"
+            className="press group relative flex h-[88px] items-center overflow-hidden rounded-[20px] bg-band text-on-band no-underline sm:h-[320px] sm:items-end sm:rounded-[24px]"
           >
             {g.src ? (
               <img src={g.src} alt="" loading="lazy" className={`${COVER} object-cover`} />
@@ -89,13 +89,19 @@ export function OfferCards({ items }) {
                 sizes="(min-width: 1024px) 580px, (min-width: 640px) 50vw, 100vw"
               />
             )}
-            <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-band via-band/40 to-band/0" />
-            <span className="relative flex w-full items-end justify-between gap-4 p-5 sm:p-7">
-              <h3 className="max-w-[15em] !text-[20px] !font-semibold !leading-snug !tracking-[-0.02em]">{g.name}</h3>
+            {/* A phone's slim card is dark behind the name and shows its picture towards the arrow. */}
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-band from-35% via-band/80 via-65% to-band/40 sm:bg-gradient-to-t sm:from-band sm:from-0% sm:via-band/40 sm:via-50% sm:to-band/0"
+            />
+            <span className="relative flex w-full items-center justify-between gap-4 px-5 sm:items-end sm:p-7">
+              <h3 className="max-w-[15em] !text-[18px] !font-semibold !leading-snug !tracking-[-0.02em] sm:!text-[20px]">
+                {g.name}
+              </h3>
               <Icon
                 name="right"
                 size={18}
-                className="mb-1 shrink-0 transition-transform duration-300 ease-out group-hover:translate-x-1"
+                className="shrink-0 transition-transform duration-300 ease-out group-hover:translate-x-1 sm:mb-1"
               />
             </span>
           </Link>

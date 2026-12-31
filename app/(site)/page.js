@@ -14,6 +14,7 @@ import { pagePictures } from "@/lib/core/site-pictures.js";
 import { waLink } from "@/lib/format";
 import { divisionUrl } from "@/lib/core/division-address.js";
 import { DIVISION_SHORT } from "@/lib/world";
+import AccountLinks from "@/components/site/AccountLinks";
 import Facts from "@/components/site/Facts";
 import { groupMeta, homeFacts } from "@/lib/seo";
 import { replyWithin } from "@/lib/core/hours-view.js";
@@ -103,7 +104,7 @@ export default async function Home() {
         <Heading title="One account for the whole Group." className="!max-w-3xl" />
         <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-12">
           {[
-            ["Ask", "Send your request on our website and choose the division you need."],
+            ["Ask", "Send your request on our website. You don’t need an account to ask."],
             ["Agree", "Receive a clear quotation, accept it and pay from your account."],
             ["Follow", "See every stage of your job live, until it is in your hands."],
           ].map(([t, x]) => (
@@ -113,6 +114,7 @@ export default async function Home() {
             </li>
           ))}
         </ol>
+        <AccountLinks />
         <p className="mt-10 max-w-[46em] border-t border-on-band/20 pt-6 text-[15px] leading-relaxed text-on-band/75">
           Our staff run every division&rsquo;s orders, payments and records on one management system that we built
           ourselves.

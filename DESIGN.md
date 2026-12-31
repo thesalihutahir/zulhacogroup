@@ -18,6 +18,12 @@ with its products, sample pictures and Order buttons (`components/site/Products.
 grid per page; website pictures everywhere else, never presented as our work. "Our story" is never public. On phones: `py-16`
 sections, at most five work pictures, and a footer of logo, call, email, three links and the legal line.
 
+**Easy to use (31 Dec 2026).** "Sign in" is in view on every public page; signed in, it becomes the customer's picture and first
+name with a green dot (`components/shell/useMe.js` asks `/api/account/me`). The phone menu opens with the account: signed in or not,
+and what to do. On phones the request button and WhatsApp stay at the bottom of the screen until the page's own closing button.
+Every place that asks for a request says no account is needed. "What we offer" is slim cards on phones only. The footer carries the
+logo of the division whose page it is.
+
 The public pages are a normal company website, not an app (founders, 23 Dec 2026; mockups
 `redesign-2026-12/public-v2/`): a sticky header (logo, Home · Services · About · Our work · Contact, Sign in, Request a
 quote; a menu on phones), a charcoal footer with company details, and open full-width sections (`components/site/web.jsx`:

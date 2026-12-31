@@ -14,9 +14,10 @@ export default function PublicNav({ division = null, hide = [], contact, quote, 
   const div = world && DIVISION_SHORT[world] ? world : null;
   return (
     <div className="site-web flex min-h-screen flex-col bg-page">
-      <SiteHeader path={path} div={div} home={!!division} hide={hide} quote={quote} />
+      <SiteHeader path={path} div={div} home={!!division} hide={hide} quote={quote} whatsapp={contact?.whatsapp} />
       <div className="flex-1">{children}</div>
       <SiteFooter
+        div={div}
         home={!!division}
         hide={hide}
         hours={contact?.hours}
