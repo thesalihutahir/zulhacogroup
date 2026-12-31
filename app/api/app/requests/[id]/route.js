@@ -150,6 +150,7 @@ export async function GET(_req, { params }) {
     canCreateQuote: p.canCreateQuote,
     tierLimit: p.tierLimit,
     quoteValidDays: pricingRules(p.pricingRules).quoteValidDays,
+    asked: p.canCreateQuote ? p.asked : null, // the first price's line, shaped like a quote's items
     quotes: p.quotes.map((q) => ({
       id: q.id,
       version: q.version,
